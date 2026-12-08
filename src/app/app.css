@@ -1,0 +1,91 @@
+.centered-page {
+  display: grid;
+  place-items: center;
+  min-height: 100dvh;
+  padding: 1rem;
+  background: #f5f5f5;
+}
+
+.login-card {
+  width: min(100%, 26rem);
+}
+
+.full-width {
+  width: 100%;
+}
+
+h1.page-title {
+  margin-bottom: 0;
+}
+
+.dashboard {
+  min-height: 100dvh;
+}
+
+.sidebar-brand {
+  display: block;
+  padding: 1.125rem 1.5rem;
+  color: inherit;
+  font-size: 1.125rem;
+  font-weight: 600;
+}
+
+.dashboard-body {
+  min-width: 0;
+}
+
+.dashboard-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-inline: clamp(1rem, 5vw, 3rem);
+}
+
+.dashboard-brand {
+  color: #fff;
+  font-size: 1rem;
+}
+
+.account-menu {
+  max-width: 45%;
+  overflow: hidden;
+}
+
+.account-menu > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dashboard-content {
+  width: min(100%, 90rem);
+  margin-inline: auto;
+  padding: 2rem clamp(1rem, 5vw, 3rem);
+  overflow-wrap: anywhere;
+}
+
+.dashboard-error {
+  margin-bottom: 1rem;
+}
+
+.users-toolbar,
+.users-filters {
+  display: flex;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.users-toolbar {
+  justify-content: space-between;
+}
+
+.users-filters .users-status-filter {
+  min-width: 8rem;
+}
+
+@media (max-width: 767px) {
+  .dashboard-header {
+    padding-inline-start: 3.5rem;
+  }
+}

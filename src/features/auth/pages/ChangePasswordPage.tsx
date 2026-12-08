@@ -1,0 +1,52 @@
+import { Alert, Button, Card, Form, Input, Typography } from 'antd'
+import { useRef, useState } from 'react'
+import { changePassword } from '../api/auth-api'
+import { getRequestError, HttpError } from '../../../shared/api/http-client'
+import { measureUtf8Bytes } from '../../../shared/utils/utf8'
+
+/** 修改密码表单字段。 */
+interface PasswordValues { currentPassword: string; newPassword: string; confirmPassword: string }
+
+/** 修改密码后通知应用清除登录状态。 */
+export function ChangePasswordPage({ onSuccess }: { onSuccess: () => void }) {
+  // 请求状态和提示仅保存在当前页面。
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState<string>()
+  const pending = useRef(false)
+
+  /** 提交密码修改，成功时返回登录页。 */
+  async function handleSubmit(values: PasswordValues) {
+    if (pending.current) return
+    pending.current = true
+    setLoading(true)
+    setError(undefined)
+    try {
+      await changePassword(values.currentPassword, values.newPassword)
+      onSuccess()
+    } catch (failure) {
+      setError(failure instanceof HttpError && failure.status === 400 ? '当前密码错误或新密码格式无效。' : getRequestError(failure, '暂时无法确认修改结果，请重新登录后检查。'))
+    } finally {
+      pending.current = false
+      setLoading(false)
+    }
+  }
+
+  return (
+    <Card title="修改密码" style={{ maxWidth: 520 }}>
+      <Typography.Paragraph>修改后所有会话将退出，请使用新密码重新登录。</Typography.Paragraph>
+      {error && <Alert type="error" showIcon title={error} style={{ marginBottom: 16 }} />}
+      <Form<PasswordValues> layout="vertical" onFinish={handleSubmit} autoComplete="off">
+        <Form.Item name="currentPassword" label="当前密码" rules={[{ required: true, message: '请输入当前密码' }]}>
+          <Input.Password autoComplete="current-password" />
+        </Form.Item>
+        <Form.Item name="newPassword" label="新密码" rules={[{ required: true, message: '请输入新密码' }, { validator: async (_, value: string) => { const length = measureUtf8Bytes(value ?? ''); if (length < 8 || length > 72) throw new Error('新密码须为 8 至 72 字节') } }]}>
+          <Input.Password autoComplete="new-password" />
+        </Form.Item>
+        <Form.Item name="confirmPassword" label="确认新密码" dependencies={['newPassword']} rules={[{ required: true, message: '请再次输入新密码' }, ({ getFieldValue }) => ({ validator: async (_, value: string) => { if (value !== getFieldValue('newPassword')) throw new Error('两次输入的密码不一致') } })]}>
+          <Input.Password autoComplete="new-password" />
+        </Form.Item>
+        <Button type="primary" htmlType="submit" loading={loading}>保存密码</Button>
+      </Form>
+    </Card>
+  )
+}
