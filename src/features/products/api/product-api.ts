@@ -47,7 +47,7 @@ export async function createProduct(input: ProductInput) {
 
 /** 编辑商品与默认 SKU 价格。 */
 export async function updateProduct(id: number, input: ProductInput) {
-  await requestJson(`/products/${id}`, { method: 'PATCH', json: input, requiresSession: true })
+  await requestJson(`/products/${id}`, { method: 'PUT', json: input, requiresSession: true })
 }
 
 /** 更新商品状态。 */

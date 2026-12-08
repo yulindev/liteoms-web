@@ -4,7 +4,7 @@ const REQUEST_TIMEOUT_MS = 15_000
 
 /** 业务请求的统一选项。JSON 正文由请求层序列化。 */
 interface RequestOptions {
-  method?: 'GET' | 'POST' | 'PATCH' | 'DELETE'
+  method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'
   json?: unknown
   query?: URLSearchParams
   signal?: AbortSignal
