@@ -19,6 +19,9 @@ const ProductsPage = lazy(() => import('../features/products/pages/ProductsPage'
   ({ ProductsPage }) => ({ default: ProductsPage }),
 ))
 
+// 库存表格和弹窗按路由加载。
+const InventoryPage = lazy(() => import('../features/inventory/pages/InventoryPage').then(({ InventoryPage }) => ({ default: InventoryPage })))
+
 /** 区分会话检查期间、检查失败以及已确认的登录状态。 */
 type SessionState =
   | { status: 'checking' | 'unavailable' | 'guest' }
@@ -168,6 +171,7 @@ export function App() {
         {session.status === 'authenticated' && (
           <>
             <Route index element={<HomePage user={session.user} />} />
+            <Route path="inventory" element={<Suspense fallback={<Spin />}><InventoryPage key={session.user.username} canEdit={session.user.role === 'admin'} username={session.user.username} /></Suspense>} />
             <Route path="products" element={<Suspense fallback={<Space role="status"><Spin aria-hidden />正在加载商品管理</Space>}><ProductsPage canEdit={session.user.role === 'admin'} /></Suspense>} />
             <Route path="change-password" element={<ChangePasswordPage onSuccess={() => { setErrorMessage('密码修改成功，请重新登录。'); setSession({ status: 'guest' }) }} />} />
             <Route

@@ -17,6 +17,7 @@ export class HttpError extends Error {
   constructor(
     readonly kind: 'http' | 'network' | 'timeout' | 'invalid-response',
     readonly status?: number,
+    readonly code?: string,
   ) {
     super(status === undefined ? kind : `HTTP ${status}`)
   }
@@ -66,7 +67,10 @@ export async function requestJson(
       if (response.status === 401 && options.requiresSession) {
         sessionEvents.dispatchEvent(new Event('expired'))
       }
-      throw new HttpError('http', response.status)
+      // 只提取稳定业务码，不直接展示服务端错误原文。
+      const failure: unknown = await response.json().catch(() => undefined)
+      const code = typeof failure === 'object' && failure !== null && 'code' in failure && typeof failure.code === 'string' ? failure.code : undefined
+      throw new HttpError('http', response.status, code)
     }
 
     if (response.status === 204) return undefined

@@ -1,0 +1,75 @@
+import { Alert, Button, Input, Space, Typography } from 'antd'
+import { useEffect, useState } from 'react'
+import { SearchTable } from '../../../shared/ui/SearchTable'
+import { getRequestError } from '../../../shared/api/http-client'
+import { listInventory } from '../api/inventory-api'
+import type { InventoryQuery, Stock } from '../api/inventory-api'
+import { InventoryWriteModal, readPending } from '../components/InventoryWriteModal'
+import type { WriteTarget } from '../components/InventoryWriteModal'
+import { MovementsModal } from '../components/MovementsModal'
+
+/** 搜索草稿，提交后合并进分页条件。 */
+interface Filters { name?: string; sku_code?: string }
+
+/** 库存功能页负责请求和业务状态，公共表格只负责展示与回调。 */
+export function InventoryPage({ canEdit, username }: { canEdit: boolean; username: string }) {
+  // 账号隔离恢复草稿；列表条件、结果、反馈及弹窗状态由本业务页管理。
+  const storageKey = `liteoms.inventory.pending:${username}`
+  const [query, setQuery] = useState<InventoryQuery>({ page: 1, pageSize: 20 })
+  const [rows, setRows] = useState<Stock[]>([])
+  const [total, setTotal] = useState(0)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string>()
+  const [feedback, setFeedback] = useState<string>()
+  const [revision, setRevision] = useState(0)
+  const [write, setWrite] = useState<WriteTarget>()
+  const [movementStock, setMovementStock] = useState<Stock>()
+  const [pending, setPending] = useState(() => readPending(storageKey))
+  useEffect(() => {
+    const controller = new AbortController()
+    setLoading(true); setError(undefined)
+    void listInventory(query, controller.signal).then((result) => {
+      if (controller.signal.aborted) return
+      setRows(result.items); setTotal(result.total); setLoading(false)
+    }).catch((failure: unknown) => {
+      if (controller.signal.aborted) return
+      setRows([]); setTotal(0); setLoading(false); setError(getRequestError(failure, '库存加载失败，请重试。'))
+    })
+    return () => controller.abort()
+  }, [query, revision])
+  /** 关闭弹窗时检查原操作是否还需要确认，防止用户直接重复补货。 */
+  function closeWrite() { setWrite(undefined); setPending(readPending(storageKey)) }
+  return <>
+    <Typography.Title level={2}>库存管理</Typography.Title>
+    {feedback && <Alert type="success" showIcon title={feedback} style={{ marginBottom: 16 }} />}
+    {pending && <Alert type="warning" showIcon title="有一笔库存操作尚未确认"
+      description="请先确认原操作结果，再进行新的库存修改。"
+      action={canEdit && <Button onClick={() => setWrite({ kind: pending.kind, recovery: pending })}>继续确认</Button>}
+      style={{ marginBottom: 16 }} />}
+    <SearchTable<Stock, Filters> rowKey="sku_id" dataSource={rows} loading={loading} total={total}
+      page={query.page} pageSize={query.pageSize} error={error} scroll={{ x: 900 }}
+      onRefresh={() => setRevision((value) => value + 1)}
+      onPageChange={(page, pageSize) => setQuery({ ...query, page, pageSize })}
+      onSearch={(filters) => setQuery({ ...filters, page: 1, pageSize: query.pageSize })}
+      onReset={() => setQuery({ page: 1, pageSize: query.pageSize })}
+      searchColumns={[
+        { key: 'name', label: '商品名称', element: <Input allowClear />, rules: [{ max: 200 }] },
+        { key: 'sku_code', label: 'SKU 编号', element: <Input allowClear />, rules: [{ max: 64 }] },
+      ]}
+      columns={[
+        { title: '商品名称', dataIndex: 'product_name' }, { title: 'SKU 编号', dataIndex: 'sku_code' },
+        { title: '实际库存（件）', dataIndex: 'on_hand' }, { title: '已预留', dataIndex: 'reserved' },
+        { title: '可用库存', dataIndex: 'available' },
+        { title: '操作', render: (_, stock) => <Space>
+          <Button size="small" onClick={() => setMovementStock(stock)}>流水</Button>
+          {canEdit && <>
+            <Button size="small" disabled={loading || !!pending} onClick={() => setWrite({ kind: 'receipts', stock })}>补货</Button>
+            <Button size="small" disabled={loading || !!pending} onClick={() => setWrite({ kind: 'adjustments', stock })}>盘点</Button>
+          </>}
+        </Space> },
+      ]} />
+    {movementStock && <MovementsModal stock={movementStock} onClose={() => setMovementStock(undefined)} />}
+    {write && <InventoryWriteModal target={write} storageKey={storageKey} onClose={closeWrite}
+      onSuccess={(message) => { setFeedback(message); setWrite(undefined); setPending(undefined); setRevision((value) => value + 1) }} />}
+  </>
+}

@@ -1,4 +1,6 @@
-import { Alert, Button, Card, Form, Input, InputNumber, Modal, Popconfirm, Select, Space, Table, Tag, Typography } from 'antd'
+import { Alert, Button, Form, Input, InputNumber, Modal, Popconfirm, Select, Space, Tag, Typography } from 'antd'
+import { SearchTable } from '../../../shared/ui/SearchTable'
+import { SchemaForm } from '../../../shared/ui/SchemaForm'
 import type { TableColumnsType } from 'antd'
 import { useEffect, useRef, useState } from 'react'
 import { getRequestError, HttpError } from '../../../shared/api/http-client'
@@ -13,7 +15,6 @@ export function ProductsPage({ canEdit }: { canEdit: boolean }) {
   // 已提交的筛选、分页和刷新版本。
   const [query, setQuery] = useState({ page: 1, pageSize: 20, name: '', status: '' })
   const [revision, setRevision] = useState(0)
-  const [filterForm] = Form.useForm<{ name?: string; status?: string }>()
   const [form] = Form.useForm<ProductInput>()
   // 商品列表及请求状态。
   const [rows, setRows] = useState<Product[]>([])
@@ -42,6 +43,7 @@ export function ProductsPage({ canEdit }: { canEdit: boolean }) {
       .catch((failure: unknown) => {
         if (controller.signal.aborted) return
         setRows([])
+        setTotal(0)
         setError(getRequestError(failure, '商品加载失败，请重试。'))
         setLoading(false)
       })
@@ -55,9 +57,6 @@ export function ProductsPage({ canEdit }: { canEdit: boolean }) {
   function openEditor(product: Product | null) {
     setEditing(product)
     setFormError(undefined)
-    form.resetFields()
-    if (product) form.setFieldsValue(product)
-    else form.setFieldsValue({ description: '', price: 0 })
     setOpen(true)
   }
 
@@ -125,32 +124,37 @@ export function ProductsPage({ canEdit }: { canEdit: boolean }) {
 
   return <>
     <Typography.Title level={2}>商品管理</Typography.Title>
-    <Card>
-      <Space orientation="vertical" size="middle" className="full-width">
-        <div className="users-toolbar">
-          <Form form={filterForm} layout="inline" className="users-filters" onFinish={(values) => setQuery({ ...query, page: 1, name: values.name ?? '', status: values.status ?? '' })}>
-            <Form.Item name="name" label="商品名称" rules={[{ max: 200, message: '名称不能超过 200 个字符' }]}><Input allowClear /></Form.Item>
-            <Form.Item name="status" label="状态"><Select allowClear placeholder="全部状态" className="users-status-filter" options={Object.entries(STATUS_LABELS).map(([value, label]) => ({ value, label }))} /></Form.Item>
-            <Space><Button htmlType="submit">查询</Button><Button onClick={() => { filterForm.resetFields(); setQuery({ ...query, page: 1, name: '', status: '' }) }}>重置</Button></Space>
-          </Form>
-          <Space><Button onClick={reload} disabled={loading}>刷新</Button>{canEdit && <Button type="primary" onClick={() => openEditor(null)} disabled={saving}>新建商品</Button>}</Space>
-        </div>
-        {feedback && <Alert type="success" showIcon title={feedback} />}
-        {error && <Alert type="error" showIcon title={error} />}
-        <Table rowKey="id" columns={columns} dataSource={rows} loading={loading} scroll={{ x: 900 }}
-          pagination={{ current: query.page, pageSize: query.pageSize, total, showSizeChanger: true, pageSizeOptions: [10, 20, 50, 100],
-            onChange: (page, pageSize) => setQuery({ ...query, page: pageSize === query.pageSize ? page : 1, pageSize }) }} />
-      </Space>
-    </Card>
-    <Modal title={editing ? '编辑商品' : '新建商品'} open={open} onCancel={() => setOpen(false)} onOk={() => form.submit()} confirmLoading={saving} destroyOnHidden>
+    <SearchTable<Product, { name?: string; status?: string }>
+      rowKey="id" columns={columns} dataSource={rows} loading={loading}
+      page={query.page} pageSize={query.pageSize} total={total} error={error} scroll={{ x: 900 }}
+      notice={feedback && <Alert type="success" showIcon title={feedback} />}
+      onRefresh={reload}
+      onPageChange={(page, pageSize) => setQuery({ ...query, page, pageSize })}
+      onSearch={(values) => setQuery({ ...query, page: 1, name: values.name ?? '', status: values.status ?? '' })}
+      onReset={() => setQuery({ ...query, page: 1, name: '', status: '' })}
+      searchFormProps={{ name: 'product-filters', className: 'users-filters' }}
+      searchColumns={[
+        { key: 'name', label: '商品名称', element: <Input allowClear />, rules: [{ max: 200, message: '名称不能超过 200 个字符' }] },
+        { key: 'status', label: '状态', element: <Select allowClear placeholder="全部状态" className="users-status-filter"
+          options={Object.entries(STATUS_LABELS).map(([value, label]) => ({ value, label }))} /> },
+      ]}
+      toolbar={canEdit && <Button type="primary" onClick={() => openEditor(null)} disabled={saving}>新建商品</Button>}
+    />
+    {open && <Modal title={editing ? '编辑商品' : '新建商品'} open={open} onCancel={() => setOpen(false)} onOk={() => form.submit()} confirmLoading={saving} closable={!saving} keyboard={!saving} mask={{ closable: !saving }} cancelButtonProps={{ disabled: saving }}>
       {formError && <Alert type="error" showIcon title={formError} />}
-      <Form form={form} layout="vertical" onFinish={save} preserve={false}>
-        <Form.Item label="商品编号" name="product_code" rules={[{ required: true, whitespace: true, max: 64 }, { validator: async (_, v: string) => { if (v && v.trim() !== v) throw new Error('不能包含首尾空格') } }]}><Input disabled={!!editing} /></Form.Item>
-        <Form.Item label="商品名称" name="name" rules={[{ required: true, whitespace: true, max: 200 }, { validator: async (_, v: string) => { if (v && v.trim() !== v) throw new Error('不能包含首尾空格') } }]}><Input /></Form.Item>
-        <Form.Item label="默认 SKU 编号" name="sku_code" rules={[{ required: true, whitespace: true, max: 64 }, { validator: async (_, v: string) => { if (v && v.trim() !== v) throw new Error('不能包含首尾空格') } }]}><Input disabled={!!editing} /></Form.Item>
-        <Form.Item label="销售价格（分）" name="price" rules={[{ required: true, type: 'number', min: 0, max: 100000000000 }, { validator: async (_, v: number) => { if (!Number.isSafeInteger(v)) throw new Error('请输入整数分') } }]}><InputNumber min={0} max={100000000000} precision={0} /></Form.Item>
-        <Form.Item label="商品描述" name="description" rules={[{ max: 4000 }]}><Input.TextArea rows={3} /></Form.Item>
-      </Form>
-    </Modal>
+      <SchemaForm<ProductInput> form={form} formProps={{ name: 'product-editor', preserve: false, clearOnDestroy: true }}
+        initialValues={editing ?? { description: '', price: 0 }} onFinish={save} actions={null} disabled={saving}
+        columns={[
+          { key: 'product_code', label: '商品编号', element: <Input disabled={!!editing} />, rules: [{ required: true, whitespace: true, max: 64 },
+            { validator: async (_, v: string) => { if (v && v.trim() !== v) throw new Error('不能包含首尾空格') } }] },
+          { key: 'name', label: '商品名称', element: <Input />, rules: [{ required: true, whitespace: true, max: 200 },
+            { validator: async (_, v: string) => { if (v && v.trim() !== v) throw new Error('不能包含首尾空格') } }] },
+          { key: 'sku_code', label: '默认 SKU 编号', element: <Input disabled={!!editing} />, rules: [{ required: true, whitespace: true, max: 64 },
+            { validator: async (_, v: string) => { if (v && v.trim() !== v) throw new Error('不能包含首尾空格') } }] },
+          { key: 'price', label: '销售价格（分）', element: <InputNumber min={0} max={100000000000} precision={0} />,
+            rules: [{ required: true, type: 'number', min: 0, max: 100000000000 }, { validator: async (_, v: number) => { if (!Number.isSafeInteger(v)) throw new Error('请输入整数分') } }] },
+          { key: 'description', label: '商品描述', element: <Input.TextArea rows={3} />, rules: [{ max: 4000 }] },
+        ]} />
+    </Modal>}
   </>
 }

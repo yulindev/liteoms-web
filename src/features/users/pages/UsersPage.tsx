@@ -1,4 +1,4 @@
-import { Alert, Button, Card, Form, Input, Popconfirm, Select, Space, Table, Tag, Typography } from 'antd'
+import { Alert, Button, Input, Popconfirm, Select, Space, Tag, Typography } from 'antd'
 import type { TableColumnsType } from 'antd'
 import { useEffect, useRef, useState } from 'react'
 import type { LoginCredentials } from '../../auth/api/auth-api'
@@ -6,6 +6,7 @@ import { getRequestError, HttpError } from '../../../shared/api/http-client'
 import { measureUtf8Bytes } from '../../../shared/utils/utf8'
 import { createOperator, deleteOperator, listUsers, setOperatorStatus } from '../api/user-api'
 import type { ManagedUser, UserQuery } from '../api/user-api'
+import { SearchTable } from '../../../shared/ui/SearchTable'
 import { CreateOperatorModal } from '../components/CreateOperatorModal'
 
 /** 搜索表单只管理已定义的筛选字段。 */
@@ -17,7 +18,6 @@ const INITIAL_QUERY: UserQuery = { page: 1, pageSize: 20 }
 /** 管理员查询用户及维护业务员状态。 */
 export function UsersPage() {
   // 已提交的查询与表单当前输入分别管理，分页继续使用已提交条件。
-  const [filterForm] = Form.useForm<UserFilters>()
   const [query, setQuery] = useState(INITIAL_QUERY)
   const [revision, setRevision] = useState(0)
   // 列表、加载及读请求反馈。
@@ -74,7 +74,6 @@ export function UsersPage() {
 
   /** 清空输入并重新加载列表第一页。 */
   function resetFilters() {
-    filterForm.resetFields()
     applyFilters({})
   }
 
@@ -171,60 +170,29 @@ export function UsersPage() {
   return (
     <>
       <Typography.Title level={2}>用户管理</Typography.Title>
-      <Card>
-        <Space orientation="vertical" size="middle" className="full-width">
-          <div className="users-toolbar">
-            <Form name="user-filters" form={filterForm} layout="inline" className="users-filters" onFinish={applyFilters}>
-              <Form.Item label="账号" name="username" rules={[
-                { transform: measureUtf8Bytes, type: 'number', max: 64, message: '账号关键词不能超过 64 字节' },
-              ]}>
-                <Input allowClear placeholder="输入账号关键词" />
-              </Form.Item>
-              <Form.Item label="状态" name="status">
-                <Select allowClear placeholder="全部状态" className="users-status-filter" options={[
-                  { value: 'active', label: '已启用' },
-                  { value: 'disabled', label: '已禁用' },
-                ]} />
-              </Form.Item>
-              <Space wrap>
-                <Button htmlType="submit">查询</Button>
-                <Button onClick={resetFilters}>重置</Button>
-              </Space>
-            </Form>
-            <Space wrap>
-              <Button onClick={reloadUsers} disabled={loading}>刷新</Button>
-              <Button type="primary" disabled={pending} onClick={() => {
-                setCreateError(undefined)
-                setCreateOpen(true)
-              }}>新建业务员</Button>
-            </Space>
-          </div>
-          {feedback && <Alert type={feedback.type} showIcon title={feedback.text} />}
-          {loadError && <Alert type="error" showIcon title={loadError} />}
-          <Table
-            rowKey="id"
-            columns={columns}
-            dataSource={rows}
-            loading={loading}
-            scroll={{ x: 680 }}
-            pagination={{
-              current: query.page, pageSize: query.pageSize, total, showSizeChanger: true,
-              pageSizeOptions: [10, 20, 50, 100],
-              onChange: (page, pageSize) => {
-                setLoading(true)
-                setQuery({ ...query, page: pageSize === query.pageSize ? page : 1, pageSize })
-              },
-            }}
-          />
-        </Space>
-      </Card>
-      <CreateOperatorModal
+      <SearchTable<ManagedUser, UserFilters>
+        rowKey="id" columns={columns} dataSource={rows} loading={loading}
+        page={query.page} pageSize={query.pageSize} total={total} scroll={{ x: 680 }}
+        error={loadError} notice={feedback && <Alert type={feedback.type} showIcon title={feedback.text} />}
+        onSearch={applyFilters} onReset={resetFilters} onRefresh={reloadUsers}
+        searchFormProps={{ name: 'user-filters', className: 'users-filters' }}
+        onPageChange={(page, pageSize) => { setLoading(true); setQuery({ ...query, page, pageSize }) }}
+        searchColumns={[
+          { key: 'username', label: '账号', element: <Input allowClear placeholder="输入账号关键词" />,
+            rules: [{ transform: measureUtf8Bytes, type: 'number', max: 64, message: '账号关键词不能超过 64 字节' }] },
+          { key: 'status', label: '状态', element: <Select allowClear placeholder="全部状态" className="users-status-filter" options={[
+            { value: 'active', label: '已启用' }, { value: 'disabled', label: '已禁用' },
+          ]} /> },
+        ]}
+        toolbar={<Button type="primary" disabled={pending} onClick={() => { setCreateError(undefined); setCreateOpen(true) }}>新建业务员</Button>}
+      />
+      {createOpen && <CreateOperatorModal
         open={createOpen}
         pending={pending}
         error={createError}
         onClose={() => setCreateOpen(false)}
         onCreate={handleCreate}
-      />
+      />}
     </>
   )
 }

@@ -1,6 +1,7 @@
 import { Alert, Form, Input, Modal } from 'antd'
 import type { LoginCredentials } from '../../auth/api/auth-api'
 import { measureUtf8Bytes } from '../../../shared/utils/utf8'
+import { SchemaForm } from '../../../shared/ui/SchemaForm'
 
 /** 新建业务员对话框的可见性、提交状态和回调。 */
 interface CreateOperatorModalProps {
@@ -31,31 +32,18 @@ export function CreateOperatorModal({ open, pending, error, onClose, onCreate }:
       okText="创建"
     >
       {error && <Alert className="dashboard-error" type="error" showIcon title={error} />}
-      <Form name="create-operator" form={form} layout="vertical" preserve={false} disabled={pending} onFinish={onCreate}>
-        <Form.Item
-          name="username"
-          label="账号"
-          validateFirst
-          rules={[
+      <SchemaForm<LoginCredentials> form={form} formProps={{ name: 'create-operator', preserve: false, clearOnDestroy: true }}
+        disabled={pending} onFinish={(values) => void onCreate(values)} actions={null} columns={[
+          { key: 'username', label: '账号', element: <Input autoComplete="off" />, itemProps: { validateFirst: true }, rules: [
             { required: true, message: '请输入账号' },
             { pattern: /^\S(?:.*\S)?$/s, message: '账号开头和结尾不能有空白' },
             { transform: measureUtf8Bytes, type: 'number', max: 64, message: '账号不能超过 64 字节' },
-          ]}
-        >
-          <Input autoComplete="off" />
-        </Form.Item>
-        <Form.Item
-          name="password"
-          label="密码"
-          validateFirst
-          rules={[
+          ] },
+          { key: 'password', label: '密码', element: <Input.Password autoComplete="new-password" />, itemProps: { validateFirst: true }, rules: [
             { required: true, message: '请输入密码' },
             { transform: measureUtf8Bytes, type: 'number', min: 8, max: 72, message: '密码长度须为 8 至 72 字节' },
-          ]}
-        >
-          <Input.Password autoComplete="new-password" />
-        </Form.Item>
-      </Form>
+          ] },
+        ]} />
     </Modal>
   )
 }
