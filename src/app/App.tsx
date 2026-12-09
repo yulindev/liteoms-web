@@ -22,6 +22,10 @@ const ProductsPage = lazy(() => import('../features/products/pages/ProductsPage'
 // 库存表格和弹窗按路由加载。
 const InventoryPage = lazy(() => import('../features/inventory/pages/InventoryPage').then(({ InventoryPage }) => ({ default: InventoryPage })))
 
+// 仓库与订单按路由加载，避免增加登录页首次加载内容。
+const WarehousesPage = lazy(() => import('../features/warehouses/pages/WarehousesPage').then(({ WarehousesPage }) => ({ default: WarehousesPage })))
+const OrdersPage = lazy(() => import('../features/orders/pages/OrdersPage').then(({ OrdersPage }) => ({ default: OrdersPage })))
+
 /** 区分会话检查期间、检查失败以及已确认的登录状态。 */
 type SessionState =
   | { status: 'checking' | 'unavailable' | 'guest' }
@@ -171,6 +175,8 @@ export function App() {
         {session.status === 'authenticated' && (
           <>
             <Route index element={<HomePage user={session.user} />} />
+            <Route path="warehouses" element={<Suspense fallback={<Spin />}><WarehousesPage canEdit={session.user.role === 'admin'} /></Suspense>} />
+            <Route path="orders" element={<Suspense fallback={<Spin />}><OrdersPage key={session.user.username} isAdmin={session.user.role === 'admin'} username={session.user.username} /></Suspense>} />
             <Route path="inventory" element={<Suspense fallback={<Spin />}><InventoryPage key={session.user.username} canEdit={session.user.role === 'admin'} username={session.user.username} /></Suspense>} />
             <Route path="products" element={<Suspense fallback={<Space role="status"><Spin aria-hidden />正在加载商品管理</Space>}><ProductsPage canEdit={session.user.role === 'admin'} /></Suspense>} />
             <Route path="change-password" element={<ChangePasswordPage onSuccess={() => { setErrorMessage('密码修改成功，请重新登录。'); setSession({ status: 'guest' }) }} />} />

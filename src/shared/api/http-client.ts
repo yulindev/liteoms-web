@@ -31,6 +31,8 @@ export function getRequestError(error: unknown, fallback: string): string {
   if (error instanceof HttpError) {
     if (error.kind === 'timeout') return '请求超时，请稍后检查结果。'
     if (error.kind === 'network') return '网络连接失败，请检查连接。'
+    const messages: Record<string, string> = { insufficient_stock: '所选仓库可用库存不足，请刷新后调整数量。', warehouse_inactive: '仓库已停用，不能承接新业务。', product_inactive: '商品尚未上架或已停售。', sku_inactive: 'SKU 已停售。', inventory_not_admitted: 'SKU 尚未加入所选仓库。', order_state_conflict: '订单状态已变化，请刷新后确认。', idempotency_conflict: '请求标识已用于其他内容，请核对原操作。', default_warehouse: '请先切换默认仓库，再停用当前仓库。', duplicate: '编码或记录已存在，请检查输入。' }
+    if (error.code && messages[error.code]) return messages[error.code]
     if (error.status === 403) return '当前账号没有操作权限。'
   }
   return fallback

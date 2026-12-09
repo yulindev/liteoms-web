@@ -5,11 +5,12 @@ import { InventoryWriteModal, readPending } from './components/InventoryWriteMod
 import { listInventory, listMovements, writeInventory } from './api/inventory-api'
 import { HttpError } from '../../shared/api/http-client'
 
+vi.mock('../warehouses/api/warehouse-api', () => ({ warehouseOptions: vi.fn().mockResolvedValue([]) }))
 vi.mock('./api/inventory-api', () => ({
   listInventory: vi.fn(), listMovements: vi.fn(), writeInventory: vi.fn(),
 }))
 /** 固定库存快照用于验证权限和盘点版本。 */
-const stock = { sku_id: 1, sku_code: 'S001', product_name: '保温杯', on_hand: 10, reserved: 2, available: 8, version: 3 }
+const stock = { id: 10, warehouse_id: 1, warehouse_name: '一仓', sku_name: '默认', price: 100, sku_id: 1, sku_code: 'S001', product_name: '保温杯', on_hand: 10, reserved: 2, available: 8, version: 3 }
 
 describe('库存页面', () => {
   it('业务员可搜索和查看流水，没有补货盘点按钮', async () => {
@@ -24,11 +25,11 @@ describe('库存页面', () => {
     await waitFor(() => expect(listInventory).toHaveBeenLastCalledWith(
       expect.objectContaining({ sku_code: 'S001', page: 1 }), expect.any(AbortSignal)))
     fireEvent.click(screen.getByRole('button', { name: '流 水' }))
-    await waitFor(() => expect(listMovements).toHaveBeenCalledWith(1, { page: 1, pageSize: 20 }, expect.any(AbortSignal)))
+    await waitFor(() => expect(listMovements).toHaveBeenCalledWith(10, { page: 1, pageSize: 20 }, expect.any(AbortSignal)))
   })
   it('超时后冻结请求，重试复用原标识和内容', async () => {
     vi.mocked(writeInventory).mockRejectedValueOnce(new HttpError('timeout')).mockResolvedValueOnce({
-      sku_id: 1, on_hand: 11, reserved: 2, version: 4, changed: true,
+      id: 10, warehouse_id: 1, warehouse_name: '一仓', sku_name: '默认', price: 100, sku_id: 1, on_hand: 11, reserved: 2, version: 4, changed: true,
     })
     const success = vi.fn()
     render(<InventoryWriteModal target={{ kind: 'receipts', stock }} storageKey="pending-test" onClose={vi.fn()} onSuccess={success} />)

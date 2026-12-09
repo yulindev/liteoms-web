@@ -52,5 +52,5 @@ export async function updateProduct(id: number, input: ProductInput) {
 
 /** 更新商品状态。 */
 export async function setProductStatus(id: number, status: ProductStatus) {
-  await requestJson(`/products/${id}/status`, { method: 'PATCH', json: { status }, requiresSession: true })
+  await requestJson(`/products/${id}/status`, { method: 'PUT', json: { status }, requiresSession: true })
 }

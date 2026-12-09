@@ -5,6 +5,7 @@ import { ProductsPage } from './pages/ProductsPage'
 import { createProduct, listProducts, setProductStatus, updateProduct } from './api/product-api'
 import type { Product } from './api/product-api'
 import { HttpError } from '../../shared/api/http-client'
+import { StrictMode } from 'react'
 
 vi.mock('./api/product-api', () => ({ createProduct: vi.fn(), listProducts: vi.fn(), setProductStatus: vi.fn(), updateProduct: vi.fn() }))
 /** 固定商品用来验证配置表单回填、禁用编号和列表过滤。 */
@@ -12,6 +13,35 @@ const product: Product = { id: 1, product_code: 'P1', name: '保温杯', descrip
 beforeEach(() => { vi.resetAllMocks(); vi.mocked(listProducts).mockResolvedValue({ items: [product], total: 21 }) })
 
 describe('商品公共组件接入', () => {
+  it('严格模式下编辑回填全部字段，关闭后切换商品及新建不串值', async () => {
+    // 开发入口启用 StrictMode，测试同样覆盖表单重复挂载与清理。
+    const second: Product = { ...product, id: 2, product_code: 'P2', name: '水壶', sku_code: 'S2', price: 0, description: '' }
+    vi.mocked(listProducts).mockResolvedValue({ items: [product, second], total: 2 })
+    render(<StrictMode><ProductsPage canEdit /></StrictMode>)
+    await screen.findByText('保温杯')
+    await userEvent.click(screen.getAllByRole('button', { name: '编 辑' })[0])
+    // 首次打开和再次打开都必须保留名称、不可编辑编号、价格及描述。
+    let dialog = within(await screen.findByRole('dialog'))
+    await waitFor(() => expect((dialog.getByLabelText('商品编号') as HTMLInputElement).value).toBe('P1'))
+    expect((dialog.getByLabelText('商品名称') as HTMLInputElement).value).toBe('保温杯')
+    expect((dialog.getByLabelText('默认 SKU 编号') as HTMLInputElement).value).toBe('S1')
+    expect((dialog.getByLabelText('销售价格（分）') as HTMLInputElement).value).toBe('2500')
+    expect((dialog.getByLabelText('商品描述') as HTMLTextAreaElement).value).toBe('描述')
+    await userEvent.click(dialog.getByRole('button', { name: 'Cancel' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    await userEvent.click(screen.getAllByRole('button', { name: '编 辑' })[1])
+    dialog = within(await screen.findByRole('dialog'))
+    await waitFor(() => expect((dialog.getByLabelText('商品编号') as HTMLInputElement).value).toBe('P2'))
+    expect((dialog.getByLabelText('商品名称') as HTMLInputElement).value).toBe('水壶')
+    expect((dialog.getByLabelText('销售价格（分）') as HTMLInputElement).value).toBe('0')
+    await userEvent.click(dialog.getByRole('button', { name: 'Cancel' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    await userEvent.click(screen.getByRole('button', { name: '新建商品' }))
+    dialog = within(await screen.findByRole('dialog'))
+    expect((dialog.getByLabelText('商品编号') as HTMLInputElement).value).toBe('')
+    expect((dialog.getByLabelText('商品名称') as HTMLInputElement).value).toBe('')
+    expect((dialog.getByLabelText('销售价格（分）') as HTMLInputElement).value).toBe('0')
+  })
   it('搜索、分页和重置保留接口参数约定', async () => {
     render(<ProductsPage canEdit={false} />)
     await screen.findByText('保温杯')

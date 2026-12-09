@@ -1,4 +1,7 @@
-import { Alert, Button, Input, Space, Typography } from 'antd'
+import { warehouseOptions } from '../../warehouses/api/warehouse-api'
+import type { Warehouse } from '../../warehouses/api/warehouse-api'
+import { AdmitStockModal } from '../components/AdmitStockModal'
+import { Alert, Button, Input, Select, Space, Typography } from 'antd'
 import { useEffect, useState } from 'react'
 import { SearchTable } from '../../../shared/ui/SearchTable'
 import { getRequestError } from '../../../shared/api/http-client'
@@ -9,12 +12,16 @@ import type { WriteTarget } from '../components/InventoryWriteModal'
 import { MovementsModal } from '../components/MovementsModal'
 
 /** 搜索草稿，提交后合并进分页条件。 */
-interface Filters { name?: string; sku_code?: string }
+interface Filters { name?: string; sku_code?: string; warehouse_id?: number }
 
 /** 库存功能页负责请求和业务状态，公共表格只负责展示与回调。 */
 export function InventoryPage({ canEdit, username }: { canEdit: boolean; username: string }) {
   // 账号隔离恢复草稿；列表条件、结果、反馈及弹窗状态由本业务页管理。
-  const storageKey = `liteoms.inventory.pending:${username}`
+  const storageKey = `liteoms.inventory.multiwarehouse.pending:${username}`
+  const [warehouses, setWarehouses] = useState<Warehouse[]>([])
+  const [admitting, setAdmitting] = useState(false)
+  const [warehouseError, setWarehouseError] = useState<string>()
+  useEffect(() => { const controller=new AbortController(); void warehouseOptions(controller.signal).then(setWarehouses).catch(() => {if (!controller.signal.aborted) setWarehouseError('仓库选项加载失败，请刷新页面重试')}); return () => controller.abort() }, [])
   const [query, setQuery] = useState<InventoryQuery>({ page: 1, pageSize: 20 })
   const [rows, setRows] = useState<Stock[]>([])
   const [total, setTotal] = useState(0)
@@ -46,17 +53,19 @@ export function InventoryPage({ canEdit, username }: { canEdit: boolean; usernam
       description="请先确认原操作结果，再进行新的库存修改。"
       action={canEdit && <Button onClick={() => setWrite({ kind: pending.kind, recovery: pending })}>继续确认</Button>}
       style={{ marginBottom: 16 }} />}
-    <SearchTable<Stock, Filters> rowKey="sku_id" dataSource={rows} loading={loading} total={total}
-      page={query.page} pageSize={query.pageSize} error={error} scroll={{ x: 900 }}
+    <SearchTable<Stock, Filters> rowKey="id" dataSource={rows} loading={loading} total={total}
+      page={query.page} pageSize={query.pageSize} error={error ?? warehouseError} toolbar={canEdit && <Button onClick={() => setAdmitting(true)}>SKU 加入仓库</Button>} scroll={{ x: 900 }}
       onRefresh={() => setRevision((value) => value + 1)}
       onPageChange={(page, pageSize) => setQuery({ ...query, page, pageSize })}
       onSearch={(filters) => setQuery({ ...filters, page: 1, pageSize: query.pageSize })}
       onReset={() => setQuery({ page: 1, pageSize: query.pageSize })}
       searchColumns={[
+        { key: 'warehouse_id', label: '仓库', element: <Select allowClear style={{ minWidth: 140 }} options={warehouses.map((item) => ({value:item.id,label:item.name}))} /> },
         { key: 'name', label: '商品名称', element: <Input allowClear />, rules: [{ max: 200 }] },
         { key: 'sku_code', label: 'SKU 编号', element: <Input allowClear />, rules: [{ max: 64 }] },
       ]}
       columns={[
+        { title: '仓库', dataIndex: 'warehouse_name' }, { title: '规格', dataIndex: 'sku_name' },
         { title: '商品名称', dataIndex: 'product_name' }, { title: 'SKU 编号', dataIndex: 'sku_code' },
         { title: '实际库存（件）', dataIndex: 'on_hand' }, { title: '已预留', dataIndex: 'reserved' },
         { title: '可用库存', dataIndex: 'available' },
@@ -68,6 +77,7 @@ export function InventoryPage({ canEdit, username }: { canEdit: boolean; usernam
           </>}
         </Space> },
       ]} />
+    {admitting && <AdmitStockModal warehouses={warehouses} onClose={() => setAdmitting(false)} onSuccess={() => {setAdmitting(false);setRevision((value) => value + 1)}} />}
     {movementStock && <MovementsModal stock={movementStock} onClose={() => setMovementStock(undefined)} />}
     {write && <InventoryWriteModal target={write} storageKey={storageKey} onClose={closeWrite}
       onSuccess={(message) => { setFeedback(message); setWrite(undefined); setPending(undefined); setRevision((value) => value + 1) }} />}

@@ -19,14 +19,14 @@ export function readPending(key: string): InventoryWrite | undefined {
     const value: unknown = JSON.parse(sessionStorage.getItem(key) ?? 'null')
     if (typeof value !== 'object' || value === null) return undefined
     const p = value as Record<string, unknown>
-    if (typeof p.skuId !== 'number' || !Number.isSafeInteger(p.skuId) || p.skuId <= 0 ||
+    if (typeof p.inventoryId !== 'number' || !Number.isSafeInteger(p.inventoryId) || p.inventoryId <= 0 ||
       (p.kind !== 'receipts' && p.kind !== 'adjustments') || typeof p.request_id !== 'string' ||
       !/^[A-Za-z0-9_-]{1,128}$/.test(p.request_id) || typeof p.reason !== 'string') return undefined
     if (p.kind === 'receipts' && typeof p.quantity === 'number' && Number.isSafeInteger(p.quantity) && p.quantity > 0)
-      return { skuId: p.skuId, kind: p.kind, request_id: p.request_id, quantity: p.quantity, reason: p.reason }
+      return { inventoryId: p.inventoryId, kind: p.kind, request_id: p.request_id, quantity: p.quantity, reason: p.reason }
     if (p.kind === 'adjustments' && typeof p.target_on_hand === 'number' && Number.isSafeInteger(p.target_on_hand) &&
       p.target_on_hand >= 0 && typeof p.version === 'number' && Number.isSafeInteger(p.version) && p.version >= 0)
-      return { skuId: p.skuId, kind: p.kind, request_id: p.request_id, target_on_hand: p.target_on_hand, version: p.version, reason: p.reason }
+      return { inventoryId: p.inventoryId, kind: p.kind, request_id: p.request_id, target_on_hand: p.target_on_hand, version: p.version, reason: p.reason }
   } catch { /* 无法读取时不自动执行任何写操作。 */ }
   return undefined
 }
@@ -48,9 +48,9 @@ export function InventoryWriteModal({ target, storageKey, onClose, onSuccess }: 
   const initial: Values = { amount: target.recovery?.quantity ?? target.recovery?.target_on_hand ?? (isAdjustment ? target.stock?.on_hand ?? 0 : 1), reason: target.recovery?.reason ?? '' }
   const columns: FormColumn<Values>[] = [
     { key: 'amount', label: isAdjustment ? '盘点后的实际库存（件）' : '补货数量（件）',
-      element: <InputNumber min={isAdjustment ? target.stock?.reserved ?? 0 : 1} max={Number.MAX_SAFE_INTEGER} />,
+      element: <InputNumber min={isAdjustment ? target.stock?.reserved ?? 0 : 1} max={1000000} />,
       rules: [{ required: true, message: '请输入数量' }, { validator: async (_, value: number) => {
-        if (!Number.isSafeInteger(value) || value < (isAdjustment ? target.stock?.reserved ?? 0 : 1)) throw new Error('请输入范围内的整数件数')
+        if (!Number.isSafeInteger(value) || value > 1000000 || value < (isAdjustment ? target.stock?.reserved ?? 0 : 1)) throw new Error('请输入范围内的整数件数')
       } }] },
     { key: 'reason', label: isAdjustment ? '盘点原因' : '补货备注', element: <Input.TextArea rows={3} />,
       rules: [{ required: isAdjustment, whitespace: isAdjustment, message: '请填写盘点原因' },
@@ -65,7 +65,7 @@ export function InventoryWriteModal({ target, storageKey, onClose, onSuccess }: 
       // 恢复模式只接受原请求；没有库存快照时不得生成新的写请求。
       if (!uncertain && !target.stock) throw new Error('缺少库存快照')
       const input: InventoryWrite = uncertain ?? {
-        skuId: target.stock?.sku_id ?? 0, kind: target.kind, request_id: crypto.randomUUID(), reason: values.reason ?? '',
+        inventoryId: target.stock?.id ?? 0, kind: target.kind, request_id: crypto.randomUUID(), reason: values.reason ?? '',
         ...(isAdjustment ? { target_on_hand: values.amount, version: target.stock?.version } : { quantity: values.amount }),
       }
       // 无法保存恢复信息时不发送，避免刷新后丢失未知结果的原请求。
@@ -90,8 +90,8 @@ export function InventoryWriteModal({ target, storageKey, onClose, onSuccess }: 
   }
 
   return <Modal open title={isAdjustment ? '盘点调整' : '补货'} footer={null} onCancel={onClose}
-    closable={!busy} maskClosable={!busy && !uncertain} keyboard={!busy}>
-    <p>{target.stock ? `${target.stock.product_name} / ${target.stock.sku_code}，当前实际库存 ${target.stock.on_hand} 件` : `确认 SKU ${target.recovery?.skuId} 的原操作结果`}</p>
+    closable={!busy} mask={{ closable: !busy && !uncertain }} keyboard={!busy}>
+    <p>{target.stock ? `${target.stock.product_name} / ${target.stock.sku_code}，当前实际库存 ${target.stock.on_hand} 件` : `确认 SKU ${target.recovery?.inventoryId} 的原操作结果`}</p>
     {uncertain && <Alert type="warning" showIcon title="原操作结果待确认，数量和原因已锁定；重试不会重复增加库存。" />}
     {error && <Alert type="error" showIcon title={error} />}
     <SchemaForm form={form} columns={columns} initialValues={initial} disabled={busy || !!uncertain || blocked}

@@ -17,6 +17,8 @@ export function AdminLayout({ user, isLoggingOut, errorMessage, onLogout }: Admi
   const menuItems = [{ key: '/', label: <Link to="/">工作台</Link> }]
   menuItems.push({ key: '/products', label: <Link to="/products">商品管理</Link> })
   menuItems.push({ key: '/inventory', label: <Link to="/inventory">库存管理</Link> })
+  menuItems.push({ key: '/warehouses', label: <Link to="/warehouses">仓库管理</Link> })
+  menuItems.push({ key: '/orders', label: <Link to="/orders">手工订单</Link> })
   if (user.role === 'admin') {
     menuItems.push({ key: '/users', label: <Link to="/users">用户管理</Link> })
   }
