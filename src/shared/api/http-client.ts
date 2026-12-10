@@ -1,3 +1,5 @@
+import { trackMutation } from './mutation-tracker'
+
 // 同源代理前缀和整个请求的默认等待时间（毫秒）。
 const API_PREFIX = '/api'
 const REQUEST_TIMEOUT_MS = 15_000
@@ -33,6 +35,9 @@ export function getRequestError(error: unknown, fallback: string): string {
     if (error.kind === 'network') return '网络连接失败，请检查连接。'
     const messages: Record<string, string> = { insufficient_stock: '所选仓库可用库存不足，请刷新后调整数量。', warehouse_inactive: '仓库已停用，不能承接新业务。', product_inactive: '商品尚未上架或已停售。', sku_inactive: 'SKU 已停售。', inventory_not_admitted: 'SKU 尚未加入所选仓库。', order_state_conflict: '订单状态已变化，请刷新后确认。', idempotency_conflict: '请求标识已用于其他内容，请核对原操作。', default_warehouse: '请先切换默认仓库，再停用当前仓库。', duplicate: '编码或记录已存在，请检查输入。' }
     if (error.code && messages[error.code]) return messages[error.code]
+    // 并发和解析错误要求重新读取，不用通用提示掩盖具体修复方式。
+    const fulfillmentMessages: Record<string, string> = { order_version_conflict: '订单版本已变化，请关闭弹框、刷新后重新确认数量。', quantity_exceeded: '本次数量超过剩余预留，请刷新订单后确认。', configuration_version_conflict: '配置版本已变化，请关闭编辑框并重新读取。', resolution_stale: '解析版本已变化，请重新预览后确认。', resolution_preview_changed: '预览期间配置已变化，请关闭后重新预览。', resolution_required: '当前解析不可沿用，请预览并重新解析。', item_processing: '任务正在执行，请稍后刷新。', item_completed: '任务已成功，请刷新查看内部订单。', external_order_completed: '外部订单已生成内部订单，请刷新查看。', retry_not_allowed: '当前任务不允许直接重试，请核对错误并修正原始数据。', store_inactive: '店铺已停用，请先启用后处理。', sku_mapping_missing: '外部 SKU 尚未映射，请先补充映射。', mapping_collision: '多个外部 SKU 映射到同一内部 SKU，请修正映射。' }
+    if (error.code && fulfillmentMessages[error.code]) return fulfillmentMessages[error.code]
     if (error.status === 403) return '当前账号没有操作权限。'
   }
   return fallback
@@ -50,6 +55,8 @@ export async function requestJson(
   const url = `${API_PREFIX}${path}${query ? `?${query}` : ''}`
   const body = options.json === undefined ? undefined : JSON.stringify(options.json)
 
+  // 在网络请求开始前同步登记，隐藏页面不会提前释放提交保护。
+  const finishMutation = trackMutation(options.method ?? 'GET', path)
   try {
     // Cookie 由浏览器管理，每次读取服务端最新数据。
     const response = await fetch(url, {
@@ -82,5 +89,7 @@ export async function requestJson(
     if (timeout.aborted) throw new HttpError('timeout')
     if (error instanceof HttpError) throw error
     throw new HttpError(error instanceof SyntaxError ? 'invalid-response' : 'network')
+  } finally {
+    finishMutation()
   }
 }

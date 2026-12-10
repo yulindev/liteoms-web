@@ -1,4 +1,5 @@
-import { Alert, Button, Input, Popconfirm, Select, Space, Tag, Typography } from 'antd'
+import { PagePopconfirm as Popconfirm } from '../../../shared/ui/PagePopconfirm'
+import { Alert, Button, Input, Select, Space, Tag } from 'antd'
 import type { TableColumnsType } from 'antd'
 import { useEffect, useRef, useState } from 'react'
 import type { LoginCredentials } from '../../auth/api/auth-api'
@@ -52,8 +53,6 @@ export function UsersPage() {
       })
       .catch((error: unknown) => {
         if (controller.signal.aborted) return
-        setRows([])
-        setTotal(0)
         setLoadError(getRequestError(error, '暂时无法加载用户，请重试。'))
         setLoading(false)
       })
@@ -169,13 +168,12 @@ export function UsersPage() {
 
   return (
     <>
-      <Typography.Title level={2}>用户管理</Typography.Title>
       <SearchTable<ManagedUser, UserFilters>
         rowKey="id" columns={columns} dataSource={rows} loading={loading}
         page={query.page} pageSize={query.pageSize} total={total} scroll={{ x: 680 }}
         error={loadError} notice={feedback && <Alert type={feedback.type} showIcon title={feedback.text} />}
         onSearch={applyFilters} onReset={resetFilters} onRefresh={reloadUsers}
-        searchFormProps={{ name: 'user-filters', className: 'users-filters' }}
+        searchFormProps={{ name: 'user-filters' }}
         onPageChange={(page, pageSize) => { setLoading(true); setQuery({ ...query, page, pageSize }) }}
         searchColumns={[
           { key: 'username', label: '账号', element: <Input allowClear placeholder="输入账号关键词" />,

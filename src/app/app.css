@@ -24,7 +24,7 @@ h1.page-title {
 
 .sidebar-brand {
   display: block;
-  padding: 1.125rem 1.5rem;
+  padding: 16px 20px;
   color: inherit;
   font-size: 1.125rem;
   font-weight: 600;
@@ -39,7 +39,7 @@ h1.page-title {
   align-items: center;
   justify-content: space-between;
   gap: 1rem;
-  padding-inline: clamp(1rem, 5vw, 3rem);
+  padding-inline: 20px;
 }
 
 .dashboard-brand {
@@ -57,19 +57,13 @@ h1.page-title {
   text-overflow: ellipsis;
 }
 
-.dashboard-content {
-  width: min(100%, 90rem);
-  margin-inline: auto;
-  padding: 2rem clamp(1rem, 5vw, 3rem);
-  overflow-wrap: anywhere;
-}
+
 
 .dashboard-error {
   margin-bottom: 1rem;
 }
 
-.users-toolbar,
-.users-filters {
+.users-toolbar {
   display: flex;
   align-items: flex-start;
   flex-wrap: wrap;
@@ -80,12 +74,35 @@ h1.page-title {
   justify-content: space-between;
 }
 
-.users-filters .users-status-filter {
-  min-width: 8rem;
-}
-
 @media (max-width: 767px) {
   .dashboard-header {
     padding-inline-start: 3.5rem;
   }
 }
+
+/* 页面主要区块保持统一的紧凑节奏，不影响侧栏和表格单元格内部布局。 */
+.ant-modal-body > :where(:not(:first-child)) { margin-top: 16px; }
+/* 搜索的行列间距只由栅格 gutter 管理，避免与 Form.Item 默认外边距叠加。 */
+.schema-form-grid .ant-form-item { margin-bottom: 0; min-width: 0; }
+.schema-form-grid .ant-select,
+.schema-form-grid .ant-input-number,
+.schema-form-grid .ant-picker { width: 100%; min-width: 0 !important; }
+.schema-form-grid-actions { height: 100%; display: flex; align-items: flex-end; }
+.schema-form-grid-actions .ant-space { flex-wrap: wrap; }
+
+
+/* 页签固定在头部和主体之间，各缓存页拥有独立滚动容器。 */
+.dashboard { height: 100dvh; overflow: hidden; }
+.dashboard-body { height: 100dvh; overflow: hidden; }
+.dashboard-header { flex-shrink: 0; }
+.sidebar-brand-button { width: 100%; text-align: left; background: transparent; border: 0; cursor: pointer; }
+.route-tabs { background: #fff; border-bottom: 1px solid #f0f0f0; flex-shrink: 0; }
+.route-tabs .ant-tabs-nav { margin: 0; }
+.route-tabs .ant-tabs-content-holder { display: none; }
+.route-tab-label { display: inline-block; padding: 2px 4px; }
+.route-content { position: relative; flex: 1; min-height: 0; overflow: hidden; }
+.route-page { position: absolute; inset: 0; overflow: auto; overscroll-behavior: contain; }
+.route-page[hidden] { display: none; }
+.route-page-content { width: min(100%, 90rem); margin-inline: auto; padding: 12px; overflow-wrap: anywhere; }
+.route-page-content > :where(:not(:first-child)) { margin-top: 16px; }
+@media (max-width: 575px) { .route-page-content { padding: 12px; } .route-tabs { padding-inline: 12px; } }

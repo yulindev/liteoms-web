@@ -1,30 +1,12 @@
 import { Button, Result, Space, Spin } from 'antd'
-import { lazy, Suspense, useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Navigate, Route, Routes } from 'react-router'
 import { getSessionUser, login, logout } from '../features/auth/api/auth-api'
 import type { LoginCredentials, SessionUser } from '../features/auth/api/auth-api'
 import { LoginPage } from '../features/auth/pages/LoginPage'
-import { ChangePasswordPage } from '../features/auth/pages/ChangePasswordPage'
 import { getRequestError, HttpError, sessionEvents } from '../shared/api/http-client'
 import { AdminLayout } from './AdminLayout'
-import { HomePage } from './HomePage'
-
-// 用户管理所需的表格和表单组件在进入管理页面时加载。
-const UsersPage = lazy(() => import('../features/users/pages/UsersPage').then(
-  ({ UsersPage }) => ({ default: UsersPage }),
-))
-
-// 商品页面按需加载。
-const ProductsPage = lazy(() => import('../features/products/pages/ProductsPage').then(
-  ({ ProductsPage }) => ({ default: ProductsPage }),
-))
-
-// 库存表格和弹窗按路由加载。
-const InventoryPage = lazy(() => import('../features/inventory/pages/InventoryPage').then(({ InventoryPage }) => ({ default: InventoryPage })))
-
-// 仓库与订单按路由加载，避免增加登录页首次加载内容。
-const WarehousesPage = lazy(() => import('../features/warehouses/pages/WarehousesPage').then(({ WarehousesPage }) => ({ default: WarehousesPage })))
-const OrdersPage = lazy(() => import('../features/orders/pages/OrdersPage').then(({ OrdersPage }) => ({ default: OrdersPage })))
+import { clearTabPaths } from './route-tabs/tab-storage'
 
 /** 区分会话检查期间、检查失败以及已确认的登录状态。 */
 type SessionState =
@@ -121,6 +103,7 @@ export function App() {
     setErrorMessage(undefined)
     try {
       await logout()
+      if (session.status === 'authenticated') clearTabPaths(session.user.username)
       setSession({ status: 'guest' })
     } catch {
       setErrorMessage('暂时无法确认是否已退出，请重试。')
@@ -163,35 +146,10 @@ export function App() {
           )
         }
       />
-      <Route
-        element={
-          session.status === 'authenticated' ? (
-            <AdminLayout user={session.user} isLoggingOut={isSubmitting} errorMessage={errorMessage} onLogout={handleLogout} />
-          ) : (
-            <Navigate to="/login" replace />
-          )
-        }
-      >
-        {session.status === 'authenticated' && (
-          <>
-            <Route index element={<HomePage user={session.user} />} />
-            <Route path="warehouses" element={<Suspense fallback={<Spin />}><WarehousesPage canEdit={session.user.role === 'admin'} /></Suspense>} />
-            <Route path="orders" element={<Suspense fallback={<Spin />}><OrdersPage key={session.user.username} isAdmin={session.user.role === 'admin'} username={session.user.username} /></Suspense>} />
-            <Route path="inventory" element={<Suspense fallback={<Spin />}><InventoryPage key={session.user.username} canEdit={session.user.role === 'admin'} username={session.user.username} /></Suspense>} />
-            <Route path="products" element={<Suspense fallback={<Space role="status"><Spin aria-hidden />正在加载商品管理</Space>}><ProductsPage canEdit={session.user.role === 'admin'} /></Suspense>} />
-            <Route path="change-password" element={<ChangePasswordPage onSuccess={() => { setErrorMessage('密码修改成功，请重新登录。'); setSession({ status: 'guest' }) }} />} />
-            <Route
-              path="users"
-              element={session.user.role === 'admin' ? (
-                <Suspense fallback={<Space role="status"><Spin aria-hidden />正在加载用户管理</Space>}>
-                  <UsersPage />
-                </Suspense>
-              ) : <Result status="403" title="没有用户管理权限" />}
-            />
-          </>
-        )}
-      </Route>
-      <Route path="*" element={<Navigate to={session.status === 'authenticated' ? '/' : '/login'} replace />} />
+      <Route path="/*" element={session.status === 'authenticated' ? (
+        <AdminLayout key={session.user.username + ':' + session.user.role} user={session.user} isLoggingOut={isSubmitting} errorMessage={errorMessage} onLogout={handleLogout}
+          onPasswordChanged={() => { clearTabPaths(session.user.username); setErrorMessage('密码修改成功，请重新登录。'); setSession({ status: 'guest' }) }} />
+      ) : <Navigate to="/login" replace />} />
     </Routes>
   )
 }

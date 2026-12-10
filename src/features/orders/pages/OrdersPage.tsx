@@ -1,95 +1,73 @@
-import { Alert, Button, Input, Modal, Popconfirm, Select, Space, Tag, Typography } from 'antd'
-import { useEffect, useRef, useState } from 'react'
+import { Alert, Button, DatePicker, Input, InputNumber, Select, Space, Tag } from 'antd'
+import { useEffect, useState } from 'react'
 import { SearchTable } from '../../../shared/ui/SearchTable'
-import { SchemaForm } from '../../../shared/ui/SchemaForm'
-import { HttpError, getRequestError } from '../../../shared/api/http-client'
+import { getRequestError } from '../../../shared/api/http-client'
+import { useDurableMutation } from '../../../shared/hooks/use-durable-mutation'
+import { formatMoney } from '../../../shared/utils/money'
 import { warehouseOptions } from '../../warehouses/api/warehouse-api'
 import type { Warehouse } from '../../warehouses/api/warehouse-api'
-import { listOrders, readPendingOrder, writeOrder } from '../api/order-api'
-import type { Order, OrderQuery, OrderStatus, OrderWrite } from '../api/order-api'
+import { storeOptions } from '../../channels/api/channel-api'
+import type { Store } from '../../channels/api/channel-api'
+import { listOrders, parsePendingOrder, writeOrder } from '../api/order-api'
+import type { Order, OrderQuery, OrderWrite, MutationResult, Outcome } from '../api/order-api'
 import { CreateOrderModal } from '../components/CreateOrderModal'
+import { FulfillmentModal } from '../components/FulfillmentModal'
 import { OrderDetailModal } from '../components/OrderDetailModal'
 
-/** 首版订单状态显示文字。 */
-const LABELS: Record<OrderStatus, string> = { pending: '待发货', cancelled: '已取消', shipped: '已发货' }
-/** 订单页面拥有查询、权限交互和持久化原请求；实际库存规则由后端负责。 */
+/** 结果与生命周期分开显示，混合完成保留真实业务含义。 */
+const OUTCOMES: Record<Outcome, string> = { open: '处理中', fulfilled: '全部发货', cancelled: '全部取消', mixed: '混合完成' }
+/** 查询由页面持有；公共表格与持久化操作只接收配置和回调。 */
 export function OrdersPage({ isAdmin, username }: { isAdmin: boolean; username: string }) {
-  // 请求恢复按账号隔离；同标签页刷新后仍能重试原操作。
-  const storageKey = `liteoms.orders.pending:${username}`
-  const [pending, setPending] = useState(() => readPendingOrder(storageKey))
+  // 页面筛选、快照弹框和刷新序号互相独立。
   const [query, setQuery] = useState<OrderQuery>({ page: 1, pageSize: 20 })
   const [rows, setRows] = useState<Order[]>([])
   const [total, setTotal] = useState(0)
   const [warehouses, setWarehouses] = useState<Warehouse[]>([])
+  const [stores, setStores] = useState<Store[]>([])
   const [loading, setLoading] = useState(false)
-  const [busy, setBusy] = useState(false)
-  const [error, setError] = useState<string>()
   const [queryError, setQueryError] = useState<string>()
-  const [warehouseError, setWarehouseError] = useState<string>()
+  const [optionsError, setOptionsError] = useState<string>()
   const [feedback, setFeedback] = useState<string>()
   const [revision, setRevision] = useState(0)
   const [creating, setCreating] = useState(false)
-  const [cancelling, setCancelling] = useState<Order>()
+  const [fulfillment, setFulfillment] = useState<{ orderId: number; kind: 'cancel' | 'ship' }>()
   const [detailId, setDetailId] = useState<number>()
-  const lock = useRef(false)
-  useEffect(() => { const controller = new AbortController(); void warehouseOptions(controller.signal).then((items) => { if (!controller.signal.aborted) setWarehouses(items) }).catch(() => { if (!controller.signal.aborted) setWarehouseError('仓库加载失败，请刷新页面重试') }); return () => controller.abort() }, [])
+  const mutation = useDurableMutation<OrderWrite, MutationResult>({ storageKey: `liteoms.orders.fulfillment.v1:${username}`, parse: parsePendingOrder, execute: writeOrder, onSuccess: (result) => { setFeedback(`订单 ${result.order.order_no}：${OUTCOMES[result.order.outcome]}`); setRevision((value) => value + 1) } })
+  useEffect(() => {
+    const controller = new AbortController()
+    void Promise.all([warehouseOptions(controller.signal), isAdmin ? storeOptions(controller.signal) : Promise.resolve([])]).then(([warehouseRows, storeRows]) => { if (!controller.signal.aborted) { setWarehouses(warehouseRows); setStores(storeRows); setOptionsError(undefined) } }).catch((failure: unknown) => { if (!controller.signal.aborted) setOptionsError(getRequestError(failure, '筛选选项加载失败，请刷新页面')) })
+    return () => controller.abort()
+  }, [isAdmin])
   useEffect(() => {
     const controller = new AbortController(); setLoading(true); setQueryError(undefined)
     void listOrders(query, controller.signal).then((result) => { if (!controller.signal.aborted) { setRows(result.items); setTotal(result.total) } }).catch((failure: unknown) => { if (!controller.signal.aborted) setQueryError(getRequestError(failure, '订单加载失败')) }).finally(() => { if (!controller.signal.aborted) setLoading(false) })
     return () => controller.abort()
   }, [query, revision])
-  /** 写入前保存原内容；明确拒绝后允许修正，未知结果保持锁定，只重试原请求。 */
-  async function submit(input: OrderWrite): Promise<boolean> {
-    if (lock.current) return false
-    lock.current = true; setBusy(true); setError(undefined); setFeedback(undefined)
-    let saved = false // 只有保存原请求后才允许发送，存储失败保留表单。
-    try {
-      sessionStorage.setItem(storageKey, JSON.stringify(input)); setPending(input); saved = true
-      const result = await writeOrder(input)
-      sessionStorage.removeItem(storageKey); setPending(undefined)
-      setFeedback(`订单 ${result.order_no}：${LABELS[result.status]}`); setRevision((value) => value + 1)
-      return true
-    } catch (failure) {
-      if (failure instanceof HttpError && failure.status !== undefined && [400, 403, 404, 409].includes(failure.status)) {
-        sessionStorage.removeItem(storageKey); setPending(undefined); setRevision((value) => value + 1)
-        setError(getRequestError(failure, '请求被拒绝，请检查订单状态、仓库及库存后重试'))
-        return false
-      }
-      if (!saved) { setError('无法保存原请求，请检查浏览器存储后重试'); return false }
-      setError(getRequestError(failure, '结果尚未确认，请确认原操作结果，勿重新创建请求'))
-      return true
-    } finally { lock.current = false; setBusy(false) }
-  }
   return <>
-    <Typography.Title level={2}>手工订单</Typography.Title>
     {!isAdmin && <Alert type="info" title="可以创建订单、查询和取消自己的订单；发货由管理员处理。" />}
     {feedback && <Alert type="success" title={feedback} />}
-    {error && <Alert type="error" title={error} />}
-    {pending && <Alert type="warning" title="有一笔订单操作结果待确认" description="原始请求已保存，确认不会重复预留或扣减库存。" action={<Button aria-label="确认原操作结果" loading={busy} onClick={() => void submit(pending)}>确认原操作结果</Button>} />}
-    <SearchTable<Order, { status?: OrderStatus; order_no?: string; warehouse_id?: number }> rowKey="id" dataSource={rows} total={total} loading={loading} page={query.page} pageSize={query.pageSize} error={queryError ?? warehouseError} scroll={{ x: 1000 }}
+    {mutation.error && <Alert type="error" title={mutation.error} />}
+    {mutation.pending && <Alert type="warning" title="有一笔订单操作结果待确认" description="已保存原请求；请确认原操作结果后再进行其他操作。" action={<Button aria-label="确认原操作结果" loading={mutation.busy} onClick={() => { if (mutation.pending) void mutation.submit(mutation.pending) }}>确认原操作结果</Button>} />}
+    <SearchTable<Order, Omit<OrderQuery, 'page' | 'pageSize'>> rowKey="id" dataSource={rows} total={total} loading={loading} page={query.page} pageSize={query.pageSize} error={queryError ?? optionsError} scroll={{ x: 1500 }}
       onPageChange={(page, pageSize) => setQuery({ ...query, page, pageSize })} onRefresh={() => setRevision((value) => value + 1)} onSearch={(values) => setQuery({ ...values, page: 1, pageSize: query.pageSize })} onReset={() => setQuery({ page: 1, pageSize: query.pageSize })}
-      toolbar={<Button type="primary" disabled={busy || !!pending || !!warehouseError} onClick={() => { setError(undefined); setCreating(true) }}>创建订单</Button>}
+      toolbar={<Button type="primary" disabled={mutation.busy || !!mutation.pending || !!optionsError} onClick={() => { mutation.setError(undefined); setCreating(true) }}>创建订单</Button>}
       searchColumns={[
         { key: 'order_no', label: '订单号', element: <Input allowClear />, rules: [{ max: 64 }] },
-        { key: 'status', label: '状态', element: <Select allowClear style={{ minWidth: 120 }} options={Object.entries(LABELS).map(([value, label]) => ({ value, label }))} /> },
+        { key: 'customer_reference', label: '客户参考信息', element: <Input allowClear />, rules: [{ max: 200 }] },
+        { key: 'lifecycle', label: '生命周期', element: <Select allowClear style={{ minWidth: 130 }} options={[{ value: 'open', label: '处理中' }, { value: 'closed', label: '已完成' }]} /> },
+        { key: 'source_type', label: '来源', element: <Select allowClear style={{ minWidth: 130 }} options={[{ value: 'manual', label: '手工' }, { value: 'channel', label: '渠道' }]} /> },
+        { key: 'created_range', label: '创建时间区间（截止不含）', element: <DatePicker.RangePicker showTime format="YYYY-MM-DD HH:mm:ss" placeholder={['开始时间', '截止时间']} className="full-width" />, rules: [{ validator: async (_, range: OrderQuery['created_range']) => { if (range && !range[0].isBefore(range[1])) throw new Error('截止时间必须晚于开始时间') } }] },
+
         { key: 'warehouse_id', label: '仓库', element: <Select allowClear style={{ minWidth: 140 }} options={warehouses.map((item) => ({ value: item.id, label: item.name }))} /> },
+        ...(isAdmin ? [{ key: 'store_id' as const, label: '店铺', element: <Select allowClear style={{ minWidth: 140 }} options={stores.map((item) => ({ value: item.id, label: item.name }))} /> }, { key: 'created_by' as const, label: '创建人 ID', element: <InputNumber min={1} precision={0} /> }] : []),
       ]} columns={[
-        { title: '订单号', dataIndex: 'order_no' }, { title: '仓库', dataIndex: 'warehouse_name' }, { title: '客户参考信息', dataIndex: 'customer_reference' },
-        { title: '总额（元）', render: (_, row) => (row.total_amount / 100).toFixed(2) }, { title: '状态', render: (_, row) => <Tag>{LABELS[row.status]}</Tag> },
-        { title: '创建时间', render: (_, row) => new Date(row.created_at).toLocaleString() },
-        { title: '操作', render: (_, row) => <Space>
-          <Button onClick={() => setDetailId(row.id)}>详情</Button>
-          {row.status === 'pending' && <>
-            <Button disabled={busy || !!pending} onClick={() => { setError(undefined); setCancelling(row) }}>取消订单</Button>
-            {isAdmin && <Popconfirm okText="确认发货" cancelText="取消" title="确认整单发货？将扣减该订单预留的实际库存。" onConfirm={() => submit({ kind: 'ship', orderId: row.id, body: { request_id: crypto.randomUUID() } })}><Button disabled={busy || !!pending}>整单发货</Button></Popconfirm>}
-          </>}
-        </Space> },
+        { title: '订单号', dataIndex: 'order_no' }, { title: '来源', render: (_, row) => row.source_type === 'manual' ? '手工' : '渠道' }, { title: '仓库', dataIndex: 'warehouse_name' }, { title: '客户参考信息', dataIndex: 'customer_reference' },
+        { title: '总额（元）', render: (_, row) => formatMoney(row.total_amount) }, { title: '订购 / 待处理 / 出库 / 取消', render: (_, row) => `${row.ordered_quantity} / ${row.remaining_quantity} / ${row.shipped_quantity} / ${row.cancelled_quantity}` },
+        { title: '结果', render: (_, row) => <Tag>{OUTCOMES[row.outcome]}</Tag> }, { title: '创建时间', render: (_, row) => new Date(row.created_at).toLocaleString() },
+        { title: '操作', render: (_, row) => <Space><Button onClick={() => setDetailId(row.id)}>详情</Button>{row.lifecycle === 'open' && <><Button disabled={mutation.busy || !!mutation.pending} onClick={() => { mutation.setError(undefined); setFulfillment({ orderId: row.id, kind: 'cancel' }) }}>部分取消</Button>{isAdmin && <Button disabled={mutation.busy || !!mutation.pending} onClick={() => { mutation.setError(undefined); setFulfillment({ orderId: row.id, kind: 'ship' }) }}>分批发货</Button>}</>}</Space> },
       ]} />
-    {creating && <CreateOrderModal warehouses={warehouses} busy={busy} error={error} onClose={() => setCreating(false)} onSubmit={submit} />}
-    {cancelling && <Modal open title={`取消订单 ${cancelling.order_no}`} footer={null} closable={!busy} onCancel={() => { if (!busy) setCancelling(undefined) }}>
-      {error && <Alert type="error" title={error} />}
-      <SchemaForm<{ reason: string }> disabled={busy || !!pending} onFinish={(values) => { void submit({ kind: 'cancel', orderId: cancelling.id, body: { request_id: crypto.randomUUID(), reason: values.reason } }).then((close) => { if (close) setCancelling(undefined) }) }} columns={[{ key: 'reason', label: '取消原因', element: <Input.TextArea />, rules: [{ required: true, whitespace: true, max: 1000, message: '请填写 1～1000 字的取消原因' }] }]} />
-    </Modal>}
+    {creating && <CreateOrderModal warehouses={warehouses} busy={mutation.busy} error={mutation.error} onClose={() => setCreating(false)} onSubmit={mutation.submit} />}
+    {fulfillment && <FulfillmentModal {...fulfillment} busy={mutation.busy} error={mutation.error} onClose={() => setFulfillment(undefined)} onSubmit={mutation.submit} />}
     {detailId && <OrderDetailModal orderId={detailId} onClose={() => setDetailId(undefined)} />}
   </>
 }

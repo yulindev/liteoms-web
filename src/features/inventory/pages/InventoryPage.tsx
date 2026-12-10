@@ -1,7 +1,7 @@
 import { warehouseOptions } from '../../warehouses/api/warehouse-api'
 import type { Warehouse } from '../../warehouses/api/warehouse-api'
 import { AdmitStockModal } from '../components/AdmitStockModal'
-import { Alert, Button, Input, Select, Space, Typography } from 'antd'
+import { Alert, Button, Input, Select, Space } from 'antd'
 import { useEffect, useState } from 'react'
 import { SearchTable } from '../../../shared/ui/SearchTable'
 import { getRequestError } from '../../../shared/api/http-client'
@@ -10,6 +10,7 @@ import type { InventoryQuery, Stock } from '../api/inventory-api'
 import { InventoryWriteModal, readPending } from '../components/InventoryWriteModal'
 import type { WriteTarget } from '../components/InventoryWriteModal'
 import { MovementsModal } from '../components/MovementsModal'
+import { ReservationsModal } from '../components/ReservationsModal'
 
 /** 搜索草稿，提交后合并进分页条件。 */
 interface Filters { name?: string; sku_code?: string; warehouse_id?: number }
@@ -31,6 +32,8 @@ export function InventoryPage({ canEdit, username }: { canEdit: boolean; usernam
   const [revision, setRevision] = useState(0)
   const [write, setWrite] = useState<WriteTarget>()
   const [movementStock, setMovementStock] = useState<Stock>()
+  // 库存占用通过订单权限过滤后的预留记录追溯。
+  const [reservationStock, setReservationStock] = useState<Stock>()
   const [pending, setPending] = useState(() => readPending(storageKey))
   useEffect(() => {
     const controller = new AbortController()
@@ -39,15 +42,13 @@ export function InventoryPage({ canEdit, username }: { canEdit: boolean; usernam
       if (controller.signal.aborted) return
       setRows(result.items); setTotal(result.total); setLoading(false)
     }).catch((failure: unknown) => {
-      if (controller.signal.aborted) return
-      setRows([]); setTotal(0); setLoading(false); setError(getRequestError(failure, '库存加载失败，请重试。'))
+      if (controller.signal.aborted) return setLoading(false); setError(getRequestError(failure, '库存加载失败，请重试。'))
     })
     return () => controller.abort()
   }, [query, revision])
   /** 关闭弹窗时检查原操作是否还需要确认，防止用户直接重复补货。 */
   function closeWrite() { setWrite(undefined); setPending(readPending(storageKey)) }
   return <>
-    <Typography.Title level={2}>库存管理</Typography.Title>
     {feedback && <Alert type="success" showIcon title={feedback} style={{ marginBottom: 16 }} />}
     {pending && <Alert type="warning" showIcon title="有一笔库存操作尚未确认"
       description="请先确认原操作结果，再进行新的库存修改。"
@@ -71,6 +72,7 @@ export function InventoryPage({ canEdit, username }: { canEdit: boolean; usernam
         { title: '可用库存', dataIndex: 'available' },
         { title: '操作', render: (_, stock) => <Space>
           <Button size="small" onClick={() => setMovementStock(stock)}>流水</Button>
+          <Button size="small" onClick={() => setReservationStock(stock)}>占用</Button>
           {canEdit && <>
             <Button size="small" disabled={loading || !!pending} onClick={() => setWrite({ kind: 'receipts', stock })}>补货</Button>
             <Button size="small" disabled={loading || !!pending} onClick={() => setWrite({ kind: 'adjustments', stock })}>盘点</Button>
@@ -79,6 +81,7 @@ export function InventoryPage({ canEdit, username }: { canEdit: boolean; usernam
       ]} />
     {admitting && <AdmitStockModal warehouses={warehouses} onClose={() => setAdmitting(false)} onSuccess={() => {setAdmitting(false);setRevision((value) => value + 1)}} />}
     {movementStock && <MovementsModal stock={movementStock} onClose={() => setMovementStock(undefined)} />}
+    {reservationStock && <ReservationsModal stock={reservationStock} onClose={() => setReservationStock(undefined)} />}
     {write && <InventoryWriteModal target={write} storageKey={storageKey} onClose={closeWrite}
       onSuccess={(message) => { setFeedback(message); setWrite(undefined); setPending(undefined); setRevision((value) => value + 1) }} />}
   </>

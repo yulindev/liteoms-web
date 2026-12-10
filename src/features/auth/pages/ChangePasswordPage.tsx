@@ -13,6 +13,8 @@ export function ChangePasswordPage({ onSuccess }: { onSuccess: () => void }) {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string>()
   const pending = useRef(false)
+  // 密码页不缓存，离开前只提示是否放弃，不保存密码。
+  const [dirty, setDirty] = useState(false)
 
   /** 提交密码修改，成功时返回登录页。 */
   async function handleSubmit(values: PasswordValues) {
@@ -35,7 +37,7 @@ export function ChangePasswordPage({ onSuccess }: { onSuccess: () => void }) {
     <Card title="修改密码" style={{ maxWidth: 520 }}>
       <Typography.Paragraph>修改后所有会话将退出，请使用新密码重新登录。</Typography.Paragraph>
       {error && <Alert type="error" showIcon title={error} style={{ marginBottom: 16 }} />}
-      <Form<PasswordValues> layout="vertical" onFinish={handleSubmit} autoComplete="off">
+      <Form<PasswordValues> data-page-dirty={dirty ? "true" : undefined} onValuesChange={() => setDirty(true)} layout="vertical" onFinish={handleSubmit} autoComplete="off">
         <Form.Item name="currentPassword" label="当前密码" rules={[{ required: true, message: '请输入当前密码' }]}>
           <Input.Password autoComplete="current-password" />
         </Form.Item>

@@ -1,4 +1,5 @@
-import { Alert, Button, Form, Input, InputNumber, Modal, Space } from 'antd'
+import { PageModal as Modal } from '../../../shared/ui/PageModal'
+import { Alert, Button, Form, Input, InputNumber, Space } from 'antd'
 import { useRef, useState } from 'react'
 import { SchemaForm } from '../../../shared/ui/SchemaForm'
 import type { FormColumn } from '../../../shared/ui/SchemaForm'

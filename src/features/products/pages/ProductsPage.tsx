@@ -1,6 +1,7 @@
+import { PagePopconfirm as Popconfirm } from '../../../shared/ui/PagePopconfirm'
 import { ProductEditorModal } from '../components/ProductEditorModal'
 import { ProductSKUsModal } from '../components/ProductSKUsModal'
-import { Alert, Button, Input, Popconfirm, Select, Space, Tag, Typography } from 'antd'
+import { Alert, Button, Input, Select, Space, Tag } from 'antd'
 import { SearchTable } from '../../../shared/ui/SearchTable'
 import type { TableColumnsType } from 'antd'
 import { useEffect, useRef, useState } from 'react'
@@ -43,8 +44,6 @@ export function ProductsPage({ canEdit }: { canEdit: boolean }) {
       })
       .catch((failure: unknown) => {
         if (controller.signal.aborted) return
-        setRows([])
-        setTotal(0)
         setError(getRequestError(failure, '商品加载失败，请重试。'))
         setLoading(false)
       })
@@ -125,7 +124,6 @@ export function ProductsPage({ canEdit }: { canEdit: boolean }) {
   ]
 
   return <>
-    <Typography.Title level={2}>商品管理</Typography.Title>
     {skuProduct && <ProductSKUsModal productId={skuProduct} canEdit={canEdit} onClose={() => {setSKUProduct(undefined);reload()}} />}
     <SearchTable<Product, { name?: string; status?: string }>
       rowKey="id" columns={columns} dataSource={rows} loading={loading}
@@ -135,7 +133,7 @@ export function ProductsPage({ canEdit }: { canEdit: boolean }) {
       onPageChange={(page, pageSize) => setQuery({ ...query, page, pageSize })}
       onSearch={(values) => setQuery({ ...query, page: 1, name: values.name ?? '', status: values.status ?? '' })}
       onReset={() => setQuery({ ...query, page: 1, name: '', status: '' })}
-      searchFormProps={{ name: 'product-filters', className: 'users-filters' }}
+      searchFormProps={{ name: 'product-filters' }}
       searchColumns={[
         { key: 'name', label: '商品名称', element: <Input allowClear />, rules: [{ max: 200, message: '名称不能超过 200 个字符' }] },
         { key: 'status', label: '状态', element: <Select allowClear placeholder="全部状态" className="users-status-filter"

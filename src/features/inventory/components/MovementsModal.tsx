@@ -1,4 +1,5 @@
-import { Modal } from 'antd'
+import { PageModal as Modal } from '../../../shared/ui/PageModal'
+
 import { useEffect, useState } from 'react'
 import { SearchTable } from '../../../shared/ui/SearchTable'
 import { getRequestError } from '../../../shared/api/http-client'
@@ -21,8 +22,7 @@ export function MovementsModal({ stock, onClose }: { stock: Stock; onClose: () =
       if (controller.signal.aborted) return
       setRows(result.items); setTotal(result.total); setLoading(false)
     }).catch((failure: unknown) => {
-      if (controller.signal.aborted) return
-      setRows([]); setTotal(0); setLoading(false); setError(getRequestError(failure, '流水加载失败，请重试。'))
+      if (controller.signal.aborted) return setLoading(false); setError(getRequestError(failure, '流水加载失败，请重试。'))
     })
     return () => controller.abort()
   }, [stock.id, query, revision])

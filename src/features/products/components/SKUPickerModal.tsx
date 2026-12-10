@@ -1,4 +1,5 @@
-import { Button, Input, Modal } from 'antd'
+import { PageModal as Modal } from '../../../shared/ui/PageModal'
+import { Button, Input } from 'antd'
 import { useEffect, useState } from 'react'
 import { SearchTable } from '../../../shared/ui/SearchTable'
 import { getRequestError } from '../../../shared/api/http-client'

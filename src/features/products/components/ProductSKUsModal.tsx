@@ -1,4 +1,5 @@
-import { Alert, Button, Input, InputNumber, Modal, Select, Space } from 'antd'
+import { PageModal as Modal } from '../../../shared/ui/PageModal'
+import { Alert, Button, Input, InputNumber, Select, Space } from 'antd'
 import { useEffect, useRef, useState } from 'react'
 import { SearchTable } from '../../../shared/ui/SearchTable'
 import { SchemaForm } from '../../../shared/ui/SchemaForm'

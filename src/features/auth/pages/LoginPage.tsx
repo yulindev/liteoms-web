@@ -18,7 +18,7 @@ export function LoginPage({ onLogin, isSubmitting, errorMessage }: LoginPageProp
   return (
     <main className="centered-page">
       <Card className="login-card">
-        <Space orientation="vertical" size="large" className="full-width">
+        <Space orientation="vertical" size={16} className="full-width">
           <header>
             <Typography.Title level={1} className="page-title">
               LiteOMS 管理后台

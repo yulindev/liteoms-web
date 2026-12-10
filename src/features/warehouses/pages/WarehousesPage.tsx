@@ -1,4 +1,6 @@
-import { Alert, Button, Input, Modal, Popconfirm, Space, Tag, Typography } from 'antd'
+import { PagePopconfirm as Popconfirm } from '../../../shared/ui/PagePopconfirm'
+import { PageModal as Modal } from '../../../shared/ui/PageModal'
+import { Alert, Button, Input, Space, Tag } from 'antd'
 import { useEffect, useRef, useState } from 'react'
 import { SearchTable } from '../../../shared/ui/SearchTable'
 import { SchemaForm } from '../../../shared/ui/SchemaForm'
@@ -31,7 +33,6 @@ export function WarehousesPage({ canEdit }: { canEdit: boolean }) {
     try { await action(); if (close) setEditing(undefined); setRevision((value) => value + 1) } catch (failure) { setError(getRequestError(failure, '保存失败，请重试')) } finally { lock.current = false; setBusy(false) }
   }
   return <>
-    <Typography.Title level={2}>仓库管理</Typography.Title>
     <SearchTable<Warehouse, object> rowKey="id" dataSource={rows} total={total} loading={loading} {...query} error={error}
       onPageChange={(page, pageSize) => setQuery({ page, pageSize })} onRefresh={() => setRevision((value) => value + 1)}
       toolbar={canEdit && <Button type="primary" onClick={() => setEditing(null)}>新增仓库</Button>}

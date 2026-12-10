@@ -1,4 +1,5 @@
-import { Alert, Form, Input, InputNumber, Modal } from 'antd'
+import { PageModal as Modal } from '../../../shared/ui/PageModal'
+import { Alert, Form, Input, InputNumber } from 'antd'
 import { SchemaForm } from '../../../shared/ui/SchemaForm'
 import type { Product, ProductInput } from '../api/product-api'
 

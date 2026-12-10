@@ -6,6 +6,19 @@ import { SchemaForm } from './SchemaForm'
 import { SearchTable } from './SearchTable'
 
 describe('公共配置组件', () => {
+  it('同页表单同名字段有独立标识，标签与提交不会串到其他表单', async () => {
+    const search = vi.fn(), edit = vi.fn()
+    render(<><SchemaForm<{ name: string }> columns={[{ key: 'name', label: '搜索名称', element: <Input /> }]} onFinish={search} actions={null} /><SchemaForm<{ name: string }> columns={[{ key: 'name', label: '编辑名称', element: <Input /> }]} onFinish={edit} /></>)
+    const searchInput = screen.getByLabelText('搜索名称') as HTMLInputElement
+    const editInput = screen.getByLabelText('编辑名称') as HTMLInputElement
+    expect(searchInput.id).not.toBe(editInput.id)
+    fireEvent.change(searchInput, { target: { value: '搜索值' } })
+    fireEvent.change(editInput, { target: { value: '编辑值' } })
+    fireEvent.click(screen.getByRole('button', { name: '提 交' }))
+    await waitFor(() => expect(edit).toHaveBeenCalledWith({ name: '编辑值' }))
+    expect(search).not.toHaveBeenCalled()
+    expect(searchInput.value).toBe('搜索值')
+  })
   it('表单阻止空值提交并通过回调交出有效数据', async () => {
     const submit = vi.fn()
     render(<SchemaForm<{ name: string }> columns={[{

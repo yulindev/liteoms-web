@@ -9,13 +9,14 @@ import { OrderDetailModal } from '../src/features/orders/components/OrderDetailM
 import { listSKUs, saveSKU } from '../src/features/products/api/sku-api'
 import { admitInventory } from '../src/features/inventory/api/inventory-api'
 import { listWarehouses, saveWarehouse, setDefaultWarehouse, setWarehouseStatus } from '../src/features/warehouses/api/warehouse-api'
-import { getOrder } from '../src/features/orders/api/order-api'
+import { getOrder, getDocument, listDocuments, listOrderEvents } from '../src/features/orders/api/order-api'
+import { ORDER_DETAIL, SHIPMENT } from './fixtures/order'
 import { HttpError } from '../src/shared/api/http-client'
 
 vi.mock('../src/features/products/api/sku-api', () => ({ listSKUs: vi.fn(), saveSKU: vi.fn() }))
 vi.mock('../src/features/inventory/api/inventory-api', () => ({ admitInventory: vi.fn() }))
 vi.mock('../src/features/warehouses/api/warehouse-api', () => ({ listWarehouses: vi.fn(), saveWarehouse: vi.fn(), setDefaultWarehouse: vi.fn(), setWarehouseStatus: vi.fn() }))
-vi.mock('../src/features/orders/api/order-api', () => ({ getOrder: vi.fn() }))
+vi.mock('../src/features/orders/api/order-api', () => ({ getOrder: vi.fn(), getDocument: vi.fn(), listDocuments: vi.fn(), listOrderEvents: vi.fn() }))
 
 /** 选择器和编辑表单测试使用不同仓库、商品和 SKU 标识，避免掩盖 ID 混用。 */
 const warehouse = { id: 7, code: 'WH7', name: '测试仓', status: 'active' as const, is_default: true }
@@ -104,18 +105,23 @@ describe('逐项功能验收补充', () => {
     expect(success).toHaveBeenCalledTimes(1)
   })
   it('订单详情展示快照、已出库数量、发货单与操作记录', async () => {
-    vi.mocked(getOrder).mockResolvedValue({
-      id: 11, order_no: 'MO-DETAIL', warehouse_id: 7, warehouse_name: '测试仓', created_by: 2, customer_reference: '客户参考', remark: '订单备注', currency: 'CNY', total_amount: 600, status: 'shipped', version: 1, created_at: '2026-12-09T00:00:00Z',
-      items: [{ id: 13, sku_id: 42, product_name: '历史商品快照', sku_name: '历史规格', sku_code: 'OLD-SKU42', price: 300, quantity: 2, remaining_reserved: 0, released_quantity: 0, consumed_quantity: 2 }],
-      shipments: [{ id: 15, operator_id: 1, created_at: '2026-12-09T01:00:00Z' }],
-      events: [{ id: 16, type: 'shipped', operator_id: 1, reason: '', created_at: '2026-12-09T01:00:00Z' }],
-    })
+    vi.mocked(getOrder).mockResolvedValue({ ...ORDER_DETAIL, id: 11, total_amount: 600, remaining_amount: 0, shipped_amount: 600, lifecycle: 'closed', closed_at: '2026-12-09T01:00:00Z', remaining_quantity: 0, shipped_quantity: 2, outcome: 'fulfilled', fulfillment_progress: 'full', items: [{ ...ORDER_DETAIL.items[0], price: 300, remaining_reserved: 0, consumed_quantity: 2 }] })
+    vi.mocked(listDocuments).mockResolvedValue({ items: [SHIPMENT], total: 1 })
+    vi.mocked(getDocument).mockResolvedValue(SHIPMENT)
+    vi.mocked(listOrderEvents).mockResolvedValue({ items: [{ id: 16, type: 'shipped', actor_type: 'user', actor_key: 'user:1', operator_id: 1, reason: '', request_id: 'ship-test', shipment_id: 15, cancellation_id: null, created_at: '2026-12-09T01:00:00Z' }], total: 1 })
     render(<StrictMode><OrderDetailModal orderId={11} onClose={vi.fn()} /></StrictMode>)
     await screen.findByText('历史商品快照')
     expect(screen.getByText('OLD-SKU42')).toBeTruthy()
-    expect(screen.getByText('已发货')).toBeTruthy()
-    expect(screen.getByText('¥ 6.00')).toBeTruthy()
+    expect(screen.getByText('已结束')).toBeTruthy()
+    expect(screen.getAllByText('¥ 6.00').length).toBe(2)
+    await userEvent.click(screen.getByRole('tab', { name: '发货记录' }))
+    await screen.findByText('SH-TEST')
+    await userEvent.click(screen.getByRole('tab', { name: '操作时间线' }))
+    await screen.findByText('发货并出库')
     expect(screen.getByText('发货并出库')).toBeTruthy()
+    await userEvent.click(screen.getByRole('button', { name: '发货单 15' }))
+    await screen.findByText('模拟承运商')
+    expect(getDocument).toHaveBeenCalledWith(15, 'ship', expect.any(AbortSignal))
     expect(getOrder).toHaveBeenCalledWith(11, expect.any(AbortSignal))
   })
 })

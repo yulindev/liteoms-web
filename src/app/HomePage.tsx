@@ -1,4 +1,4 @@
-import { Button, Card, Descriptions, Space, Tag, Typography } from 'antd'
+import { Button, Card, Descriptions, Space, Tag } from 'antd'
 import { useState } from 'react'
 import type { SessionUser } from '../features/auth/api/auth-api'
 import { requestJson } from '../shared/api/http-client'
@@ -26,7 +26,6 @@ export function HomePage({ user }: { user: SessionUser }) {
 
   return (
     <>
-      <Typography.Title level={2}>工作台</Typography.Title>
       <Card title="当前账号">
         <Descriptions
           column={1}

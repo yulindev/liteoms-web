@@ -1,4 +1,6 @@
-import { Alert, Form, Input, Modal } from 'antd'
+import { PageModal as Modal } from '../../../shared/ui/PageModal'
+import { Alert, Form, Input } from 'antd'
+import { useLayoutEffect } from 'react'
 import type { LoginCredentials } from '../../auth/api/auth-api'
 import { measureUtf8Bytes } from '../../../shared/utils/utf8'
 import { SchemaForm } from '../../../shared/ui/SchemaForm'
@@ -16,6 +18,8 @@ interface CreateOperatorModalProps {
 export function CreateOperatorModal({ open, pending, error, onClose, onCreate }: CreateOperatorModalProps) {
   // 对话框确定按钮通过表单实例触发内置校验。
   const [form] = Form.useForm<LoginCredentials>()
+  // Activity 保留字段 DOM；仅清 Form store 不足以清掉密码控件的内部值。
+  useLayoutEffect(() => () => form.resetFields(), [form])
 
   return (
     <Modal
