@@ -1,7 +1,11 @@
-import { PagePopconfirm as Popconfirm } from '../../../shared/ui/PagePopconfirm'
+import { useTranslation } from 'react-i18next'
 import { Alert, Button, Input, Select, Tag } from 'antd'
 import type { TableColumnsType } from 'antd'
 import { useEffect, useRef, useState } from 'react'
+
+import { formatDateTime } from '../../../shared/i18n/format'
+import { t } from '../../../shared/i18n'
+import { PagePopconfirm as Popconfirm } from '../../../shared/ui/PagePopconfirm'
 import type { LoginCredentials } from '../../auth/api/auth-api'
 import { getRequestError, HttpError } from '../../../shared/api/http-client'
 import { measureUtf8Bytes } from '../../../shared/utils/utf8'
@@ -18,6 +22,9 @@ const INITIAL_QUERY: UserQuery = { page: 1, pageSize: 20 }
 
 /** 管理员查询用户及维护业务员状态。 */
 export function UsersPage() {
+  // 订阅语言变化，更新界面文案但保留组件实例和草稿。
+  useTranslation()
+
   // 已提交的查询与表单当前输入分别管理，分页继续使用已提交条件。
   const [query, setQuery] = useState(INITIAL_QUERY)
   const [revision, setRevision] = useState(0)
@@ -40,7 +47,9 @@ export function UsersPage() {
     setLoadError(undefined)
     void listUsers(query, controller.signal)
       .then(({ items, total }) => {
-        if (controller.signal.aborted) return
+        if (controller.signal.aborted) {
+          return
+        }
         // 删除当前页最后一条记录时回退到仍有数据的页码。
         const lastPage = Math.max(1, Math.ceil(total / query.pageSize))
         if (query.page > lastPage) {
@@ -52,8 +61,10 @@ export function UsersPage() {
         setLoading(false)
       })
       .catch((error: unknown) => {
-        if (controller.signal.aborted) return
-        setLoadError(getRequestError(error, '暂时无法加载用户，请重试。'))
+        if (controller.signal.aborted) {
+          return
+        }
+        setLoadError(getRequestError(error, t('暂时无法加载用户，请重试。')))
         setLoading(false)
       })
     return () => controller.abort()
@@ -77,8 +88,14 @@ export function UsersPage() {
   }
 
   /** 执行一次写请求，成功后刷新，失败交给触发该操作的页面组件。 */
-  async function mutate(action: () => Promise<void>, success: string, onError: (error: unknown) => void) {
-    if (mutationLock.current) return
+  async function mutate(
+    action: () => Promise<void>,
+    success: string,
+    onError: (error: unknown) => void,
+  ) {
+    if (mutationLock.current) {
+      return
+    }
     mutationLock.current = true
     setPending(true)
     setFeedback(undefined)
@@ -97,73 +114,122 @@ export function UsersPage() {
   /** 创建账号，冲突时保留输入并提示更换账号。 */
   async function handleCreate(credentials: LoginCredentials) {
     setCreateError(undefined)
-    await mutate(async () => {
-      await createOperator(credentials)
-      setCreateOpen(false)
-    }, '业务员已创建。', (error) => {
-      if (error instanceof HttpError && error.status === 409) {
-        setCreateError('该账号已被使用，已删除账号的名称也会保留。')
-        return
-      }
-      setCreateError(getRequestError(error, '创建未成功确认，请检查输入或刷新列表确认结果。'))
-    })
+    await mutate(
+      async () => {
+        await createOperator(credentials)
+        setCreateOpen(false)
+      },
+      t('业务员已创建。'),
+      (error) => {
+        if (error instanceof HttpError && error.status === 409) {
+          setCreateError(t('该账号已被使用，已删除账号的名称也会保留。'))
+          return
+        }
+        setCreateError(getRequestError(error, t('创建未成功确认，请检查输入或刷新列表确认结果。')))
+      },
+    )
   }
 
   /** 对业务员执行已确认操作，并在记录失效时刷新列表。 */
   function handleRowAction(action: () => Promise<void>, success: string) {
     return mutate(action, success, (error) => {
       if (error instanceof HttpError && error.status === 404) {
-        setFeedback({ type: 'error', text: '该业务员已不存在，列表已重新加载。' })
+        setFeedback({ type: 'error', text: t('该业务员已不存在，列表已重新加载。') })
         reloadUsers()
         return
       }
-      setFeedback({ type: 'error', text: getRequestError(error, '操作未成功确认，请刷新列表检查结果。') })
+      setFeedback({
+        type: 'error',
+        text: getRequestError(error, t('操作未成功确认，请刷新列表检查结果。')),
+      })
     })
   }
 
   // 业务员才有可操作的状态与删除入口。
   const columns: TableColumnsType<ManagedUser> = [
-    { title: '账号', dataIndex: 'username', key: 'username' },
-    { title: '角色', key: 'role', render: (_, user) => user.role === 'admin' ? '管理员' : '业务员' },
+    { title: t('账号'), dataIndex: 'username', key: 'username' },
     {
-      title: '状态', key: 'status', render: (_, user) => user.status === 'active'
-        ? <Tag color="success">已启用</Tag>
-        : <Tag>已禁用</Tag>,
+      title: t('角色'),
+      key: 'role',
+      render: (_, user) => (user.role === 'admin' ? t('管理员') : t('业务员')),
     },
     {
-      title: '创建时间', key: 'createdAt', render: (_, user) =>
-        new Date(user.created_at).toLocaleString('zh-CN', { hour12: false }),
+      title: t('状态'),
+      key: 'status',
+      render: (_, user) =>
+        user.status === 'active' ? (
+          <Tag color="success">{t('已启用')}</Tag>
+        ) : (
+          <Tag>{t('已禁用')}</Tag>
+        ),
     },
-    { fixed: 'right' as const, width: 144, className: 'whitespace-nowrap',
-      title: '操作', key: 'actions', render: (_, user) => {
-        if (user.role !== 'operator') return '—'
+    {
+      title: t('创建时间'),
+      key: 'createdAt',
+      render: (_, user) => formatDateTime(user.created_at),
+    },
+    {
+      fixed: 'right' as const,
+      width: 144,
+      className: 'whitespace-nowrap',
+      title: t('操作'),
+      key: 'actions',
+      render: (_, user) => {
+        if (user.role !== 'operator') {
+          return '—'
+        }
         // 根据当前状态选择启用或禁用。
         const willDisable = user.status === 'active'
-        const statusAction = willDisable ? '禁用' : '启用'
+        const statusAction = willDisable ? t('禁用') : t('启用')
         return (
           <>
             <Popconfirm
-              title={`确认${statusAction} ${user.username}？`}
-              description={willDisable ? '禁用会撤销该账号的会话。' : undefined}
+              title={t('确认{{value0}} {{value1}}？', {
+                value0: statusAction,
+                value1: user.username,
+              })}
+              description={willDisable ? t('禁用会撤销该账号的会话。') : undefined}
               disabled={pending || loading}
-              okButtonProps={{ danger: willDisable, loading: pending, disabled: pending || loading }}
+              okButtonProps={{
+                danger: willDisable,
+                loading: pending,
+                disabled: pending || loading,
+              }}
               cancelButtonProps={{ disabled: pending }}
-              onConfirm={() => handleRowAction(
-                () => setOperatorStatus(user.id, willDisable ? 'disabled' : 'active'),
-                `业务员已${statusAction}。`,
-              )}
+              onConfirm={() =>
+                handleRowAction(
+                  () => setOperatorStatus(user.id, willDisable ? 'disabled' : 'active'),
+                  t('业务员已{{value0}}。', { value0: statusAction }),
+                )
+              }
             >
-              <Button variant="text" color={willDisable ? 'danger' : 'primary'} size="small" loading={pending} disabled={pending || loading}>{statusAction}</Button>
+              <Button
+                variant="text"
+                color={willDisable ? 'danger' : 'primary'}
+                size="small"
+                loading={pending}
+                disabled={pending || loading}
+              >
+                {statusAction}
+              </Button>
             </Popconfirm>
             <Popconfirm
-              title={`确认删除 ${user.username}？`}
-              description="删除后账号无法登录，账号名称仍会保留。"
+              title={t('确认删除 {{value0}}？', { value0: user.username })}
+              description={t('删除后账号无法登录，账号名称仍会保留。')}
               disabled={pending || loading}
               okButtonProps={{ danger: true, loading: pending, disabled: pending || loading }}
               cancelButtonProps={{ disabled: pending }}
-              onConfirm={() => handleRowAction(() => deleteOperator(user.id), '业务员已删除。')}
+              onConfirm={() => handleRowAction(() => deleteOperator(user.id), t('业务员已删除。'))}
             >
-              <Button variant="text" color="danger" size="small" loading={pending} disabled={pending || loading}>删除</Button>
+              <Button
+                variant="text"
+                color="danger"
+                size="small"
+                loading={pending}
+                disabled={pending || loading}
+              >
+                {t('删除')}
+              </Button>
             </Popconfirm>
           </>
         )
@@ -174,28 +240,89 @@ export function UsersPage() {
   return (
     <>
       <SearchTable<ManagedUser, UserFilters>
-        rowKey="id" columns={columns} dataSource={rows} loading={loading}
-        page={query.page} pageSize={query.pageSize} total={total} scroll={{ x: 680 }}
-        error={loadError} notice={feedback && <Alert type={feedback.type} showIcon title={feedback.text} />}
-        onSearch={applyFilters} onReset={resetFilters} onRefresh={reloadUsers}
+        rowKey="id"
+        columns={columns}
+        dataSource={rows}
+        loading={loading}
+        page={query.page}
+        pageSize={query.pageSize}
+        total={total}
+        scroll={{ x: 680 }}
+        error={loadError}
+        notice={
+          feedback && (
+            <Alert
+              type={feedback.type}
+              showIcon
+              title={feedback.text}
+            />
+          )
+        }
+        onSearch={applyFilters}
+        onReset={resetFilters}
+        onRefresh={reloadUsers}
         searchFormProps={{ name: 'user-filters' }}
-        onPageChange={(page, pageSize) => { setLoading(true); setQuery({ ...query, page, pageSize }) }}
+        onPageChange={(page, pageSize) => {
+          setLoading(true)
+          setQuery({ ...query, page, pageSize })
+        }}
         searchColumns={[
-          { key: 'username', label: '账号', element: <Input allowClear placeholder="输入账号关键词" />,
-            rules: [{ transform: measureUtf8Bytes, type: 'number', max: 64, message: '账号关键词不能超过 64 字节' }] },
-          { key: 'status', label: '状态', element: <Select allowClear placeholder="全部状态" className="w-full min-w-0" options={[
-            { value: 'active', label: '已启用' }, { value: 'disabled', label: '已禁用' },
-          ]} /> },
+          {
+            key: 'username',
+            label: t('账号'),
+            element: (
+              <Input
+                allowClear
+                placeholder={t('输入账号关键词')}
+              />
+            ),
+            rules: [
+              {
+                transform: measureUtf8Bytes,
+                type: 'number',
+                max: 64,
+                message: t('账号关键词不能超过 64 字节'),
+              },
+            ],
+          },
+          {
+            key: 'status',
+            label: t('状态'),
+            element: (
+              <Select
+                allowClear
+                placeholder={t('全部状态')}
+                className="w-full min-w-0"
+                options={[
+                  { value: 'active', label: t('已启用') },
+                  { value: 'disabled', label: t('已禁用') },
+                ]}
+              />
+            ),
+          },
         ]}
-        toolbar={<Button type="primary" disabled={pending} onClick={() => { setCreateError(undefined); setCreateOpen(true) }}>新建业务员</Button>}
+        toolbar={
+          <Button
+            type="primary"
+            disabled={pending}
+            onClick={() => {
+              setCreateError(undefined)
+              setCreateOpen(true)
+            }}
+          >
+            {t('新建业务员')}
+          </Button>
+        }
       />
-      {createOpen && <CreateOperatorModal
-        open={createOpen}
-        pending={pending}
-        error={createError}
-        onClose={() => setCreateOpen(false)}
-        onCreate={handleCreate}
-      />}
+      {createOpen && (
+        <CreateOperatorModal
+          open={createOpen}
+          pending={pending}
+          error={createError}
+          onClose={() => setCreateOpen(false)}
+          onCreate={handleCreate}
+        />
+      )}
     </>
   )
 }

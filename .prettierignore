@@ -1,0 +1,10 @@
+node_modules/
+dist/
+coverage/
+.cache/
+package-lock.json
+npm-shrinkwrap.json
+yarn.lock
+.env
+.env.*
+

@@ -1,25 +1,102 @@
-import { PageModal as Modal } from '../../../shared/ui/PageModal'
+import { useTranslation } from 'react-i18next'
 import { Alert, Button, Descriptions, Spin, Table } from 'antd'
 import { useEffect, useState } from 'react'
+
+import { formatDateTime } from '../../../shared/i18n/format'
+import { t } from '../../../shared/i18n'
+import { PageModal as Modal } from '../../../shared/ui/PageModal'
 import { SearchTable } from '../../../shared/ui/SearchTable'
 import { getRequestError } from '../../../shared/api/http-client'
 import { getDocument, listDocuments, listOrderEvents } from '../api/order-api'
 import type { Document, OrderEvent } from '../api/order-api'
 
+/** DocumentModal 的展示数据与交互回调，请求仍由所属业务管理。 */
+interface DocumentModalProps {
+  documentId: number
+  kind: 'cancel' | 'ship'
+  onClose: () => void
+}
+
 /** 单据详情按所属订单鉴权，展示具体商品数量及来源。 */
-export function DocumentModal({ documentId, kind, onClose }: { documentId: number; kind: 'cancel' | 'ship'; onClose: () => void }) {
+export function DocumentModal({ documentId, kind, onClose }: DocumentModalProps) {
+  // 订阅语言变化，更新界面文案但保留组件实例和草稿。
+  useTranslation()
+
   const [document, setDocument] = useState<Document>()
   const [error, setError] = useState<string>()
-  useEffect(() => { const controller = new AbortController(); void getDocument(documentId, kind, controller.signal).then((value) => { if (!controller.signal.aborted) setDocument(value) }).catch((failure: unknown) => { if (!controller.signal.aborted) setError(getRequestError(failure, '单据加载失败')) }); return () => controller.abort() }, [documentId, kind])
-  return <Modal open title={kind === 'ship' ? '发货单详情' : '取消单详情'} width={900} footer={null} onCancel={onClose}>
-    {error ? <Alert type="error" title={error} /> : !document ? <Spin /> : <>
-      <Descriptions items={[{ key: 'no', label: '单号', children: document.number }, { key: 'actor', label: '操作人 ID', children: document.operator_id }, { key: 'reason_category', label: '原因分类快照', children: document.reason_label_snapshot }, { key: 'reason', label: '原因 / 备注', children: document.reason || document.remark }, { key: 'carrier', label: '承运商', children: document.carrier_name }, { key: 'tracking', label: '运单号', children: document.tracking_no }, { key: 'at', label: '时间', children: new Date(document.created_at).toLocaleString() }]} />
-      <Table rowKey="reservation_id" dataSource={document.items} pagination={false} columns={[{ title: 'SKU', dataIndex: 'sku_code' }, { title: '规格快照', dataIndex: 'sku_name' }, { title: '订单明细 ID', dataIndex: 'order_item_id' }, { title: '预留 ID', dataIndex: 'reservation_id' }, { title: '本次数量', dataIndex: 'quantity' }]} />
-    </>}
-  </Modal>
+  useEffect(() => {
+    const controller = new AbortController()
+    void getDocument(documentId, kind, controller.signal)
+      .then((value) => {
+        if (!controller.signal.aborted) {
+          setDocument(value)
+        }
+      })
+      .catch((failure: unknown) => {
+        if (!controller.signal.aborted) {
+          setError(getRequestError(failure, t('单据加载失败')))
+        }
+      })
+    return () => controller.abort()
+  }, [documentId, kind])
+  return (
+    <Modal
+      open
+      title={kind === 'ship' ? t('发货单详情') : t('取消单详情')}
+      width={900}
+      footer={null}
+      onCancel={onClose}
+    >
+      {error ? (
+        <Alert
+          type="error"
+          title={error}
+        />
+      ) : !document ? (
+        <Spin />
+      ) : (
+        <>
+          <Descriptions
+            items={[
+              { key: 'no', label: t('单号'), children: document.number },
+              { key: 'actor', label: t('操作人 ID'), children: document.operator_id },
+              {
+                key: 'reason_category',
+                label: t('原因分类快照'),
+                children: document.reason_label_snapshot,
+              },
+              {
+                key: 'reason',
+                label: t('原因 / 备注'),
+                children: document.reason || document.remark,
+              },
+              { key: 'carrier', label: t('承运商'), children: document.carrier_name },
+              { key: 'tracking', label: t('运单号'), children: document.tracking_no },
+              { key: 'at', label: t('时间'), children: formatDateTime(document.created_at) },
+            ]}
+          />
+          <Table
+            rowKey="reservation_id"
+            dataSource={document.items}
+            pagination={false}
+            columns={[
+              { title: 'SKU', dataIndex: 'sku_code' },
+              { title: t('规格快照'), dataIndex: 'sku_name' },
+              { title: t('订单明细 ID'), dataIndex: 'order_item_id' },
+              { title: t('预留 ID'), dataIndex: 'reservation_id' },
+              { title: t('本次数量'), dataIndex: 'quantity' },
+            ]}
+          />
+        </>
+      )}
+    </Modal>
+  )
 }
 /** 每种单据历史独立分页，避免详情只展示最近二十条却无法继续查看。 */
 export function DocumentHistory({ orderId, kind }: { orderId: number; kind: 'cancel' | 'ship' }) {
+  // 订阅语言变化，更新界面文案但保留组件实例和草稿。
+  useTranslation()
+
   const [query, setQuery] = useState({ page: 1, pageSize: 20 })
   const [rows, setRows] = useState<Document[]>([])
   const [total, setTotal] = useState(0)
@@ -27,16 +104,76 @@ export function DocumentHistory({ orderId, kind }: { orderId: number; kind: 'can
   const [error, setError] = useState<string>()
   const [revision, setRevision] = useState(0)
   const [selected, setSelected] = useState<number>()
-  useEffect(() => { const controller = new AbortController(); setLoading(true); setError(undefined); void listDocuments(orderId, kind, query.page, query.pageSize, controller.signal).then((value) => { if (!controller.signal.aborted) { setRows(value.items); setTotal(value.total) } }).catch((failure: unknown) => { if (!controller.signal.aborted) setError(getRequestError(failure, '履约记录加载失败')) }).finally(() => { if (!controller.signal.aborted) setLoading(false) }); return () => controller.abort() }, [orderId, kind, query, revision])
-  return <>
-    <SearchTable<Document, object> rowKey="id" dataSource={rows} loading={loading} total={total} error={error} {...query} onPageChange={(page, pageSize) => setQuery({ page, pageSize })} onRefresh={() => setRevision((value) => value + 1)} columns={[
-      { title: '单号', render: (_, row) => <Button size="small" variant="text" color="primary" onClick={() => setSelected(row.id)}>{row.number}</Button> }, { title: '操作人 ID', dataIndex: 'operator_id' }, { title: '原因 / 备注', render: (_, row) => row.reason || row.remark }, { title: '承运商', dataIndex: 'carrier_name' }, { title: '运单号', dataIndex: 'tracking_no' }, { title: '时间', render: (_, row) => new Date(row.created_at).toLocaleString() },
-    ]} />
-    {selected && <DocumentModal documentId={selected} kind={kind} onClose={() => setSelected(undefined)} />}
-  </>
+  useEffect(() => {
+    const controller = new AbortController()
+    setLoading(true)
+    setError(undefined)
+    void listDocuments(orderId, kind, query.page, query.pageSize, controller.signal)
+      .then((value) => {
+        if (!controller.signal.aborted) {
+          setRows(value.items)
+          setTotal(value.total)
+        }
+      })
+      .catch((failure: unknown) => {
+        if (!controller.signal.aborted) {
+          setError(getRequestError(failure, t('履约记录加载失败')))
+        }
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) {
+          setLoading(false)
+        }
+      })
+    return () => controller.abort()
+  }, [orderId, kind, query, revision])
+  return (
+    <>
+      <SearchTable<Document, object>
+        rowKey="id"
+        dataSource={rows}
+        loading={loading}
+        total={total}
+        error={error}
+        {...query}
+        onPageChange={(page, pageSize) => setQuery({ page, pageSize })}
+        onRefresh={() => setRevision((value) => value + 1)}
+        columns={[
+          {
+            title: t('单号'),
+            render: (_, row) => (
+              <Button
+                size="small"
+                variant="text"
+                color="primary"
+                onClick={() => setSelected(row.id)}
+              >
+                {row.number}
+              </Button>
+            ),
+          },
+          { title: t('操作人 ID'), dataIndex: 'operator_id' },
+          { title: t('原因 / 备注'), render: (_, row) => row.reason || row.remark },
+          { title: t('承运商'), dataIndex: 'carrier_name' },
+          { title: t('运单号'), dataIndex: 'tracking_no' },
+          { title: t('时间'), render: (_, row) => formatDateTime(row.created_at) },
+        ]}
+      />
+      {selected && (
+        <DocumentModal
+          documentId={selected}
+          kind={kind}
+          onClose={() => setSelected(undefined)}
+        />
+      )}
+    </>
+  )
 }
 /** 时间线分页串联请求和业务单据，系统身份直接显示系统执行标识。 */
 export function EventHistory({ orderId }: { orderId: number }) {
+  // 订阅语言变化，更新界面文案但保留组件实例和草稿。
+  useTranslation()
+
   const [query, setQuery] = useState({ page: 1, pageSize: 20 })
   const [rows, setRows] = useState<OrderEvent[]>([])
   const [total, setTotal] = useState(0)
@@ -45,8 +182,87 @@ export function EventHistory({ orderId }: { orderId: number }) {
   const [revision, setRevision] = useState(0)
   // 关联单据详情复用统一入口，仍由服务端校验所属订单权限。
   const [selected, setSelected] = useState<{ id: number; kind: 'ship' | 'cancel' }>()
-  useEffect(() => { const controller = new AbortController(); setLoading(true); setError(undefined); void listOrderEvents(orderId, query.page, query.pageSize, controller.signal).then((value) => { if (!controller.signal.aborted) { setRows(value.items); setTotal(value.total) } }).catch((failure: unknown) => { if (!controller.signal.aborted) setError(getRequestError(failure, '操作记录加载失败')) }).finally(() => { if (!controller.signal.aborted) setLoading(false) }); return () => controller.abort() }, [orderId, query, revision])
-  return <><SearchTable<OrderEvent, object> rowKey="id" dataSource={rows} loading={loading} total={total} error={error} {...query} onPageChange={(page, pageSize) => setQuery({ page, pageSize })} onRefresh={() => setRevision((value) => value + 1)} columns={[{ title: '操作', render: (_, row) => ({ created: '创建并预留', cancelled: '取消并释放', shipped: '发货并出库' })[row.type] ?? row.type }, { title: '执行身份', dataIndex: 'actor_key' }, { title: '请求标识', dataIndex: 'request_id' }, { title: '关联单据', render: (_, row) => row.shipment_id ? <Button size="small" variant="text" color="primary" onClick={() => setSelected({ id: row.shipment_id!, kind: 'ship' })}>发货单 {row.shipment_id}</Button> : row.cancellation_id ? <Button size="small" variant="text" color="primary" onClick={() => setSelected({ id: row.cancellation_id!, kind: 'cancel' })}>取消单 {row.cancellation_id}</Button> : '订单创建' }, { title: '原因分类快照', dataIndex: 'reason_label_snapshot' }, { title: '原因', dataIndex: 'reason' }, { title: '时间', render: (_, row) => new Date(row.created_at).toLocaleString() }]} />
-    {selected && <DocumentModal documentId={selected.id} kind={selected.kind} onClose={() => setSelected(undefined)} />}
-  </>
+  useEffect(() => {
+    const controller = new AbortController()
+    setLoading(true)
+    setError(undefined)
+    void listOrderEvents(orderId, query.page, query.pageSize, controller.signal)
+      .then((value) => {
+        if (!controller.signal.aborted) {
+          setRows(value.items)
+          setTotal(value.total)
+        }
+      })
+      .catch((failure: unknown) => {
+        if (!controller.signal.aborted) {
+          setError(getRequestError(failure, t('操作记录加载失败')))
+        }
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) {
+          setLoading(false)
+        }
+      })
+    return () => controller.abort()
+  }, [orderId, query, revision])
+  return (
+    <>
+      <SearchTable<OrderEvent, object>
+        rowKey="id"
+        dataSource={rows}
+        loading={loading}
+        total={total}
+        error={error}
+        {...query}
+        onPageChange={(page, pageSize) => setQuery({ page, pageSize })}
+        onRefresh={() => setRevision((value) => value + 1)}
+        columns={[
+          {
+            title: t('操作'),
+            render: (_, row) =>
+              ({ created: t('创建并预留'), cancelled: t('取消并释放'), shipped: t('发货并出库') })[
+                row.type
+              ] ?? row.type,
+          },
+          { title: t('执行身份'), dataIndex: 'actor_key' },
+          { title: t('请求标识'), dataIndex: 'request_id' },
+          {
+            title: t('关联单据'),
+            render: (_, row) =>
+              row.shipment_id ? (
+                <Button
+                  size="small"
+                  variant="text"
+                  color="primary"
+                  onClick={() => setSelected({ id: row.shipment_id!, kind: 'ship' })}
+                >
+                  {t('发货单')} {row.shipment_id}
+                </Button>
+              ) : row.cancellation_id ? (
+                <Button
+                  size="small"
+                  variant="text"
+                  color="primary"
+                  onClick={() => setSelected({ id: row.cancellation_id!, kind: 'cancel' })}
+                >
+                  {t('取消单')} {row.cancellation_id}
+                </Button>
+              ) : (
+                t('订单创建')
+              ),
+          },
+          { title: t('原因分类快照'), dataIndex: 'reason_label_snapshot' },
+          { title: t('原因'), dataIndex: 'reason' },
+          { title: t('时间'), render: (_, row) => formatDateTime(row.created_at) },
+        ]}
+      />
+      {selected && (
+        <DocumentModal
+          documentId={selected.id}
+          kind={selected.kind}
+          onClose={() => setSelected(undefined)}
+        />
+      )}
+    </>
+  )
 }

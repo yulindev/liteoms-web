@@ -23,29 +23,54 @@ export interface UserQuery {
 
 /** 校验表格使用的字段，避免以失真的数字 ID 执行写操作。 */
 function isManagedUser(value: unknown): value is ManagedUser {
-  return typeof value === 'object' && value !== null &&
-    'id' in value && typeof value.id === 'number' && Number.isSafeInteger(value.id) && value.id > 0 &&
-    'username' in value && typeof value.username === 'string' &&
-    'role' in value && (value.role === 'admin' || value.role === 'operator') &&
-    'status' in value && (value.status === 'active' || value.status === 'disabled') &&
-    'created_at' in value && typeof value.created_at === 'string' &&
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    'id' in value &&
+    typeof value.id === 'number' &&
+    Number.isSafeInteger(value.id) &&
+    value.id > 0 &&
+    'username' in value &&
+    typeof value.username === 'string' &&
+    'role' in value &&
+    (value.role === 'admin' || value.role === 'operator') &&
+    'status' in value &&
+    (value.status === 'active' || value.status === 'disabled') &&
+    'created_at' in value &&
+    typeof value.created_at === 'string' &&
     Number.isFinite(Date.parse(value.created_at))
+  )
 }
 
 /** 按关键词、状态和页码查询用户，支持取消已过时的读请求。 */
-export async function listUsers(query: UserQuery, signal: AbortSignal): Promise<{ items: ManagedUser[]; total: number }> {
+export async function listUsers(
+  query: UserQuery,
+  signal: AbortSignal,
+): Promise<{ items: ManagedUser[]; total: number }> {
   // OpenAPI 使用 page_size 作为每页条数参数。
-  const params = new URLSearchParams({ page: String(query.page), page_size: String(query.pageSize) })
-  if (query.username) params.set('username', query.username)
-  if (query.status) params.set('status', query.status)
+  const params = new URLSearchParams({
+    page: String(query.page),
+    page_size: String(query.pageSize),
+  })
+  if (query.username) {
+    params.set('username', query.username)
+  }
+  if (query.status) {
+    params.set('status', query.status)
+  }
 
   // 分页响应来自外部，校验后再交给页面。
   const result = await requestJson('/users', { query: params, signal, requiresSession: true })
   if (
-    typeof result !== 'object' || result === null ||
-    !('items' in result) || !Array.isArray(result.items) || !result.items.every(isManagedUser) ||
-    !('total' in result) || typeof result.total !== 'number' ||
-    !Number.isSafeInteger(result.total) || result.total < 0
+    typeof result !== 'object' ||
+    result === null ||
+    !('items' in result) ||
+    !Array.isArray(result.items) ||
+    !result.items.every(isManagedUser) ||
+    !('total' in result) ||
+    typeof result.total !== 'number' ||
+    !Number.isSafeInteger(result.total) ||
+    result.total < 0
   ) {
     throw new HttpError('invalid-response')
   }
@@ -60,7 +85,11 @@ export async function createOperator(credentials: LoginCredentials) {
 
 /** 启用业务员或禁用并撤销其既有会话。 */
 export async function setOperatorStatus(id: number, status: UserStatus) {
-  await requestJson(`/users/${id}/status`, { method: 'PATCH', json: { status }, requiresSession: true })
+  await requestJson(`/users/${id}/status`, {
+    method: 'PATCH',
+    json: { status },
+    requiresSession: true,
+  })
 }
 
 /** 逻辑删除业务员，服务端保留历史记录和账号名。 */

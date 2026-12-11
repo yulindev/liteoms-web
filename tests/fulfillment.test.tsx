@@ -2,25 +2,61 @@ import { StrictMode } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+
 import { ProductSKUsModal } from '../src/features/products/components/ProductSKUsModal'
 import { AdmitStockModal } from '../src/features/inventory/components/AdmitStockModal'
 import { WarehousesPage } from '../src/features/warehouses/pages/WarehousesPage'
 import { OrderDetailModal } from '../src/features/orders/components/OrderDetailModal'
 import { listSKUs, saveSKU } from '../src/features/products/api/sku-api'
 import { admitInventory } from '../src/features/inventory/api/inventory-api'
-import { listWarehouses, saveWarehouse, setDefaultWarehouse, setWarehouseStatus } from '../src/features/warehouses/api/warehouse-api'
-import { getOrder, getDocument, listDocuments, listOrderEvents } from '../src/features/orders/api/order-api'
-import { ORDER_DETAIL, SHIPMENT } from './fixtures/order'
+import {
+  listWarehouses,
+  saveWarehouse,
+  setDefaultWarehouse,
+  setWarehouseStatus,
+} from '../src/features/warehouses/api/warehouse-api'
+import {
+  getOrder,
+  getDocument,
+  listDocuments,
+  listOrderEvents,
+} from '../src/features/orders/api/order-api'
 import { HttpError } from '../src/shared/api/http-client'
+
+import { ORDER_DETAIL, SHIPMENT } from './fixtures/order'
 
 vi.mock('../src/features/products/api/sku-api', () => ({ listSKUs: vi.fn(), saveSKU: vi.fn() }))
 vi.mock('../src/features/inventory/api/inventory-api', () => ({ admitInventory: vi.fn() }))
-vi.mock('../src/features/warehouses/api/warehouse-api', () => ({ listWarehouses: vi.fn(), saveWarehouse: vi.fn(), setDefaultWarehouse: vi.fn(), setWarehouseStatus: vi.fn() }))
-vi.mock('../src/features/orders/api/order-api', () => ({ getOrder: vi.fn(), getDocument: vi.fn(), listDocuments: vi.fn(), listOrderEvents: vi.fn() }))
+vi.mock('../src/features/warehouses/api/warehouse-api', () => ({
+  listWarehouses: vi.fn(),
+  saveWarehouse: vi.fn(),
+  setDefaultWarehouse: vi.fn(),
+  setWarehouseStatus: vi.fn(),
+}))
+vi.mock('../src/features/orders/api/order-api', () => ({
+  getOrder: vi.fn(),
+  getDocument: vi.fn(),
+  listDocuments: vi.fn(),
+  listOrderEvents: vi.fn(),
+}))
 
 /** 选择器和编辑表单测试使用不同仓库、商品和 SKU 标识，避免掩盖 ID 混用。 */
-const warehouse = { id: 7, code: 'WH7', name: '测试仓', status: 'active' as const, is_default: true }
-const sku = { id: 42, product_id: 3, product_name: '测试商品', sku_code: 'SKU42', name: '零元规格', price: 0, status: 'active' as const }
+const warehouse = {
+  id: 7,
+  code: 'WH7',
+  name: '测试仓',
+  status: 'active' as const,
+  is_default: true,
+}
+const sku = {
+  id: 42,
+  product_id: 3,
+  product_name: '测试商品',
+  sku_code: 'SKU42',
+  name: '零元规格',
+  price: 0,
+  status: 'active' as const,
+}
 beforeEach(() => {
   vi.resetAllMocks()
   vi.mocked(listSKUs).mockResolvedValue({ items: [sku], total: 1 })
@@ -31,14 +67,26 @@ beforeEach(() => {
 async function dialogByTitle(title: string) {
   const heading = await screen.findByText(title, { selector: '.ant-modal-title' })
   const dialog = heading.closest('[role="dialog"]')
-  if (!(dialog instanceof HTMLElement)) throw new Error('未找到弹框容器')
+  if (!(dialog instanceof HTMLElement)) {
+    throw new Error('未找到弹框容器')
+  }
   return within(dialog)
 }
 
 describe('逐项功能验收补充', () => {
   it('多 SKU 严格模式回填、失败保留、保存后新增不串值', async () => {
-    vi.mocked(saveSKU).mockRejectedValueOnce(new HttpError('network')).mockResolvedValueOnce(undefined)
-    render(<StrictMode><ProductSKUsModal productId={3} canEdit onClose={vi.fn()} /></StrictMode>)
+    vi.mocked(saveSKU)
+      .mockRejectedValueOnce(new HttpError('network'))
+      .mockResolvedValueOnce(undefined)
+    render(
+      <StrictMode>
+        <ProductSKUsModal
+          productId={3}
+          canEdit
+          onClose={vi.fn()}
+        />
+      </StrictMode>,
+    )
     await userEvent.click(await screen.findByRole('button', { name: '编辑规格' }))
     const editor = await dialogByTitle('编辑 SKU')
     expect((editor.getByLabelText('SKU 编码') as HTMLInputElement).value).toBe('SKU42')
@@ -50,8 +98,14 @@ describe('逐项功能验收补充', () => {
     await editor.findByText('网络连接失败，请检查连接。')
     expect((editor.getByLabelText('规格名称') as HTMLInputElement).value).toBe('改后规格')
     await userEvent.click(editor.getByRole('button', { name: '保存规格' }))
-    await waitFor(() => expect(screen.queryByText('编辑 SKU', { selector: '.ant-modal-title' })).toBeNull())
-    expect(saveSKU).toHaveBeenLastCalledWith(3, { sku_code: 'SKU42', name: '改后规格', price: 0, status: 'active' }, 42)
+    await waitFor(() =>
+      expect(screen.queryByText('编辑 SKU', { selector: '.ant-modal-title' })).toBeNull(),
+    )
+    expect(saveSKU).toHaveBeenLastCalledWith(
+      3,
+      { sku_code: 'SKU42', name: '改后规格', price: 0, status: 'active' },
+      42,
+    )
     await userEvent.click(screen.getByRole('button', { name: '新增 SKU' }))
     const create = await dialogByTitle('新增 SKU')
     expect((create.getByLabelText('SKU 编码') as HTMLInputElement).value).toBe('')
@@ -59,8 +113,14 @@ describe('逐项功能验收补充', () => {
     expect((create.getByLabelText('单价（分）') as HTMLInputElement).value).toBe('0')
   })
   it('仓库严格模式回填、失败保留输入，保存使用仓库标识', async () => {
-    vi.mocked(saveWarehouse).mockRejectedValueOnce(new HttpError('network')).mockResolvedValueOnce(undefined)
-    render(<StrictMode><WarehousesPage canEdit /></StrictMode>)
+    vi.mocked(saveWarehouse)
+      .mockRejectedValueOnce(new HttpError('network'))
+      .mockResolvedValueOnce(undefined)
+    render(
+      <StrictMode>
+        <WarehousesPage canEdit />
+      </StrictMode>,
+    )
     await userEvent.click(await screen.findByRole('button', { name: /编\s*辑/ }))
     const editor = await dialogByTitle('编辑仓库')
     expect((editor.getByLabelText('仓库编码') as HTMLInputElement).value).toBe('WH7')
@@ -93,7 +153,15 @@ describe('逐项功能验收补充', () => {
   it('入仓必须选择 SKU，使用默认仓库与全局 SKU 标识提交', async () => {
     vi.mocked(admitInventory).mockResolvedValue(undefined)
     const success = vi.fn()
-    render(<StrictMode><AdmitStockModal warehouses={[warehouse]} onClose={vi.fn()} onSuccess={success} /></StrictMode>)
+    render(
+      <StrictMode>
+        <AdmitStockModal
+          warehouses={[warehouse]}
+          onClose={vi.fn()}
+          onSuccess={success}
+        />
+      </StrictMode>,
+    )
     await userEvent.click(screen.getByRole('button', { name: /提\s*交/ }))
     await screen.findByText('请选择 SKU')
     expect(admitInventory).not.toHaveBeenCalled()
@@ -105,11 +173,51 @@ describe('逐项功能验收补充', () => {
     expect(success).toHaveBeenCalledTimes(1)
   })
   it('订单详情展示快照、已出库数量、发货单与操作记录', async () => {
-    vi.mocked(getOrder).mockResolvedValue({ ...ORDER_DETAIL, id: 11, total_amount: 600, remaining_amount: 0, shipped_amount: 600, lifecycle: 'closed', closed_at: '2026-12-09T01:00:00Z', remaining_quantity: 0, shipped_quantity: 2, outcome: 'fulfilled', fulfillment_progress: 'full', items: [{ ...ORDER_DETAIL.items[0], price: 300, remaining_reserved: 0, consumed_quantity: 2 }] })
+    vi.mocked(getOrder).mockResolvedValue({
+      ...ORDER_DETAIL,
+      id: 11,
+      total_amount: 600,
+      remaining_amount: 0,
+      shipped_amount: 600,
+      lifecycle: 'closed',
+      closed_at: '2026-12-09T01:00:00Z',
+      remaining_quantity: 0,
+      shipped_quantity: 2,
+      outcome: 'fulfilled',
+      fulfillment_progress: 'full',
+      items: [
+        { ...ORDER_DETAIL.items[0], price: 300, remaining_reserved: 0, consumed_quantity: 2 },
+      ],
+    })
     vi.mocked(listDocuments).mockResolvedValue({ items: [SHIPMENT], total: 1 })
     vi.mocked(getDocument).mockResolvedValue(SHIPMENT)
-    vi.mocked(listOrderEvents).mockResolvedValue({ items: [{ id: 16, type: 'shipped', actor_type: 'user', actor_key: 'user:1', operator_id: 1, reason: '', reason_code: '', reason_label_snapshot: '', request_id: 'ship-test', shipment_id: 15, cancellation_id: null, created_at: '2026-12-09T01:00:00Z' }], total: 1 })
-    render(<StrictMode><OrderDetailModal orderId={11} onClose={vi.fn()} /></StrictMode>)
+    vi.mocked(listOrderEvents).mockResolvedValue({
+      items: [
+        {
+          id: 16,
+          type: 'shipped',
+          actor_type: 'user',
+          actor_key: 'user:1',
+          operator_id: 1,
+          reason: '',
+          reason_code: '',
+          reason_label_snapshot: '',
+          request_id: 'ship-test',
+          shipment_id: 15,
+          cancellation_id: null,
+          created_at: '2026-12-09T01:00:00Z',
+        },
+      ],
+      total: 1,
+    })
+    render(
+      <StrictMode>
+        <OrderDetailModal
+          orderId={11}
+          onClose={vi.fn()}
+        />
+      </StrictMode>,
+    )
     await screen.findByText('历史商品快照')
     expect(screen.getByText('OLD-SKU42')).toBeTruthy()
     expect(screen.getByText('已结束')).toBeTruthy()

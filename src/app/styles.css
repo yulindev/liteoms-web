@@ -6,3 +6,39 @@
 @import 'antd/dist/reset.css' layer(base);
 /* 检索 src 目录，避免扫描仓库文档中的示例生成多余样式。 */
 @import 'tailwindcss/utilities.css' layer(utilities) source('../');
+
+/* 应用外壳的语义色跟随主题，组件内部颜色由 Ant Design Token 管理。 */
+@layer theme {
+  :root {
+    --app-bg: #f5f7fa;
+    --app-surface: #ffffff;
+    --app-border: #e8ebef;
+    --app-text: #1f2329;
+    --app-text-secondary: #646b76;
+    --app-selected-bg: #e6f4ff;
+    --app-selected-border: #91caff;
+    color-scheme: light;
+  }
+  :root[data-theme='dark'] {
+    --app-bg: #101114;
+    --app-surface: #181a1f;
+    --app-border: #30343b;
+    --app-text: #e8eaed;
+    --app-text-secondary: #a6adb8;
+    --app-selected-bg: #112b45;
+    --app-selected-border: #1668b5;
+    color-scheme: dark;
+  }
+}
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+  body {
+    margin: 0;
+    background: var(--app-bg);
+    color: var(--app-text);
+  }
+}

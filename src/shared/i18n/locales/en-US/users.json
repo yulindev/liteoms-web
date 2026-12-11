@@ -1,0 +1,23 @@
+{
+  "新建业务员": "New operator",
+  "创建": "Create",
+  "账号开头和结尾不能有空白": "Account cannot have surrounding whitespace",
+  "密码长度须为 8 至 72 字节": "Password must be 8–72 bytes",
+  "暂时无法加载用户，请重试。": "Unable to load users. Please retry.",
+  "业务员已创建。": "Operator created.",
+  "该账号已被使用，已删除账号的名称也会保留。": "This account name is already used. Deleted account names remain reserved.",
+  "创建未成功确认，请检查输入或刷新列表确认结果。": "Creation result unknown. Check the input or refresh the list to confirm.",
+  "该业务员已不存在，列表已重新加载。": "This operator no longer exists. The list has been refreshed.",
+  "已启用": "Enabled",
+  "已禁用": "Disabled",
+  "禁用": "Disable",
+  "禁用会撤销该账号的会话。": "Disabling this account revokes its sessions.",
+  "删除后账号无法登录，账号名称仍会保留。": "This account cannot sign in after deletion. Its name remains reserved.",
+  "业务员已删除。": "Operator deleted.",
+  "删除": "Delete",
+  "输入账号关键词": "Search account",
+  "账号关键词不能超过 64 字节": "Account keyword must not exceed 64 bytes",
+  "确认{{value0}} {{value1}}？": "Confirm {{value0}} for {{value1}}?",
+  "业务员已{{value0}}。": "Operator {{value0}}.",
+  "确认删除 {{value0}}？": "Delete {{value0}}?"
+}

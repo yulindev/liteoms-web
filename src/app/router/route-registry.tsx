@@ -1,0 +1,147 @@
+import { useTranslation } from 'react-i18next'
+import { Result, Spin } from 'antd'
+import { lazy, Suspense } from 'react'
+import type { ReactNode } from 'react'
+import { Route, Routes } from 'react-router'
+import type { Location } from 'react-router'
+
+import { navigationIcon } from '../layout/navigation-icons'
+import { t } from '../../shared/i18n'
+import type { SessionUser } from '../../features/auth/api/auth-api'
+import { ChangePasswordPage } from '../../features/auth/pages/ChangePasswordPage'
+import { HomePage } from '../../features/dashboard/pages/HomePage'
+
+import { ROUTES } from './route-metadata'
+import type { RouteId } from './route-metadata'
+import { canAccess } from './route-access'
+
+/** 延迟模块在真正激活时加载，恢复记录不预先挂载全部页面。 */
+const Products = lazy(() =>
+  import('../../features/products/pages/ProductsPage').then(({ ProductsPage }) => ({
+    default: ProductsPage,
+  })),
+)
+const Inventory = lazy(() =>
+  import('../../features/inventory/pages/InventoryPage').then(({ InventoryPage }) => ({
+    default: InventoryPage,
+  })),
+)
+const Warehouses = lazy(() =>
+  import('../../features/warehouses/pages/WarehousesPage').then(({ WarehousesPage }) => ({
+    default: WarehousesPage,
+  })),
+)
+const Orders = lazy(() =>
+  import('../../features/orders/pages/OrdersPage').then(({ OrdersPage }) => ({
+    default: OrdersPage,
+  })),
+)
+const Channels = lazy(() =>
+  import('../../features/channels/pages/ChannelStoresPage').then(({ ChannelStoresPage }) => ({
+    default: ChannelStoresPage,
+  })),
+)
+const Imports = lazy(() =>
+  import('../../features/imports/pages/ImportsPage').then(({ ImportsPage }) => ({
+    default: ImportsPage,
+  })),
+)
+const Dictionaries = lazy(() =>
+  import('../../features/dictionaries/pages/DictionaryPage').then(({ DictionaryPage }) => ({
+    default: DictionaryPage,
+  })),
+)
+const Users = lazy(() =>
+  import('../../features/users/pages/UsersPage').then(({ UsersPage }) => ({ default: UsersPage })),
+)
+
+/** RouteView 的展示数据与交互回调，请求仍由所属业务管理。 */
+interface RouteViewProps {
+  location: Location
+  user: SessionUser
+  onPasswordChanged: () => void
+  navigateTo: (path: string) => void
+}
+
+/** 每个缓存实例用自己的 Routes location，防止隐藏页面读取其他标签的匹配上下文。 */
+export function RouteView({ location, user, onPasswordChanged, navigateTo }: RouteViewProps) {
+  // 订阅语言变化，更新界面文案但保留组件实例和草稿。
+  useTranslation()
+
+  const admin = user.role === 'admin'
+  // 页面注册与展示分开，访问规则统一取自元数据，防止菜单可见性与路由守卫漂移。
+  const pages: Record<RouteId, ReactNode> = {
+    home: (
+      <HomePage
+        user={user}
+        onNavigate={navigateTo}
+        quickLinks={ROUTES.filter((route) => !route.pinned && canAccess(route.access, user)).map(
+          (route) => ({
+            path: route.path,
+            titleKey: route.titleKey,
+            icon: navigationIcon(route.iconKey),
+          }),
+        )}
+      />
+    ),
+    products: <Products canEdit={admin} />,
+    inventory: (
+      <Inventory
+        canEdit={admin}
+        username={user.username}
+      />
+    ),
+    warehouses: <Warehouses canEdit={admin} />,
+    orders: (
+      <Orders
+        isAdmin={admin}
+        username={user.username}
+      />
+    ),
+    channels: <Channels />,
+    imports: <Imports username={user.username} />,
+    dictionaries: <Dictionaries username={user.username} />,
+    users: <Users />,
+  }
+  const denied: Record<string, string> = {
+    channels: '没有渠道管理权限',
+    imports: '没有导入管理权限',
+    dictionaries: '没有字典管理权限',
+    users: '没有用户管理权限',
+  }
+  return (
+    <Suspense fallback={<Spin aria-label={t('正在加载页面')} />}>
+      <Routes location={location}>
+        {ROUTES.map((route) => (
+          <Route
+            key={route.id}
+            path={route.path}
+            element={
+              canAccess(route.access, user) ? (
+                pages[route.id]
+              ) : (
+                <Result
+                  status="403"
+                  title={t(denied[route.id] ?? '当前账号没有操作权限。')}
+                />
+              )
+            }
+          />
+        ))}
+        <Route
+          path="/change-password"
+          element={<ChangePasswordPage onSuccess={onPasswordChanged} />}
+        />
+        <Route
+          path="*"
+          element={
+            <Result
+              status="404"
+              title={t('页面不存在')}
+            />
+          }
+        />
+      </Routes>
+    </Suspense>
+  )
+}

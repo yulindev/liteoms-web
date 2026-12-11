@@ -1,3 +1,4 @@
+import { t } from '../../../shared/i18n'
 import { HttpError, requestJson } from '../../../shared/api/http-client'
 
 /** 登录表单提交的账号和原始密码。 */
@@ -34,7 +35,7 @@ export async function getSessionUser(signal?: AbortSignal): Promise<SessionUser 
       !('role' in user) ||
       (user.role !== 'admin' && user.role !== 'operator')
     ) {
-      throw new Error('当前用户响应格式无效')
+      throw new Error(t('当前用户响应格式无效'))
     }
 
     return { username: user.username, role: user.role }
@@ -60,5 +61,9 @@ export async function logout(): Promise<void> {
 
 /** 修改密码并撤销当前用户的全部会话。 */
 export async function changePassword(currentPassword: string, newPassword: string): Promise<void> {
-  await requestJson('/auth/change-password', { method: 'POST', json: { current_password: currentPassword, new_password: newPassword }, requiresSession: true })
+  await requestJson('/auth/change-password', {
+    method: 'POST',
+    json: { current_password: currentPassword, new_password: newPassword },
+    requiresSession: true,
+  })
 }

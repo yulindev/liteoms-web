@@ -1,19 +1,29 @@
+import { useTranslation } from 'react-i18next'
+import { Alert, Button, Input, Select, Tag } from 'antd'
+import type { TableColumnsType } from 'antd'
+import { useEffect, useRef, useState } from 'react'
+
+import { t } from '../../../shared/i18n'
 import { PagePopconfirm as Popconfirm } from '../../../shared/ui/PagePopconfirm'
 import { ProductEditorModal } from '../components/ProductEditorModal'
 import { ProductSKUsModal } from '../components/ProductSKUsModal'
-import { Alert, Button, Input, Select, Tag } from 'antd'
 import { SearchTable } from '../../../shared/ui/SearchTable'
-import type { TableColumnsType } from 'antd'
-import { useEffect, useRef, useState } from 'react'
 import { getRequestError, HttpError } from '../../../shared/api/http-client'
 import { createProduct, listProducts, setProductStatus, updateProduct } from '../api/product-api'
 import type { Product, ProductInput, ProductStatus } from '../api/product-api'
 
 /** 商品状态对应的显示文字。 */
-const STATUS_LABELS: Record<ProductStatus, string> = { draft: '草稿', active: '已上架', inactive: '已下架' }
+const STATUS_LABELS: Record<ProductStatus, string> = {
+  draft: '草稿',
+  active: '已上架',
+  inactive: '已下架',
+}
 
 /** 商品查询和管理员维护页面。 */
 export function ProductsPage({ canEdit }: { canEdit: boolean }) {
+  // 订阅语言变化，更新界面文案但保留组件实例和草稿。
+  useTranslation()
+
   // 已提交的筛选、分页和刷新版本。
   const [query, setQuery] = useState({ page: 1, pageSize: 20, name: '', status: '' })
   const [revision, setRevision] = useState(0)
@@ -37,21 +47,27 @@ export function ProductsPage({ canEdit }: { canEdit: boolean }) {
     setError(undefined)
     void listProducts(query.page, query.pageSize, query.name, query.status, controller.signal)
       .then((result) => {
-        if (controller.signal.aborted) return
+        if (controller.signal.aborted) {
+          return
+        }
         setRows(result.items)
         setTotal(result.total)
         setLoading(false)
       })
       .catch((failure: unknown) => {
-        if (controller.signal.aborted) return
-        setError(getRequestError(failure, '商品加载失败，请重试。'))
+        if (controller.signal.aborted) {
+          return
+        }
+        setError(getRequestError(failure, t('商品加载失败，请重试。')))
         setLoading(false)
       })
     return () => controller.abort()
   }, [query, revision])
 
   /** 重新查询当前页。 */
-  function reload() { setRevision((value) => value + 1) }
+  function reload() {
+    setRevision((value) => value + 1)
+  }
 
   /** 打开新建或编辑表单。 */
   function openEditor(product: Product | null) {
@@ -62,21 +78,28 @@ export function ProductsPage({ canEdit }: { canEdit: boolean }) {
 
   /** 保存商品；失败保留输入，超时不自动重试。 */
   async function save(values: ProductInput) {
-    if (pending.current) return
+    if (pending.current) {
+      return
+    }
     pending.current = true
     setSaving(true)
     setFormError(undefined)
     try {
       const input = { ...values, description: values.description ?? '' }
-      if (editing) await updateProduct(editing.id, input)
-      else await createProduct(input)
+      if (editing) {
+        await updateProduct(editing.id, input)
+      } else {
+        await createProduct(input)
+      }
       setOpen(false)
-      setFeedback(editing ? '商品已保存。' : '商品已创建为草稿。')
+      setFeedback(editing ? t('商品已保存。') : t('商品已创建为草稿。'))
       reload()
     } catch (failure) {
-      setFormError(failure instanceof HttpError && failure.status === 409
-        ? '商品编号或 SKU 编号已存在。'
-        : getRequestError(failure, '保存未成功确认，请检查输入或刷新列表确认结果。'))
+      setFormError(
+        failure instanceof HttpError && failure.status === 409
+          ? t('商品编号或 SKU 编号已存在。')
+          : getRequestError(failure, t('保存未成功确认，请检查输入或刷新列表确认结果。')),
+      )
     } finally {
       pending.current = false
       setSaving(false)
@@ -85,17 +108,19 @@ export function ProductsPage({ canEdit }: { canEdit: boolean }) {
 
   /** 确认后更新上下架状态。 */
   async function changeStatus(product: Product, status: ProductStatus) {
-    if (pending.current) return
+    if (pending.current) {
+      return
+    }
     pending.current = true
     setSaving(true)
     setError(undefined)
     setFeedback(undefined)
     try {
       await setProductStatus(product.id, status)
-      setFeedback('商品状态已更新。')
+      setFeedback(t('商品状态已更新。'))
       reload()
     } catch (failure) {
-      setError(getRequestError(failure, '操作未成功确认，请刷新列表检查结果。'))
+      setError(getRequestError(failure, t('操作未成功确认，请刷新列表检查结果。')))
     } finally {
       pending.current = false
       setSaving(false)
@@ -104,46 +129,173 @@ export function ProductsPage({ canEdit }: { canEdit: boolean }) {
 
   // 表格显示商品、默认规格及管理员操作。
   const columns: TableColumnsType<Product> = [
-    { title: '商品编号', dataIndex: 'product_code' },
-    { title: '商品名称', dataIndex: 'name' },
-    { title: 'SKU 编号', dataIndex: 'sku_code' },
-    { title: '价格', render: (_, p) => `¥${Math.floor(p.price / 100)}.${String(p.price % 100).padStart(2, '0')}` },
-    { title: '状态', render: (_, p) => <Tag color={p.status === 'active' ? 'success' : 'default'}>{STATUS_LABELS[p.status]}</Tag> },
-    { title: '描述', dataIndex: 'description', ellipsis: true },
-    { fixed: 'right' as const, width: 104, className: 'whitespace-nowrap', title: '规格维护', render: (_: unknown, product: Product) => <Button size="small" variant="text" color="primary" onClick={() => setSKUProduct(product.id)}>查看规格</Button> },
-    ...(canEdit ? [{ fixed: 'right' as const, width: 120, className: 'whitespace-nowrap',
-      title: '操作',
-      render: (_: unknown, p: Product) => <>
-        <Button variant="text" color="primary" size="small" disabled={saving} onClick={() => openEditor(p)}>编辑</Button>
-        <Popconfirm title={p.status === 'active' ? '确认下架商品？' : '确认上架商品？'}
-          description={p.status === 'active' ? `下架「${p.name}」后禁止新销售，已有订单仍按业务规则处理。` : `确认允许销售「${p.name}」？`}
-          disabled={saving || loading} okButtonProps={{ danger: p.status === 'active', loading: saving, disabled: saving || loading }} cancelButtonProps={{ disabled: saving }}
-          onConfirm={() => changeStatus(p, p.status === 'active' ? 'inactive' : 'active')}>
-          <Button variant="text" color={p.status === 'active' ? 'danger' : 'primary'} size="small" loading={saving} disabled={saving || loading}>{p.status === 'active' ? '下架' : '上架'}</Button>
-        </Popconfirm>
-      </>,
-    }] : []),
+    { title: t('商品编号'), dataIndex: 'product_code' },
+    { title: t('商品名称'), dataIndex: 'name' },
+    { title: t('SKU 编号'), dataIndex: 'sku_code' },
+    {
+      title: t('价格'),
+      render: (_, p) => `¥${Math.floor(p.price / 100)}.${String(p.price % 100).padStart(2, '0')}`,
+    },
+    {
+      title: t('状态'),
+      render: (_, p) => (
+        <Tag color={p.status === 'active' ? 'success' : 'default'}>
+          {t(STATUS_LABELS[p.status])}
+        </Tag>
+      ),
+    },
+    { title: t('描述'), dataIndex: 'description', ellipsis: true },
+    {
+      fixed: 'right' as const,
+      width: 104,
+      className: 'whitespace-nowrap',
+      title: t('规格维护'),
+      render: (_: unknown, product: Product) => (
+        <Button
+          size="small"
+          variant="text"
+          color="primary"
+          onClick={() => setSKUProduct(product.id)}
+        >
+          {t('查看规格')}
+        </Button>
+      ),
+    },
+    ...(canEdit
+      ? [
+          {
+            fixed: 'right' as const,
+            width: 120,
+            className: 'whitespace-nowrap',
+            title: t('操作'),
+            render: (_: unknown, p: Product) => (
+              <>
+                <Button
+                  variant="text"
+                  color="primary"
+                  size="small"
+                  disabled={saving}
+                  onClick={() => openEditor(p)}
+                >
+                  {t('编辑')}
+                </Button>
+                <Popconfirm
+                  title={p.status === 'active' ? t('确认下架商品？') : t('确认上架商品？')}
+                  description={
+                    p.status === 'active'
+                      ? t('下架「{{value0}}」后禁止新销售，已有订单仍按业务规则处理。', {
+                          value0: p.name,
+                        })
+                      : t('确认允许销售「{{value0}}」？', { value0: p.name })
+                  }
+                  disabled={saving || loading}
+                  okButtonProps={{
+                    danger: p.status === 'active',
+                    loading: saving,
+                    disabled: saving || loading,
+                  }}
+                  cancelButtonProps={{ disabled: saving }}
+                  onConfirm={() => changeStatus(p, p.status === 'active' ? 'inactive' : 'active')}
+                >
+                  <Button
+                    variant="text"
+                    color={p.status === 'active' ? 'danger' : 'primary'}
+                    size="small"
+                    loading={saving}
+                    disabled={saving || loading}
+                  >
+                    {p.status === 'active' ? t('下架') : t('上架')}
+                  </Button>
+                </Popconfirm>
+              </>
+            ),
+          },
+        ]
+      : []),
   ]
 
-  return <>
-    {skuProduct && <ProductSKUsModal productId={skuProduct} canEdit={canEdit} onClose={() => {setSKUProduct(undefined);reload()}} />}
-    <SearchTable<Product, { name?: string; status?: string }>
-      rowKey="id" columns={columns} dataSource={rows} loading={loading}
-      page={query.page} pageSize={query.pageSize} total={total} error={error} scroll={{ x: 900 }}
-      notice={feedback && <Alert type="success" showIcon title={feedback} />}
-      onRefresh={reload}
-      onPageChange={(page, pageSize) => setQuery({ ...query, page, pageSize })}
-      onSearch={(values) => setQuery({ ...query, page: 1, name: values.name ?? '', status: values.status ?? '' })}
-      onReset={() => setQuery({ ...query, page: 1, name: '', status: '' })}
-      searchFormProps={{ name: 'product-filters' }}
-      searchColumns={[
-        { key: 'name', label: '商品名称', element: <Input allowClear />, rules: [{ max: 200, message: '名称不能超过 200 个字符' }] },
-        { key: 'status', label: '状态', element: <Select allowClear placeholder="全部状态" className="w-full min-w-0"
-          options={Object.entries(STATUS_LABELS).map(([value, label]) => ({ value, label }))} /> },
-      ]}
-      toolbar={canEdit && <Button type="primary" onClick={() => openEditor(null)} disabled={saving}>新建商品</Button>}
-    />
-    {open && <ProductEditorModal editing={editing} saving={saving} formError={formError}
-      onClose={() => setOpen(false)} onSave={save} />}
-  </>
+  return (
+    <>
+      {skuProduct && (
+        <ProductSKUsModal
+          productId={skuProduct}
+          canEdit={canEdit}
+          onClose={() => {
+            setSKUProduct(undefined)
+            reload()
+          }}
+        />
+      )}
+      <SearchTable<Product, { name?: string; status?: string }>
+        rowKey="id"
+        columns={columns}
+        dataSource={rows}
+        loading={loading}
+        page={query.page}
+        pageSize={query.pageSize}
+        total={total}
+        error={error}
+        scroll={{ x: 900 }}
+        notice={
+          feedback && (
+            <Alert
+              type="success"
+              showIcon
+              title={feedback}
+            />
+          )
+        }
+        onRefresh={reload}
+        onPageChange={(page, pageSize) => setQuery({ ...query, page, pageSize })}
+        onSearch={(values) =>
+          setQuery({ ...query, page: 1, name: values.name ?? '', status: values.status ?? '' })
+        }
+        onReset={() => setQuery({ ...query, page: 1, name: '', status: '' })}
+        searchFormProps={{ name: 'product-filters' }}
+        searchColumns={[
+          {
+            key: 'name',
+            label: t('商品名称'),
+            element: <Input allowClear />,
+            rules: [{ max: 200, message: t('名称不能超过 200 个字符') }],
+          },
+          {
+            key: 'status',
+            label: t('状态'),
+            element: (
+              <Select
+                allowClear
+                placeholder={t('全部状态')}
+                className="w-full min-w-0"
+                options={Object.entries(STATUS_LABELS).map(([value, label]) => ({
+                  value,
+                  label: t(label),
+                }))}
+              />
+            ),
+          },
+        ]}
+        toolbar={
+          canEdit && (
+            <Button
+              type="primary"
+              onClick={() => openEditor(null)}
+              disabled={saving}
+            >
+              {t('新建商品')}
+            </Button>
+          )
+        }
+      />
+      {open && (
+        <ProductEditorModal
+          editing={editing}
+          saving={saving}
+          formError={formError}
+          onClose={() => setOpen(false)}
+          onSave={save}
+        />
+      )}
+    </>
+  )
 }

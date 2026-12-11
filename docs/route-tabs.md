@@ -12,32 +12,32 @@
 
 ## 两种状态的存活范围
 
-| 状态 | 切换菜单 | 浏览器刷新 | 浏览器标签页关闭 |
-| --- | --- | --- | --- |
-| 已打开的菜单和顺序 | 保留 | sessionStorage 恢复 | 通常清除 |
-| 表单、筛选、分页、滚动等页面内存 | 保留 | 重建 | 清除 |
-| 未确认写操作的原请求 | 保留 | 按账号恢复 | 遵循原有 sessionStorage 生命周期 |
-| 密码等敏感表单 | 隐藏时清理 | 清理 | 清理 |
+| 状态                             | 切换菜单   | 浏览器刷新          | 浏览器标签页关闭                 |
+| -------------------------------- | ---------- | ------------------- | -------------------------------- |
+| 已打开的菜单和顺序               | 保留       | sessionStorage 恢复 | 通常清除                         |
+| 表单、筛选、分页、滚动等页面内存 | 保留       | 重建                | 清除                             |
+| 未确认写操作的原请求             | 保留       | 按账号恢复          | 遵循原有 sessionStorage 生命周期 |
+| 密码等敏感表单                   | 隐藏时清理 | 清理                | 清理                             |
 
-浏览器的“恢复上次会话”可能自行恢复 sessionStorage；应用不能保证浏览器级别的安全擦除。页签只存版本和允许访问的路径，业务数据及密码不放入菜单记录。
+浏览器的“恢复上次会话”可能自行恢复 sessionStorage；应用不能保证浏览器级别的安全擦除。页签只存版本、允许访问的路径及白名单查询参数，业务数据及密码不放入菜单记录。
 
 ## 代码职责
 
-| 位置 | 职责 |
-| --- | --- |
-| app/route-catalog.tsx | 菜单元数据、访问范围、懒加载和独立 Routes location |
-| app/route-tabs/RouteWorkspace.tsx | 页签调度、URL 同步、关闭/刷新/退出保护 |
-| app/route-tabs/tab-state.ts | 关闭范围及关闭后目的地的纯函数 |
-| app/route-tabs/tab-storage.ts | 按账号保存、过滤、恢复菜单记录 |
-| app/route-tabs/CachedPage.tsx | Activity、独立滚动、弹层容器、单页错误边界 |
-| shared/api/mutation-tracker.ts | 请求开始时捕获所属实例，finally 完成登记 |
-| shared/hooks/page-lifecycle.tsx | 向公共组件提供页面可见性，不依赖 app 层 |
-| shared/ui/PageModal.tsx、PagePopconfirm.tsx | 使用原生 Ant Design 参数，处理缓存页弹层生命周期 |
-| shared/ui/SchemaForm.tsx | 编辑表单用户输入时标记草稿；搜索关闭草稿跟踪 |
+| 位置                                        | 职责                                               |
+| ------------------------------------------- | -------------------------------------------------- |
+| app/router/                                 | 页面元数据、访问规则、懒加载及独立Routes位置       |
+| app/workspace/RouteWorkspace.tsx            | 组合页签、视口与控制器                             | \n  | app/workspace/use-workspace-controller.ts | 页签命令、URL同步与实例管理 | \n  | app/workspace/use-navigation-guard.ts | 草稿、提交、退出及浏览器离开保护 |
+| app/workspace/tab-state.ts                  | 关闭范围及关闭后目的地的纯函数                     |
+| app/workspace/tab-storage.ts                | 按账号角色保存、过滤、恢复菜单记录和允许的查询参数 |
+| app/workspace/CachedPage.tsx                | Activity、独立滚动、弹层容器、单页错误边界         |
+| shared/api/mutation-tracker.ts              | 请求开始时捕获所属实例，finally 完成登记           |
+| shared/hooks/page-lifecycle.tsx             | 向公共组件提供页面可见性，不依赖 app 层            |
+| shared/ui/PageModal.tsx、PagePopconfirm.tsx | 使用原生 Ant Design 参数，处理缓存页弹层生命周期   |
+| shared/ui/SchemaForm.tsx                    | 编辑表单用户输入时标记草稿；搜索关闭草稿跟踪       |
 
 页签身份由规范路径确定，刷新版本决定是否创建新实例；账号或角色变化时布局整体重建。恢复的菜单只创建标签记录，首次点击才挂载页面，避免登录后一次请求所有菜单。
 
-每个页面用自己的 Routes location，隐藏页面不读取别的页面的匹配上下文。缓存最多为当前菜单目录中的 8 个页面，不做会悄悄丢失草稿的自动淘汰。
+每个页面用自己的 Routes location，隐藏页面不读取别的页面的匹配上下文。缓存范围为当前权限允许的已访问页面，不做会悄悄丢失草稿的自动淘汰。
 
 ## Activity 与业务 Effect
 
@@ -68,4 +68,6 @@ Activity 隐藏时保留组件状态和 DOM，并清理 Effect；重新显示时
 
 ## 布局样式
 
-布局已迁移到 Tailwind。缓存页仍使用独立绝对定位滚动容器，并显式保护 hidden 属性；不更换 Activity、页面实例版本或滚动 ref。页面留白 12px、最大宽度 90rem，区块间距 16px。Tabs 内部布局使用官方 classNames.header/body，不依赖全局选择器。测试通过 data-route-page、data-route-tab-label 定位，不依赖样式类名。
+布局已迁移到 Tailwind。缓存页仍使用独立绝对定位滚动容器，并显式保护 hidden 属性；不更换 Activity、页面实例版本或滚动 ref。页面留白窄屏12px、桌面16px，表格默认铺满，设置页可限宽，区块间距 16px。Tabs 内部布局使用官方 classNames.header/body，不依赖全局选择器。测试通过 data-route-page、data-route-tab-label 定位，不依赖样式类名。
+
+整体布局、主题和语言说明见[应用外壳说明](application-shell.md)。
