@@ -8,3 +8,20 @@ dist/
 .env
 .env.*
 !.env.example
+
+# 本地缓存
+/.cache/
+.eslintcache
+*.tsbuildinfo
+
+# 测试产物与运行日志
+/coverage/
+/logs/
+*.log
+
+# 编辑器个人配置与系统临时文件
+.idea/
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
