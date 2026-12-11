@@ -1,7 +1,7 @@
 import { Input } from 'antd'
 
 import { t } from '../../../shared/i18n'
-import type { FormColumn } from '../../../shared/ui/SchemaForm'
+import type { FormColumn } from '../../../shared/ui/schema-form/SchemaForm'
 import type { Recipient } from '../api/order-api'
 
 /** 新建表单使用扁平字段，发送时转换为收货快照对象。 */

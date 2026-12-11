@@ -34,7 +34,7 @@ describe('仓库管理', () => {
     fireEvent.click(screen.getByRole('button', { name: '新增仓库' }))
     fireEvent.change(screen.getByLabelText('仓库编码'), { target: { value: 'W2' } })
     fireEvent.change(screen.getByLabelText('仓库名称'), { target: { value: '二仓' } })
-    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: /提\s*交/ }))
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: '保存' }))
     await waitFor(() =>
       expect(saveWarehouse).toHaveBeenCalledWith({ code: 'W2', name: '二仓' }, undefined),
     )

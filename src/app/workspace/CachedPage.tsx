@@ -4,7 +4,7 @@ import { Activity, Component, useLayoutEffect, useRef } from 'react'
 import type { ReactNode } from 'react'
 
 import { t } from '../../shared/i18n'
-import { PageContainer } from '../../shared/ui/PageContainer'
+import { PageContainer } from '../../shared/ui/page-container/PageContainer'
 import { PageLifecycleContext } from '../../shared/hooks/page-lifecycle'
 
 /** 单页渲染失败不会销毁其他页签；右键刷新可重新创建实例。 */

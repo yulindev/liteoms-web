@@ -1,10 +1,10 @@
-import { Input } from 'antd'
+import { Button, Input } from 'antd'
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import userEvent from '@testing-library/user-event'
 
 import { SchemaForm } from './SchemaForm'
-import { SearchTable } from './SearchTable'
+import { SearchTable } from '../search-table/SearchTable'
 
 describe('公共配置组件', () => {
   it('同页表单同名字段有独立标识，标签与提交不会串到其他表单', async () => {
@@ -15,12 +15,18 @@ describe('公共配置组件', () => {
         <SchemaForm<{ name: string }>
           columns={[{ key: 'name', label: '搜索名称', element: <Input /> }]}
           onFinish={search}
-          actions={null}
         />
         <SchemaForm<{ name: string }>
           columns={[{ key: 'name', label: '编辑名称', element: <Input /> }]}
+          formProps={{ id: 'edit-test' }}
           onFinish={edit}
         />
+        <Button
+          htmlType="submit"
+          form="edit-test"
+        >
+          提交
+        </Button>
       </>,
     )
     const searchInput = screen.getByLabelText('搜索名称') as HTMLInputElement
@@ -36,17 +42,26 @@ describe('公共配置组件', () => {
   it('表单阻止空值提交并通过回调交出有效数据', async () => {
     const submit = vi.fn()
     render(
-      <SchemaForm<{ name: string }>
-        columns={[
-          {
-            key: 'name',
-            label: '名称',
-            element: <Input />,
-            rules: [{ required: true, message: '名称必填' }],
-          },
-        ]}
-        onFinish={submit}
-      />,
+      <>
+        <SchemaForm<{ name: string }>
+          formProps={{ id: 'validation-test' }}
+          columns={[
+            {
+              key: 'name',
+              label: '名称',
+              element: <Input />,
+              rules: [{ required: true, message: '名称必填' }],
+            },
+          ]}
+          onFinish={submit}
+        />
+        <Button
+          htmlType="submit"
+          form="validation-test"
+        >
+          提交
+        </Button>
+      </>,
     )
     fireEvent.click(screen.getByRole('button', { name: /提\s*交/ }))
     await screen.findByText('名称必填')

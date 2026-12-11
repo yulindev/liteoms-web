@@ -52,7 +52,7 @@ it('严格模式回填店铺，失败保留修改，保存绑定原版本', asyn
   expect((dialog.getByLabelText('店铺编码') as HTMLInputElement).value).toBe('MOCK3')
   expect((dialog.getByLabelText('店铺编码') as HTMLInputElement).disabled).toBe(true)
   fireEvent.change(dialog.getByLabelText('店铺名称'), { target: { value: '修改店铺' } })
-  fireEvent.click(dialog.getByRole('button', { name: /提\s*交/ }))
+  fireEvent.click(dialog.getByRole('button', { name: '保存' }))
   await dialog.findByText('配置版本已变化，请关闭编辑框并重新读取。')
   expect((dialog.getByLabelText('店铺名称') as HTMLInputElement).value).toBe('修改店铺')
   expect(saveStore).toHaveBeenLastCalledWith(
@@ -64,6 +64,6 @@ it('严格模式回填店铺，失败保留修改，保存绑定原版本', asyn
     }),
     3,
   )
-  fireEvent.click(dialog.getByRole('button', { name: /提\s*交/ }))
+  fireEvent.click(dialog.getByRole('button', { name: '保存' }))
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
 })

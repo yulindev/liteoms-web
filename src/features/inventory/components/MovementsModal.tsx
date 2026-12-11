@@ -3,8 +3,8 @@ import { useEffect, useState } from 'react'
 
 import { formatDateTime } from '../../../shared/i18n/format'
 import { t } from '../../../shared/i18n'
-import { PageModal as Modal } from '../../../shared/ui/PageModal'
-import { SearchTable } from '../../../shared/ui/SearchTable'
+import { BaseDrawer } from '../../../shared/ui/base-drawer/BaseDrawer'
+import { SearchTable } from '../../../shared/ui/search-table/SearchTable'
 import { getRequestError } from '../../../shared/api/http-client'
 import { listMovements } from '../api/inventory-api'
 import type { Movement, Stock } from '../api/inventory-api'
@@ -43,12 +43,12 @@ export function MovementsModal({ stock, onClose }: { stock: Stock; onClose: () =
     return () => controller.abort()
   }, [stock.id, query, revision])
   return (
-    <Modal
+    <BaseDrawer
+      size="extraLarge"
+      mode="view"
       open
       title={t('库存流水：{{value0}}', { value0: stock.sku_code })}
-      width={1000}
-      footer={null}
-      onCancel={onClose}
+      onRequestClose={onClose}
     >
       <SearchTable<Movement, object>
         rowKey="id"
@@ -79,6 +79,6 @@ export function MovementsModal({ stock, onClose }: { stock: Stock; onClose: () =
           { title: t('时间'), render: (_, row) => formatDateTime(row.created_at) },
         ]}
       />
-    </Modal>
+    </BaseDrawer>
   )
 }

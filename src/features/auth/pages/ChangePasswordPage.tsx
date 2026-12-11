@@ -1,5 +1,6 @@
+import { SchemaForm } from '../../../shared/ui/schema-form/SchemaForm'
 import { useTranslation } from 'react-i18next'
-import { Alert, Button, Card, Form, Input, Typography } from 'antd'
+import { Alert, Button, Card, Input, Typography } from 'antd'
 import { useRef, useState } from 'react'
 
 import { t } from '../../../shared/i18n'
@@ -23,8 +24,6 @@ export function ChangePasswordPage({ onSuccess }: { onSuccess: () => void }) {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string>()
   const pending = useRef(false)
-  // 密码页不缓存，离开前只提示是否放弃，不保存密码。
-  const [dirty, setDirty] = useState(false)
 
   /** 提交密码修改，成功时返回登录页。 */
   async function handleSubmit(values: PasswordValues) {
@@ -65,62 +64,67 @@ export function ChangePasswordPage({ onSuccess }: { onSuccess: () => void }) {
           className="mb-4"
         />
       )}
-      <Form<PasswordValues>
-        data-page-dirty={dirty ? 'true' : undefined}
-        onValuesChange={() => setDirty(true)}
-        layout="vertical"
+      <SchemaForm<PasswordValues>
+        trackDraft={true}
+        submitting={loading}
+        formProps={{
+          id: 'change-password-form',
+          name: 'change-password',
+          autoComplete: 'off',
+          preserve: false,
+          clearOnDestroy: true,
+        }}
         onFinish={handleSubmit}
-        autoComplete="off"
+        columns={[
+          {
+            key: 'currentPassword',
+            label: t('当前密码'),
+            rules: [{ required: true, message: t('请输入当前密码') }],
+            element: <Input.Password autoComplete="current-password" />,
+          },
+          {
+            key: 'newPassword',
+            label: t('新密码'),
+            rules: [
+              { required: true, message: t('请输入新密码') },
+              {
+                validator: async (_, value: string) => {
+                  const length = measureUtf8Bytes(value ?? '')
+                  if (length < 8 || length > 72) {
+                    throw new Error(t('新密码须为 8 至 72 字节'))
+                  }
+                },
+              },
+            ],
+            element: <Input.Password autoComplete="new-password" />,
+          },
+          {
+            key: 'confirmPassword',
+            label: t('确认新密码'),
+            dependencies: ['newPassword'],
+            rules: [
+              { required: true, message: t('请再次输入新密码') },
+              ({ getFieldValue }) => ({
+                validator: async (_, value: string) => {
+                  if (value !== getFieldValue('newPassword')) {
+                    throw new Error(t('两次输入的密码不一致'))
+                  }
+                },
+              }),
+            ],
+            element: <Input.Password autoComplete="new-password" />,
+          },
+        ]}
+      />
+      <Button
+        form="change-password-form"
+        className="mt-4"
+        type="primary"
+        htmlType="submit"
+        loading={loading}
       >
-        <Form.Item
-          name="currentPassword"
-          label={t('当前密码')}
-          rules={[{ required: true, message: t('请输入当前密码') }]}
-        >
-          <Input.Password autoComplete="current-password" />
-        </Form.Item>
-        <Form.Item
-          name="newPassword"
-          label={t('新密码')}
-          rules={[
-            { required: true, message: t('请输入新密码') },
-            {
-              validator: async (_, value: string) => {
-                const length = measureUtf8Bytes(value ?? '')
-                if (length < 8 || length > 72) {
-                  throw new Error(t('新密码须为 8 至 72 字节'))
-                }
-              },
-            },
-          ]}
-        >
-          <Input.Password autoComplete="new-password" />
-        </Form.Item>
-        <Form.Item
-          name="confirmPassword"
-          label={t('确认新密码')}
-          dependencies={['newPassword']}
-          rules={[
-            { required: true, message: t('请再次输入新密码') },
-            ({ getFieldValue }) => ({
-              validator: async (_, value: string) => {
-                if (value !== getFieldValue('newPassword')) {
-                  throw new Error(t('两次输入的密码不一致'))
-                }
-              },
-            }),
-          ]}
-        >
-          <Input.Password autoComplete="new-password" />
-        </Form.Item>
-        <Button
-          type="primary"
-          htmlType="submit"
-          loading={loading}
-        >
-          {t('保存密码')}
-        </Button>
-      </Form>
+        {t('保存密码')}
+      </Button>
     </Card>
   )
 }

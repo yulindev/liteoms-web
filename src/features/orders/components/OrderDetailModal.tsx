@@ -3,7 +3,7 @@ import { Alert, Descriptions, Spin, Table, Tabs } from 'antd'
 import { useEffect, useState } from 'react'
 
 import { t } from '../../../shared/i18n'
-import { PageModal as Modal } from '../../../shared/ui/PageModal'
+import { BaseDrawer } from '../../../shared/ui/base-drawer/BaseDrawer'
 import { getRequestError } from '../../../shared/api/http-client'
 import { formatMoney } from '../../../shared/utils/money'
 import { getOrder } from '../api/order-api'
@@ -34,12 +34,12 @@ export function OrderDetailModal({ orderId, onClose }: { orderId: number; onClos
     return () => controller.abort()
   }, [orderId])
   return (
-    <Modal
+    <BaseDrawer
+      size="extraLarge"
+      mode="view"
       open
       title={t('订单详情')}
-      width={1150}
-      footer={null}
-      onCancel={onClose}
+      onRequestClose={onClose}
     >
       {error ? (
         <Alert
@@ -166,6 +166,6 @@ export function OrderDetailModal({ orderId, onClose }: { orderId: number; onClos
           />
         </>
       )}
-    </Modal>
+    </BaseDrawer>
   )
 }

@@ -3,8 +3,8 @@ import { Alert, Button } from 'antd'
 import { useEffect, useState } from 'react'
 
 import { t } from '../../../shared/i18n'
-import { PageModal as Modal } from '../../../shared/ui/PageModal'
-import { SearchTable } from '../../../shared/ui/SearchTable'
+import { BaseDrawer } from '../../../shared/ui/base-drawer/BaseDrawer'
+import { SearchTable } from '../../../shared/ui/search-table/SearchTable'
 import { getRequestError } from '../../../shared/api/http-client'
 import { listReservations } from '../../orders/api/order-api'
 import type { Reservation } from '../../orders/api/order-api'
@@ -47,12 +47,12 @@ export function ReservationsModal({ stock, onClose }: { stock: Stock; onClose: (
     return () => controller.abort()
   }, [stock.id, query, revision])
   return (
-    <Modal
+    <BaseDrawer
+      size="extraLarge"
+      mode="view"
       open
       title={t('{{value0}} · 库存占用追溯', { value0: stock.sku_code })}
-      width={1100}
-      footer={null}
-      onCancel={onClose}
+      onRequestClose={onClose}
     >
       <Alert
         type="info"
@@ -97,6 +97,6 @@ export function ReservationsModal({ stock, onClose }: { stock: Stock; onClose: (
           onClose={() => setOrderId(undefined)}
         />
       )}
-    </Modal>
+    </BaseDrawer>
   )
 }

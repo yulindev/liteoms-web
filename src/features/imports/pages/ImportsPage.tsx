@@ -1,12 +1,12 @@
+import { useId, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Alert, Button, Form, Input, Select, Space, Tabs } from 'antd'
-import { useEffect, useState } from 'react'
 
 import { formatDateTime } from '../../../shared/i18n/format'
 import { t } from '../../../shared/i18n'
-import { PageModal as Modal } from '../../../shared/ui/PageModal'
-import { SearchTable } from '../../../shared/ui/SearchTable'
-import { SchemaForm } from '../../../shared/ui/SchemaForm'
+import { BaseDrawer } from '../../../shared/ui/base-drawer/BaseDrawer'
+import { SearchTable } from '../../../shared/ui/search-table/SearchTable'
+import { SchemaForm } from '../../../shared/ui/schema-form/SchemaForm'
 import { useDurableMutation } from '../../../shared/hooks/use-durable-mutation'
 import { getRequestError } from '../../../shared/api/http-client'
 import { storeOptions } from '../../channels/api/channel-api'
@@ -36,6 +36,9 @@ interface SubmitImportModalProps {
 
 /** 导入表单读取本地 JSON，错误保留用户原文，不把上传逻辑放入公共表单。 */
 function SubmitImportModal({ stores, busy, error, onClose, onSubmit }: SubmitImportModalProps) {
+  // 原生表单 ID 关联弹层底部保存按钮，提交保护在校验通过后开始。
+  const formId = useId()
+
   // 订阅语言变化，更新界面文案但保留组件实例和草稿。
   useTranslation()
 
@@ -85,14 +88,15 @@ function SubmitImportModal({ stores, busy, error, onClose, onSubmit }: SubmitImp
     }
   }
   return (
-    <Modal
+    <BaseDrawer
+      submitFormId={formId}
+      size="extraLarge"
+      mode="edit"
+      submitting={busy}
       open
       title={t('导入模拟渠道订单')}
-      width={900}
-      footer={null}
       closable={!busy}
-      mask={{ closable: !busy }}
-      onCancel={() => {
+      onRequestClose={() => {
         if (!busy) {
           onClose()
         }
@@ -123,10 +127,11 @@ function SubmitImportModal({ stores, busy, error, onClose, onSubmit }: SubmitImp
         </label>
       </p>
       <SchemaForm<{ store_id: number; content: string }>
+        formProps={{ id: formId }}
         form={form}
         disabled={busy}
         initialValues={{ content: '' }}
-        onFinish={(values) => void submit(values)}
+        onFinish={(values) => submit(values)}
         columns={[
           {
             key: 'store_id' as const,
@@ -152,7 +157,7 @@ function SubmitImportModal({ stores, busy, error, onClose, onSubmit }: SubmitImp
           },
         ]}
       />
-    </Modal>
+    </BaseDrawer>
   )
 }
 
@@ -219,7 +224,6 @@ function ImportItemsTable({ stores, jobId, revision, onSelect }: ImportItemsTabl
       onPageChange={(page, pageSize) => setQuery({ ...query, page, pageSize })}
       onRefresh={() => setTick((value) => value + 1)}
       onSearch={(values) => setQuery({ ...values, page: 1, pageSize: query.pageSize })}
-      onReset={() => setQuery({ page: 1, pageSize: query.pageSize })}
       searchColumns={[
         {
           key: 'status',
@@ -450,7 +454,6 @@ export function ImportsPage({ username }: { username: string }) {
                 onPageChange={(page, pageSize) => setQuery({ ...query, page, pageSize })}
                 onRefresh={() => setRevision((value) => value + 1)}
                 onSearch={(values) => setQuery({ ...values, page: 1, pageSize: query.pageSize })}
-                onReset={() => setQuery({ page: 1, pageSize: query.pageSize })}
                 searchColumns={[
                   {
                     key: 'store_id' as const,
@@ -521,12 +524,12 @@ export function ImportsPage({ username }: { username: string }) {
         />
       )}
       {jobId && (
-        <Modal
+        <BaseDrawer
+          size="extraLarge"
+          mode="view"
           open
           title={t('导入任务 #{{value0}}', { value0: jobId })}
-          width={1350}
-          footer={null}
-          onCancel={() => setJobId(undefined)}
+          onRequestClose={() => setJobId(undefined)}
         >
           <ImportItemsTable
             key={jobId}
@@ -535,7 +538,7 @@ export function ImportsPage({ username }: { username: string }) {
             revision={revision}
             onSelect={setItemId}
           />
-        </Modal>
+        </BaseDrawer>
       )}
       {itemId && (
         <ImportItemModal

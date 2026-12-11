@@ -1,12 +1,12 @@
+import { useId, useLayoutEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Alert, Form, Input } from 'antd'
-import { useLayoutEffect } from 'react'
 
 import { t } from '../../../shared/i18n'
-import { PageModal as Modal } from '../../../shared/ui/PageModal'
+import { BaseModal } from '../../../shared/ui/base-modal/BaseModal'
 import type { LoginCredentials } from '../../auth/api/auth-api'
 import { measureUtf8Bytes } from '../../../shared/utils/utf8'
-import { SchemaForm } from '../../../shared/ui/SchemaForm'
+import { SchemaForm } from '../../../shared/ui/schema-form/SchemaForm'
 
 /** 新建业务员对话框的可见性、提交状态和回调。 */
 interface CreateOperatorModalProps {
@@ -25,6 +25,9 @@ export function CreateOperatorModal({
   onClose,
   onCreate,
 }: CreateOperatorModalProps) {
+  // 原生表单 ID 关联弹层底部保存按钮，提交保护在校验通过后开始。
+  const formId = useId()
+
   // 订阅语言变化，更新界面文案但保留组件实例和草稿。
   useTranslation()
 
@@ -34,18 +37,19 @@ export function CreateOperatorModal({
   useLayoutEffect(() => () => form.resetFields(), [form])
 
   return (
-    <Modal
+    <BaseModal
+      submitFormId={formId}
+      size="medium"
+      mode="edit"
       title={t('新建业务员')}
       open={open}
       destroyOnHidden
-      confirmLoading={pending}
+      submitting={pending}
       closable={!pending}
       keyboard={!pending}
-      mask={{ closable: !pending }}
       cancelButtonProps={{ disabled: pending }}
-      onCancel={onClose}
-      onOk={() => form.submit()}
-      okText={t('创建')}
+      onRequestClose={onClose}
+      submitText={t('创建')}
     >
       {error && (
         <Alert
@@ -57,10 +61,9 @@ export function CreateOperatorModal({
       )}
       <SchemaForm<LoginCredentials>
         form={form}
-        formProps={{ name: 'create-operator', preserve: false, clearOnDestroy: true }}
+        formProps={{ name: 'create-operator', preserve: false, clearOnDestroy: true, id: formId }}
         disabled={pending}
-        onFinish={(values) => void onCreate(values)}
-        actions={null}
+        onFinish={(values) => onCreate(values)}
         columns={[
           {
             key: 'username',
@@ -96,6 +99,6 @@ export function CreateOperatorModal({
           },
         ]}
       />
-    </Modal>
+    </BaseModal>
   )
 }

@@ -1,12 +1,12 @@
+import { useId, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Alert, Button, Descriptions, Form, Input, Space, Spin, Table, Tabs } from 'antd'
-import { useEffect, useRef, useState } from 'react'
 
 import { formatDateTime } from '../../../shared/i18n/format'
 import { t } from '../../../shared/i18n'
-import { PageModal as Modal } from '../../../shared/ui/PageModal'
-import { SchemaForm } from '../../../shared/ui/SchemaForm'
-import { SearchTable } from '../../../shared/ui/SearchTable'
+import { BaseDrawer } from '../../../shared/ui/base-drawer/BaseDrawer'
+import { SchemaForm } from '../../../shared/ui/schema-form/SchemaForm'
+import { SearchTable } from '../../../shared/ui/search-table/SearchTable'
 import { getRequestError } from '../../../shared/api/http-client'
 import { formatMoney } from '../../../shared/utils/money'
 import { OrderDetailModal } from '../../orders/components/OrderDetailModal'
@@ -290,6 +290,9 @@ interface RecoveryModalProps {
 
 /** 恢复动作独立弹框；重新解析先展示预览并绑定配置指纹与当前解析 ID。 */
 function RecoveryModal({ item, kind, busy, error, onClose, onSubmit }: RecoveryModalProps) {
+  // 原生表单 ID 关联弹层底部保存按钮，提交保护在校验通过后开始。
+  const formId = useId()
+
   // 订阅语言变化，更新界面文案但保留组件实例和草稿。
   useTranslation()
 
@@ -323,14 +326,15 @@ function RecoveryModal({ item, kind, busy, error, onClose, onSubmit }: RecoveryM
     return () => controller.abort()
   }, [kind, item.external_order_id])
   return (
-    <Modal
+    <BaseDrawer
+      submitFormId={formId}
+      size="extraLarge"
+      mode="edit"
+      submitting={busy}
       open
-      width={1100}
       title={kind === 'retry' ? t('沿用原解析重试') : t('预览并重新解析')}
-      footer={null}
       closable={!busy}
-      mask={{ closable: !busy }}
-      onCancel={() => {
+      onRequestClose={() => {
         if (!busy) {
           onClose()
         }
@@ -366,10 +370,11 @@ function RecoveryModal({ item, kind, busy, error, onClose, onSubmit }: RecoveryM
           </>
         ))}
       <SchemaForm<{ reason: string }>
+        formProps={{ id: formId }}
         form={form}
         disabled={busy || (kind === 'reparse' && !preview)}
         onFinish={(values) => {
-          void onSubmit({
+          return onSubmit({
             kind,
             itemId: item.id,
             body: {
@@ -394,7 +399,7 @@ function RecoveryModal({ item, kind, busy, error, onClose, onSubmit }: RecoveryM
           },
         ]}
       />
-    </Modal>
+    </BaseDrawer>
   )
 }
 
@@ -439,12 +444,12 @@ export function ImportItemModal({ itemId, busy, error, onClose, onSubmit }: Impo
     return () => controller.abort()
   }, [itemId, revision])
   return (
-    <Modal
+    <BaseDrawer
+      size="extraLarge"
+      mode="view"
       open
       title={t('导入项 #{{value0}}', { value0: itemId })}
-      width={1250}
-      footer={null}
-      onCancel={onClose}
+      onRequestClose={onClose}
     >
       {loadError && (
         <Alert
@@ -593,6 +598,6 @@ export function ImportItemModal({ itemId, busy, error, onClose, onSubmit }: Impo
           onClose={() => setOrderId(undefined)}
         />
       )}
-    </Modal>
+    </BaseDrawer>
   )
 }

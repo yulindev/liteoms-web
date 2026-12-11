@@ -132,5 +132,12 @@
   "结果待确认，请使用原请求重试，勿创建新的操作。": "Result unknown. Retry the original request; do not create a new operation.",
   "提交": "Submit",
   "当前保留上次加载的数据，请刷新确认最新状态。": "Showing previously loaded data. Refresh to confirm the latest state.",
-  "正在更新数据…": "Updating data…"
+  "正在更新数据…": "Updating data…",
+  "overlay.discardDescription": "Closing will discard your unsaved input.",
+  "overlay.submitError": "The result is unconfirmed. Check the original operation before creating another request.",
+  "overlay.close": "Close",
+  "overlay.closeError": "Unable to close right now. Please retry.",
+  "query.expand": "Expand filters",
+  "query.collapse": "Collapse filters",
+  "query.error": "Search failed. Please try again."
 }

@@ -1,11 +1,12 @@
+import { useId, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Alert, Button, Form, Input, Select } from 'antd'
-import { useEffect, useRef, useState } from 'react'
 
 import { t } from '../../../shared/i18n'
-import { PageModal as Modal } from '../../../shared/ui/PageModal'
-import { SearchTable } from '../../../shared/ui/SearchTable'
-import { SchemaForm } from '../../../shared/ui/SchemaForm'
+import { BaseModal } from '../../../shared/ui/base-modal/BaseModal'
+import { BaseDrawer } from '../../../shared/ui/base-drawer/BaseDrawer'
+import { SearchTable } from '../../../shared/ui/search-table/SearchTable'
+import { SchemaForm } from '../../../shared/ui/schema-form/SchemaForm'
 import { getRequestError } from '../../../shared/api/http-client'
 import { warehouseOptions } from '../../warehouses/api/warehouse-api'
 import type { Warehouse } from '../../warehouses/api/warehouse-api'
@@ -23,6 +24,9 @@ interface StoreEditorProps {
 
 /** 店铺编辑保留失败输入，并将已读版本用于乐观并发控制。 */
 function StoreEditor({ store, warehouses, onClose, onSaved }: StoreEditorProps) {
+  // 原生表单 ID 关联弹层底部保存按钮，提交保护在校验通过后开始。
+  const formId = useId()
+
   // 订阅语言变化，更新界面文案但保留组件实例和草稿。
   useTranslation()
 
@@ -51,13 +55,15 @@ function StoreEditor({ store, warehouses, onClose, onSaved }: StoreEditorProps) 
     }
   }
   return (
-    <Modal
+    <BaseModal
+      submitFormId={formId}
+      size="medium"
+      mode="edit"
+      submitting={busy}
       open
       title={store ? t('编辑店铺') : t('新建店铺')}
-      footer={null}
       closable={!busy}
-      mask={{ closable: !busy }}
-      onCancel={() => {
+      onRequestClose={() => {
         if (!busy) {
           onClose()
         }
@@ -70,10 +76,11 @@ function StoreEditor({ store, warehouses, onClose, onSaved }: StoreEditorProps) 
         />
       )}
       <SchemaForm<StoreInput>
+        formProps={{ id: formId }}
         form={form}
         disabled={busy}
         initialValues={store ?? { code: '', name: '', status: 'active' }}
-        onFinish={(values) => void submit(values)}
+        onFinish={(values) => submit(values)}
         columns={[
           {
             key: 'code',
@@ -124,7 +131,7 @@ function StoreEditor({ store, warehouses, onClose, onSaved }: StoreEditorProps) 
           },
         ]}
       />
-    </Modal>
+    </BaseModal>
   )
 }
 
@@ -138,6 +145,9 @@ interface MappingEditorProps {
 
 /** 外部 SKU 编码不可变，选择内部 SKU 时复用商品模块的分页选择器。 */
 function MappingEditor({ storeId, mapping, onClose, onSaved }: MappingEditorProps) {
+  // 原生表单 ID 关联弹层底部保存按钮，提交保护在校验通过后开始。
+  const formId = useId()
+
   // 订阅语言变化，更新界面文案但保留组件实例和草稿。
   useTranslation()
 
@@ -171,12 +181,15 @@ function MappingEditor({ storeId, mapping, onClose, onSaved }: MappingEditorProp
     }
   }
   return (
-    <Modal
+    <BaseModal
+      submitFormId={formId}
+      size="medium"
+      mode="edit"
+      submitting={busy}
       open
       title={mapping ? t('编辑 SKU 映射') : t('新建 SKU 映射')}
-      footer={null}
       closable={!busy}
-      onCancel={() => {
+      onRequestClose={() => {
         if (!busy) {
           onClose()
         }
@@ -189,10 +202,11 @@ function MappingEditor({ storeId, mapping, onClose, onSaved }: MappingEditorProp
         />
       )}
       <SchemaForm<MappingInput>
+        formProps={{ id: formId }}
         form={form}
         disabled={busy}
         initialValues={mapping ?? { external_sku_code: '' }}
-        onFinish={(values) => void submit(values)}
+        onFinish={(values) => submit(values)}
         columns={[
           {
             key: 'external_sku_code',
@@ -232,7 +246,7 @@ function MappingEditor({ storeId, mapping, onClose, onSaved }: MappingEditorProp
           }}
         />
       )}
-    </Modal>
+    </BaseModal>
   )
 }
 
@@ -272,12 +286,12 @@ function MappingList({ store, onClose }: { store: Store; onClose: () => void }) 
     return () => controller.abort()
   }, [store.id, query, revision])
   return (
-    <Modal
+    <BaseDrawer
+      size="extraLarge"
+      mode="view"
       open
       title={t('{{value0}} · SKU 映射', { value0: store.name })}
-      width={1000}
-      footer={null}
-      onCancel={onClose}
+      onRequestClose={onClose}
     >
       <Alert
         type="info"
@@ -294,7 +308,6 @@ function MappingList({ store, onClose }: { store: Store; onClose: () => void }) 
         onPageChange={(page, pageSize) => setQuery({ ...query, page, pageSize })}
         onRefresh={() => setRevision((value) => value + 1)}
         onSearch={(values) => setQuery({ ...query, keyword: values.keyword ?? '', page: 1 })}
-        onReset={() => setQuery({ ...query, keyword: '', page: 1 })}
         searchColumns={[
           {
             key: 'keyword',
@@ -339,7 +352,7 @@ function MappingList({ store, onClose }: { store: Store; onClose: () => void }) 
           onSaved={() => setRevision((value) => value + 1)}
         />
       )}
-    </Modal>
+    </BaseDrawer>
   )
 }
 
@@ -410,7 +423,6 @@ export function ChannelStoresPage() {
         onPageChange={(page, pageSize) => setQuery({ ...query, page, pageSize })}
         onRefresh={() => setRevision((value) => value + 1)}
         onSearch={(values) => setQuery({ ...query, keyword: values.keyword ?? '', page: 1 })}
-        onReset={() => setQuery({ ...query, keyword: '', page: 1 })}
         searchColumns={[
           {
             key: 'keyword',

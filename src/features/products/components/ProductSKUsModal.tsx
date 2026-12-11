@@ -1,11 +1,12 @@
+import { useId, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Alert, Button, Input, InputNumber, Select, Space } from 'antd'
-import { useEffect, useRef, useState } from 'react'
+import { Alert, Button, Input, InputNumber, Select } from 'antd'
 
 import { t } from '../../../shared/i18n'
-import { PageModal as Modal } from '../../../shared/ui/PageModal'
-import { SearchTable } from '../../../shared/ui/SearchTable'
-import { SchemaForm } from '../../../shared/ui/SchemaForm'
+import { BaseDrawer } from '../../../shared/ui/base-drawer/BaseDrawer'
+import { BaseModal } from '../../../shared/ui/base-modal/BaseModal'
+import { SearchTable } from '../../../shared/ui/search-table/SearchTable'
+import { SchemaForm } from '../../../shared/ui/schema-form/SchemaForm'
 import { getRequestError } from '../../../shared/api/http-client'
 import { listSKUs, saveSKU } from '../api/sku-api'
 import type { SKU, SKUInput } from '../api/sku-api'
@@ -19,6 +20,9 @@ interface ProductSKUsModalProps {
 
 /** 商品的多 SKU 维护独立于默认规格编辑，所有规格编号创建后保持不变。 */
 export function ProductSKUsModal({ productId, canEdit, onClose }: ProductSKUsModalProps) {
+  // 原生表单 ID 关联弹层底部保存按钮，提交保护在校验通过后开始。
+  const formId = useId()
+
   // 订阅语言变化，更新界面文案但保留组件实例和草稿。
   useTranslation()
 
@@ -75,12 +79,12 @@ export function ProductSKUsModal({ productId, canEdit, onClose }: ProductSKUsMod
     }
   }
   return (
-    <Modal
+    <BaseDrawer
+      size="extraLarge"
+      mode="view"
       open
       title={t('商品规格')}
-      width={950}
-      footer={null}
-      onCancel={onClose}
+      onRequestClose={onClose}
     >
       <SearchTable<SKU, object>
         rowKey="id"
@@ -119,11 +123,16 @@ export function ProductSKUsModal({ productId, canEdit, onClose }: ProductSKUsMod
         ]}
       />
       {editing !== undefined && (
-        <Modal
+        <BaseModal
+          submitText={t('保存规格')}
+          submitFormId={formId}
+          sessionKey={editing?.id ?? 'new'}
+          size="medium"
+          mode="edit"
+          submitting={busy}
           open
           title={editing ? t('编辑 SKU') : t('新增 SKU')}
-          footer={null}
-          onCancel={() => {
+          onRequestClose={() => {
             if (!busy) {
               setEditing(undefined)
             }
@@ -136,9 +145,10 @@ export function ProductSKUsModal({ productId, canEdit, onClose }: ProductSKUsMod
             />
           )}
           <SchemaForm<SKUInput>
+            formProps={{ id: formId }}
             disabled={busy}
             initialValues={editing ?? { sku_code: '', name: '', price: 0, status: 'active' }}
-            onFinish={(values) => void save(values)}
+            onFinish={(values) => save(values)}
             columns={[
               {
                 key: 'sku_code',
@@ -178,20 +188,9 @@ export function ProductSKUsModal({ productId, canEdit, onClose }: ProductSKUsMod
                 rules: [{ required: true }],
               },
             ]}
-            actions={
-              <Space>
-                <Button
-                  type="primary"
-                  htmlType="submit"
-                  loading={busy}
-                >
-                  {t('保存规格')}
-                </Button>
-              </Space>
-            }
           />
-        </Modal>
+        </BaseModal>
       )}
-    </Modal>
+    </BaseDrawer>
   )
 }

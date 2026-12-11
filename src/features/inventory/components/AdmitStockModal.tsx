@@ -1,12 +1,12 @@
+import { useId, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Alert, Button, Select, Space } from 'antd'
-import { useRef, useState } from 'react'
 
 import { t } from '../../../shared/i18n'
-import { PageModal as Modal } from '../../../shared/ui/PageModal'
+import { BaseModal } from '../../../shared/ui/base-modal/BaseModal'
 import { admitInventory } from '../api/inventory-api'
 import { getRequestError } from '../../../shared/api/http-client'
-import { SchemaForm } from '../../../shared/ui/SchemaForm'
+import { SchemaForm } from '../../../shared/ui/schema-form/SchemaForm'
 import { SKUPickerModal } from '../../products/components/SKUPickerModal'
 import type { SKU } from '../../products/api/sku-api'
 import type { Warehouse } from '../../warehouses/api/warehouse-api'
@@ -20,6 +20,9 @@ interface AdmitStockModalProps {
 
 /** 显式加入仓库只创建零库存，重复提交不会补货。 */
 export function AdmitStockModal({ warehouses, onClose, onSuccess }: AdmitStockModalProps) {
+  // 原生表单 ID 关联弹层底部保存按钮，提交保护在校验通过后开始。
+  const formId = useId()
+
   // 订阅语言变化，更新界面文案但保留组件实例和草稿。
   useTranslation()
 
@@ -52,11 +55,14 @@ export function AdmitStockModal({ warehouses, onClose, onSuccess }: AdmitStockMo
     }
   }
   return (
-    <Modal
+    <BaseModal
+      submitFormId={formId}
+      size="medium"
+      mode="edit"
+      submitting={busy}
       open
       title={t('SKU 加入仓库')}
-      footer={null}
-      onCancel={() => {
+      onRequestClose={() => {
         if (!busy) {
           onClose()
         }
@@ -79,11 +85,12 @@ export function AdmitStockModal({ warehouses, onClose, onSuccess }: AdmitStockMo
         </Button>
       </Space>
       <SchemaForm<{ warehouse_id: number }>
+        formProps={{ id: formId }}
         disabled={busy}
         initialValues={{
           warehouse_id: warehouses.find((item) => item.is_default && item.status === 'active')?.id,
         }}
-        onFinish={(values) => void submit(values)}
+        onFinish={(values) => submit(values)}
         columns={[
           {
             key: 'warehouse_id',
@@ -108,6 +115,6 @@ export function AdmitStockModal({ warehouses, onClose, onSuccess }: AdmitStockMo
           }}
         />
       )}
-    </Modal>
+    </BaseModal>
   )
 }

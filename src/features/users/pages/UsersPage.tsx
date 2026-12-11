@@ -5,13 +5,13 @@ import { useEffect, useRef, useState } from 'react'
 
 import { formatDateTime } from '../../../shared/i18n/format'
 import { t } from '../../../shared/i18n'
-import { PagePopconfirm as Popconfirm } from '../../../shared/ui/PagePopconfirm'
+import { PagePopconfirm as Popconfirm } from '../../../shared/ui/page-popconfirm/PagePopconfirm'
 import type { LoginCredentials } from '../../auth/api/auth-api'
 import { getRequestError, HttpError } from '../../../shared/api/http-client'
 import { measureUtf8Bytes } from '../../../shared/utils/utf8'
 import { createOperator, deleteOperator, listUsers, setOperatorStatus } from '../api/user-api'
 import type { ManagedUser, UserQuery } from '../api/user-api'
-import { SearchTable } from '../../../shared/ui/SearchTable'
+import { SearchTable } from '../../../shared/ui/search-table/SearchTable'
 import { CreateOperatorModal } from '../components/CreateOperatorModal'
 
 /** 搜索表单只管理已定义的筛选字段。 */
@@ -80,11 +80,6 @@ export function UsersPage() {
   function applyFilters(filters: UserFilters) {
     setLoading(true)
     setQuery({ ...filters, page: 1, pageSize: query.pageSize })
-  }
-
-  /** 清空输入并重新加载列表第一页。 */
-  function resetFilters() {
-    applyFilters({})
   }
 
   /** 执行一次写请求，成功后刷新，失败交给触发该操作的页面组件。 */
@@ -259,9 +254,8 @@ export function UsersPage() {
           )
         }
         onSearch={applyFilters}
-        onReset={resetFilters}
         onRefresh={reloadUsers}
-        searchFormProps={{ name: 'user-filters' }}
+        searchProps={{ formProps: { name: 'user-filters' } }}
         onPageChange={(page, pageSize) => {
           setLoading(true)
           setQuery({ ...query, page, pageSize })

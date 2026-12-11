@@ -5,8 +5,8 @@ import { useEffect, useState } from 'react'
 import { ConfigProvider, Input } from 'antd'
 
 import type * as MockedModule from '../router/route-registry'
-import { SchemaForm } from '../../shared/ui/SchemaForm'
-import { PageModal } from '../../shared/ui/PageModal'
+import { SchemaForm } from '../../shared/ui/schema-form/SchemaForm'
+import { BaseModal } from '../../shared/ui/base-modal/BaseModal'
 import { requestJson } from '../../shared/api/http-client'
 import { mutationCount, setMutationOwner, trackMutation } from '../../shared/api/mutation-tracker'
 
@@ -54,14 +54,14 @@ function TestPage() {
         提交写操作
       </button>
       {open && (
-        <PageModal
+        <BaseModal
           open
           title="缓存弹框"
           footer={null}
-          onCancel={() => setOpen(false)}
+          onRequestClose={() => setOpen(false)}
         >
           <Input aria-label="弹框草稿" />
-        </PageModal>
+        </BaseModal>
       )}
     </>
   )

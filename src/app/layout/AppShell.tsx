@@ -1,4 +1,5 @@
-import { Alert, Button, Drawer, Grid, Tooltip } from 'antd'
+import { BaseDrawer } from '../../shared/ui/base-drawer/BaseDrawer'
+import { Alert, Button, Grid, Tooltip } from 'antd'
 import { MenuFoldOutlined, MenuUnfoldOutlined } from '@ant-design/icons'
 import { useEffect, useRef, useState } from 'react'
 import { useLocation } from 'react-router'
@@ -152,10 +153,13 @@ export function AppShell({ user, busy, error, navigateTo, logout, workspace }: A
         )}
         {workspace}
       </div>
-      <Drawer
+      <BaseDrawer
+        mode="navigation"
+        size="small"
+        footer={null}
         title={t('shell.menu')}
         open={mobile && drawer}
-        onClose={() => setDrawer(false)}
+        onRequestClose={() => setDrawer(false)}
         placement="left"
         styles={{ body: { padding: 0 } }}
       >
@@ -172,7 +176,7 @@ export function AppShell({ user, busy, error, navigateTo, logout, workspace }: A
             }
           }}
         />
-      </Drawer>
+      </BaseDrawer>
     </div>
   )
 }

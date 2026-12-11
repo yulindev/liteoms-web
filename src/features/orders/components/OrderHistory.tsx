@@ -4,8 +4,8 @@ import { useEffect, useState } from 'react'
 
 import { formatDateTime } from '../../../shared/i18n/format'
 import { t } from '../../../shared/i18n'
-import { PageModal as Modal } from '../../../shared/ui/PageModal'
-import { SearchTable } from '../../../shared/ui/SearchTable'
+import { BaseDrawer } from '../../../shared/ui/base-drawer/BaseDrawer'
+import { SearchTable } from '../../../shared/ui/search-table/SearchTable'
 import { getRequestError } from '../../../shared/api/http-client'
 import { getDocument, listDocuments, listOrderEvents } from '../api/order-api'
 import type { Document, OrderEvent } from '../api/order-api'
@@ -40,12 +40,12 @@ export function DocumentModal({ documentId, kind, onClose }: DocumentModalProps)
     return () => controller.abort()
   }, [documentId, kind])
   return (
-    <Modal
+    <BaseDrawer
+      size="extraLarge"
+      mode="view"
       open
       title={kind === 'ship' ? t('发货单详情') : t('取消单详情')}
-      width={900}
-      footer={null}
-      onCancel={onClose}
+      onRequestClose={onClose}
     >
       {error ? (
         <Alert
@@ -89,7 +89,7 @@ export function DocumentModal({ documentId, kind, onClose }: DocumentModalProps)
           />
         </>
       )}
-    </Modal>
+    </BaseDrawer>
   )
 }
 /** 每种单据历史独立分页，避免详情只展示最近二十条却无法继续查看。 */

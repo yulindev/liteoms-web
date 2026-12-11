@@ -6,7 +6,7 @@ import { t } from '../../../shared/i18n'
 import { warehouseOptions } from '../../warehouses/api/warehouse-api'
 import type { Warehouse } from '../../warehouses/api/warehouse-api'
 import { AdmitStockModal } from '../components/AdmitStockModal'
-import { SearchTable } from '../../../shared/ui/SearchTable'
+import { SearchTable } from '../../../shared/ui/search-table/SearchTable'
 import { getRequestError } from '../../../shared/api/http-client'
 import { listInventory } from '../api/inventory-api'
 import type { InventoryQuery, Stock } from '../api/inventory-api'
@@ -118,7 +118,6 @@ export function InventoryPage({ canEdit, username }: { canEdit: boolean; usernam
         onRefresh={() => setRevision((value) => value + 1)}
         onPageChange={(page, pageSize) => setQuery({ ...query, page, pageSize })}
         onSearch={(filters) => setQuery({ ...filters, page: 1, pageSize: query.pageSize })}
-        onReset={() => setQuery({ page: 1, pageSize: query.pageSize })}
         searchColumns={[
           {
             key: 'warehouse_id',

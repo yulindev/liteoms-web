@@ -23,17 +23,17 @@
 
 ## 代码职责
 
-| 位置                                        | 职责                                               |
-| ------------------------------------------- | -------------------------------------------------- |
-| app/router/                                 | 页面元数据、访问规则、懒加载及独立Routes位置       |
-| app/workspace/RouteWorkspace.tsx            | 组合页签、视口与控制器                             | \n  | app/workspace/use-workspace-controller.ts | 页签命令、URL同步与实例管理 | \n  | app/workspace/use-navigation-guard.ts | 草稿、提交、退出及浏览器离开保护 |
-| app/workspace/tab-state.ts                  | 关闭范围及关闭后目的地的纯函数                     |
-| app/workspace/tab-storage.ts                | 按账号角色保存、过滤、恢复菜单记录和允许的查询参数 |
-| app/workspace/CachedPage.tsx                | Activity、独立滚动、弹层容器、单页错误边界         |
-| shared/api/mutation-tracker.ts              | 请求开始时捕获所属实例，finally 完成登记           |
-| shared/hooks/page-lifecycle.tsx             | 向公共组件提供页面可见性，不依赖 app 层            |
-| shared/ui/PageModal.tsx、PagePopconfirm.tsx | 使用原生 Ant Design 参数，处理缓存页弹层生命周期   |
-| shared/ui/SchemaForm.tsx                    | 编辑表单用户输入时标记草稿；搜索关闭草稿跟踪       |
+| 位置                                                                   | 职责                                               |
+| ---------------------------------------------------------------------- | -------------------------------------------------- |
+| app/router/                                                            | 页面元数据、访问规则、懒加载及独立Routes位置       |
+| app/workspace/RouteWorkspace.tsx                                       | 组合页签、视口与控制器                             | \n  | app/workspace/use-workspace-controller.ts | 页签命令、URL同步与实例管理 | \n  | app/workspace/use-navigation-guard.ts | 草稿、提交、退出及浏览器离开保护 |
+| app/workspace/tab-state.ts                                             | 关闭范围及关闭后目的地的纯函数                     |
+| app/workspace/tab-storage.ts                                           | 按账号角色保存、过滤、恢复菜单记录和允许的查询参数 |
+| app/workspace/CachedPage.tsx                                           | Activity、独立滚动、弹层容器、单页错误边界         |
+| shared/api/mutation-tracker.ts                                         | 请求开始时捕获所属实例，finally 完成登记           |
+| shared/hooks/page-lifecycle.tsx                                        | 向公共组件提供页面可见性，不依赖 app 层            |
+| shared/ui/base-modal/BaseModal.tsx、BaseDrawer.tsx、PagePopconfirm.tsx | 基于 Ant Design，统一弹层交互及缓存页生命周期      |
+| shared/ui/schema-form/SchemaForm.tsx                                   | 编辑表单用户输入时标记草稿；搜索关闭草稿跟踪       |
 
 页签身份由规范路径确定，刷新版本决定是否创建新实例；账号或角色变化时布局整体重建。恢复的菜单只创建标签记录，首次点击才挂载页面，避免登录后一次请求所有菜单。
 
@@ -56,7 +56,7 @@ Activity 隐藏时保留组件状态和 DOM，并清理 Effect；重新显示时
 1. 新菜单同时在路由目录及 RouteView 登记，禁止从 sessionStorage 接受任意路径或历史权限。
 2. 业务请求统一经过 requestJson；写操作由用户在活动页发起，禁止隐藏页面自动发起新写入或自动重放未知请求。
 3. 普通编辑使用 SchemaForm，搜索使用 SearchTable。表格数量、SKU 选择、文件读取等通过程序赋值的草稿，额外在所属 DOM 标记 data-page-dirty=true。
-4. 缓存页弹框使用 PageModal，临时确认使用 PagePopconfirm；不要自行把弹层挂到全局 body。日期范围继续直接使用原生 DatePicker.RangePicker。
+4. 缓存页弹框、抽屉使用 BaseModal、BaseDrawer，临时确认使用 PagePopconfirm；不要自行把弹层挂到全局 body。日期范围继续直接使用原生 DatePicker.RangePicker。
 5. 关闭、刷新及退出只删除页签自身记录，不使用 sessionStorage.clear()。强制会话失效直接卸载全部缓存，防止旧账号内容继续展示。
 6. 浏览器离开时有草稿或在途请求，注册 beforeunload 原生提示；浏览器决定是否实际展示，不能将其当作事务保证。
 

@@ -3,8 +3,8 @@ import { Button, Input } from 'antd'
 import { useEffect, useState } from 'react'
 
 import { t } from '../../../shared/i18n'
-import { PageModal as Modal } from '../../../shared/ui/PageModal'
-import { SearchTable } from '../../../shared/ui/SearchTable'
+import { BaseDrawer } from '../../../shared/ui/base-drawer/BaseDrawer'
+import { SearchTable } from '../../../shared/ui/search-table/SearchTable'
 import { getRequestError } from '../../../shared/api/http-client'
 import { listInventory } from '../api/inventory-api'
 import type { Stock } from '../api/inventory-api'
@@ -52,12 +52,12 @@ export function StockPickerModal({ warehouseId, onSelect, onClose }: StockPicker
     return () => controller.abort()
   }, [query, warehouseId, revision])
   return (
-    <Modal
+    <BaseDrawer
+      size="extraLarge"
+      mode="view"
       open
       title={t('选择本仓 SKU')}
-      width={1000}
-      footer={null}
-      onCancel={onClose}
+      onRequestClose={onClose}
     >
       <SearchTable<Stock, { name?: string; sku_code?: string }>
         scroll={{ x: 900 }}
@@ -72,7 +72,6 @@ export function StockPickerModal({ warehouseId, onSelect, onClose }: StockPicker
         onSearch={(values) =>
           setQuery({ ...query, page: 1, name: values.name ?? '', sku_code: values.sku_code ?? '' })
         }
-        onReset={() => setQuery({ page: 1, pageSize: 20, name: '', sku_code: '' })}
         searchColumns={[
           {
             key: 'name',
@@ -112,6 +111,6 @@ export function StockPickerModal({ warehouseId, onSelect, onClose }: StockPicker
           },
         ]}
       />
-    </Modal>
+    </BaseDrawer>
   )
 }

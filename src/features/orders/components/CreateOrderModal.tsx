@@ -1,12 +1,13 @@
+import { BaseOverlayActions } from '../../../shared/ui/base-overlay/base-overlay-context'
 import { useTranslation } from 'react-i18next'
 import { Alert, Button, Form, Input, InputNumber, Select, Space, Table } from 'antd'
 import { useState } from 'react'
 
 import { t } from '../../../shared/i18n'
-import { PagePopconfirm as Popconfirm } from '../../../shared/ui/PagePopconfirm'
-import { PageModal as Modal } from '../../../shared/ui/PageModal'
+import { PagePopconfirm as Popconfirm } from '../../../shared/ui/page-popconfirm/PagePopconfirm'
+import { BaseDrawer } from '../../../shared/ui/base-drawer/BaseDrawer'
 import { formatMoney } from '../../../shared/utils/money'
-import { SchemaForm } from '../../../shared/ui/SchemaForm'
+import { SchemaForm } from '../../../shared/ui/schema-form/SchemaForm'
 import { StockPickerModal } from '../../inventory/components/StockPickerModal'
 import type { Stock } from '../../inventory/api/inventory-api'
 import type { Warehouse } from '../../warehouses/api/warehouse-api'
@@ -85,18 +86,18 @@ export function CreateOrderModal({
     }
   }
   return (
-    <Modal
+    <BaseDrawer
+      size="extraLarge"
+      mode="edit"
+      submitting={busy}
       open
       title={t('创建手工订单')}
-      width={1000}
-      footer={null}
-      onCancel={() => {
+      onRequestClose={() => {
         if (!busy) {
           onClose()
         }
       }}
       closable={!busy}
-      mask={{ closable: !busy }}
     >
       <Alert
         type="info"
@@ -116,8 +117,7 @@ export function CreateOrderModal({
           customer_reference: '',
           remark: '',
         }}
-        onFinish={(values) => void submit(values)}
-        actions={null}
+        onFinish={(values) => submit(values)}
         columns={[
           {
             key: 'warehouse_id',
@@ -223,13 +223,15 @@ export function CreateOrderModal({
           ]}
         />
       </div>
-      <Button
-        type="primary"
-        loading={busy}
-        onClick={() => form.submit()}
-      >
-        {t('创建并预留库存')}
-      </Button>
+      <BaseOverlayActions>
+        <Button
+          type="primary"
+          loading={busy}
+          onClick={() => form.submit()}
+        >
+          {t('创建并预留库存')}
+        </Button>
+      </BaseOverlayActions>
       {picking && warehouseId && (
         <StockPickerModal
           warehouseId={warehouseId}
@@ -245,6 +247,6 @@ export function CreateOrderModal({
           }}
         />
       )}
-    </Modal>
+    </BaseDrawer>
   )
 }

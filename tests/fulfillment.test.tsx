@@ -65,7 +65,9 @@ beforeEach(() => {
 
 /** Ant Design 测试环境给弹框复用 test-id；按标题节点定位，避免嵌套弹框错误引用外层标题。 */
 async function dialogByTitle(title: string) {
-  const heading = await screen.findByText(title, { selector: '.ant-modal-title' })
+  const heading = await screen.findByText(title, {
+    selector: '.ant-modal-title, .ant-drawer-title',
+  })
   const dialog = heading.closest('[role="dialog"]')
   if (!(dialog instanceof HTMLElement)) {
     throw new Error('未找到弹框容器')
@@ -99,7 +101,9 @@ describe('逐项功能验收补充', () => {
     expect((editor.getByLabelText('规格名称') as HTMLInputElement).value).toBe('改后规格')
     await userEvent.click(editor.getByRole('button', { name: '保存规格' }))
     await waitFor(() =>
-      expect(screen.queryByText('编辑 SKU', { selector: '.ant-modal-title' })).toBeNull(),
+      expect(
+        screen.queryByText('编辑 SKU', { selector: '.ant-modal-title, .ant-drawer-title' }),
+      ).toBeNull(),
     )
     expect(saveSKU).toHaveBeenLastCalledWith(
       3,
@@ -127,10 +131,10 @@ describe('逐项功能验收补充', () => {
     expect((editor.getByLabelText('仓库编码') as HTMLInputElement).disabled).toBe(true)
     expect((editor.getByLabelText('仓库名称') as HTMLInputElement).value).toBe('测试仓')
     fireEvent.change(editor.getByLabelText('仓库名称'), { target: { value: '改后仓库' } })
-    await userEvent.click(editor.getByRole('button', { name: /提\s*交/ }))
+    await userEvent.click(editor.getByRole('button', { name: '保存' }))
     await editor.findByText('网络连接失败，请检查连接。')
     expect((editor.getByLabelText('仓库名称') as HTMLInputElement).value).toBe('改后仓库')
-    await userEvent.click(editor.getByRole('button', { name: /提\s*交/ }))
+    await userEvent.click(editor.getByRole('button', { name: '保存' }))
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
     expect(saveWarehouse).toHaveBeenLastCalledWith({ code: 'WH7', name: '改后仓库' }, 7)
   })
@@ -162,13 +166,13 @@ describe('逐项功能验收补充', () => {
         />
       </StrictMode>,
     )
-    await userEvent.click(screen.getByRole('button', { name: /提\s*交/ }))
+    await userEvent.click(screen.getByRole('button', { name: '保存' }))
     await screen.findByText('请选择 SKU')
     expect(admitInventory).not.toHaveBeenCalled()
     await userEvent.click(screen.getByRole('button', { name: '选择 SKU' }))
     const picker = await dialogByTitle('选择 SKU')
     await userEvent.click(await picker.findByRole('button', { name: /选\s*择/ }))
-    await userEvent.click(screen.getByRole('button', { name: /提\s*交/ }))
+    await userEvent.click(screen.getByRole('button', { name: '保存' }))
     await waitFor(() => expect(admitInventory).toHaveBeenCalledWith(7, 42))
     expect(success).toHaveBeenCalledTimes(1)
   })

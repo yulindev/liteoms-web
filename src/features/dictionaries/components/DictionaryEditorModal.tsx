@@ -1,10 +1,10 @@
+import { useId, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Alert, Button, Input, InputNumber, Modal, Spin } from 'antd'
-import { useEffect, useRef, useState } from 'react'
 
 import { t } from '../../../shared/i18n'
-import { PageModal } from '../../../shared/ui/PageModal'
-import { SchemaForm } from '../../../shared/ui/SchemaForm'
+import { BaseModal } from '../../../shared/ui/base-modal/BaseModal'
+import { SchemaForm } from '../../../shared/ui/schema-form/SchemaForm'
 import { getRequestError } from '../../../shared/api/http-client'
 import { getDictionary } from '../api/dictionary-api'
 import type { DictionaryRecord, DictionaryWrite } from '../api/dictionary-api'
@@ -42,6 +42,9 @@ export function DictionaryEditorModal({
   onSubmit,
   onReload,
 }: DictionaryEditorModalProps) {
+  // 原生表单 ID 关联弹层底部保存按钮，提交保护在校验通过后开始。
+  const formId = useId()
+
   // 订阅语言变化，更新界面文案但保留组件实例和草稿。
   useTranslation()
 
@@ -96,7 +99,12 @@ export function DictionaryEditorModal({
     setAttempt((value) => value + 1)
   }
   return (
-    <PageModal
+    <BaseModal
+      submitFormId={formId}
+      sessionKey={target.kind + ':' + (target.typeId ?? 0) + ':' + (target.id ?? 'new')}
+      size="medium"
+      mode="edit"
+      submitting={busy}
       open
       title={t(
         target.kind === 'type'
@@ -107,10 +115,8 @@ export function DictionaryEditorModal({
             ? 'dictionary.editItem'
             : 'dictionary.newItem',
       )}
-      footer={null}
       closable={!busy}
-      mask={{ closable: !busy }}
-      onCancel={() => {
+      onRequestClose={() => {
         if (!busy) {
           onClose()
         }
@@ -149,7 +155,7 @@ export function DictionaryEditorModal({
         <div data-dictionary-editor="true">
           <SchemaForm<Values>
             key={attempt}
-            formProps={{ onValuesChange: onReload }}
+            formProps={{ onValuesChange: onReload, id: formId }}
             disabled={busy}
             initialValues={{
               name: data?.name ?? data?.label ?? '',
@@ -168,7 +174,7 @@ export function DictionaryEditorModal({
                   ...(target.kind === 'type' ? { name: values.name } : { label: values.name }),
                 },
               }
-              void onSubmit(input).then((close) => {
+              return onSubmit(input).then((close) => {
                 if (close) {
                   onClose()
                 }
@@ -216,27 +222,10 @@ export function DictionaryEditorModal({
                 rules: [{ max: 1000 }],
               },
             ]}
-            actions={
-              <div className="flex gap-3">
-                <Button
-                  type="primary"
-                  htmlType="submit"
-                  loading={busy}
-                >
-                  {t('保存')}
-                </Button>
-                <Button
-                  disabled={busy}
-                  onClick={onClose}
-                >
-                  {t('取消')}
-                </Button>
-              </div>
-            }
           />
         </div>
       )}
       {context}
-    </PageModal>
+    </BaseModal>
   )
 }

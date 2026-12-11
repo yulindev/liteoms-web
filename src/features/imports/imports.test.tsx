@@ -135,7 +135,7 @@ it('重新解析先展示新旧计划，再提交原因、原解析 ID 和配置
   const dialogs = screen.getAllByRole('dialog')
   const recovery = within(dialogs[dialogs.length - 1])
   fireEvent.change(recovery.getByLabelText('处理原因'), { target: { value: '改为二仓履约' } })
-  fireEvent.click(recovery.getByRole('button', { name: /提\s*交/ }))
+  fireEvent.click(recovery.getByRole('button', { name: '保存' }))
   await waitFor(() =>
     expect(writeImport).toHaveBeenCalledWith({
       kind: 'reparse',
@@ -181,7 +181,7 @@ it('已过期执行项可沿用有效原解析恢复，提交不包含新配置'
   const dialogs = screen.getAllByRole('dialog')
   const recovery = within(dialogs[dialogs.length - 1])
   fireEvent.change(recovery.getByLabelText('处理原因'), { target: { value: '恢复过期执行' } })
-  fireEvent.click(recovery.getByRole('button', { name: /提\s*交/ }))
+  fireEvent.click(recovery.getByRole('button', { name: '保存' }))
   await waitFor(() =>
     expect(writeImport).toHaveBeenCalledWith({
       kind: 'retry',

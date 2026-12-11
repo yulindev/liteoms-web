@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react'
 
 import { formatDateTime } from '../../../shared/i18n/format'
 import { t } from '../../../shared/i18n'
-import { SearchTable } from '../../../shared/ui/SearchTable'
+import { SearchTable } from '../../../shared/ui/search-table/SearchTable'
 import { getRequestError } from '../../../shared/api/http-client'
 import { useDurableMutation } from '../../../shared/hooks/use-durable-mutation'
 import { formatMoney } from '../../../shared/utils/money'
@@ -153,7 +153,6 @@ export function OrdersPage({ isAdmin, username }: { isAdmin: boolean; username: 
         onPageChange={(page, pageSize) => setQuery({ ...query, page, pageSize })}
         onRefresh={() => setRevision((value) => value + 1)}
         onSearch={(values) => setQuery({ ...values, page: 1, pageSize: query.pageSize })}
-        onReset={() => setQuery({ page: 1, pageSize: query.pageSize })}
         toolbar={
           <Button
             type="primary"

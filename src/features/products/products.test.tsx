@@ -59,7 +59,7 @@ describe('商品公共组件接入', () => {
     expect((dialog.getByLabelText('默认 SKU 编号') as HTMLInputElement).value).toBe('S1')
     expect((dialog.getByLabelText('销售价格（分）') as HTMLInputElement).value).toBe('2500')
     expect((dialog.getByLabelText('商品描述') as HTMLTextAreaElement).value).toBe('描述')
-    await userEvent.click(dialog.getByRole('button', { name: 'Cancel' }))
+    await userEvent.click(dialog.getByRole('button', { name: '取消' }))
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
     await userEvent.click(screen.getAllByRole('button', { name: /编\s*辑/ })[1])
     dialog = within(await screen.findByRole('dialog'))
@@ -68,7 +68,7 @@ describe('商品公共组件接入', () => {
     )
     expect((dialog.getByLabelText('商品名称') as HTMLInputElement).value).toBe('水壶')
     expect((dialog.getByLabelText('销售价格（分）') as HTMLInputElement).value).toBe('0')
-    await userEvent.click(dialog.getByRole('button', { name: 'Cancel' }))
+    await userEvent.click(dialog.getByRole('button', { name: '取消' }))
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
     await userEvent.click(screen.getByRole('button', { name: '新建商品' }))
     dialog = within(await screen.findByRole('dialog'))
@@ -106,10 +106,15 @@ describe('商品公共组件接入', () => {
     expect((dialog.getByLabelText('商品编号') as HTMLInputElement).disabled).toBe(true)
     expect((dialog.getByLabelText('默认 SKU 编号') as HTMLInputElement).disabled).toBe(true)
     fireEvent.change(dialog.getByLabelText('商品名称'), { target: { value: '新杯子' } })
-    fireEvent.click(dialog.getByRole('button', { name: 'OK' }))
+    fireEvent.click(await dialog.findByRole('button', { name: '保存' }))
     await dialog.findByText('网络连接失败，请检查连接。')
+    await waitFor(() =>
+      expect((dialog.getByRole('button', { name: '保存' }) as HTMLButtonElement).disabled).toBe(
+        false,
+      ),
+    )
     expect((dialog.getByLabelText('商品名称') as HTMLInputElement).value).toBe('新杯子')
-    fireEvent.click(dialog.getByRole('button', { name: 'OK' }))
+    fireEvent.click(await dialog.findByRole('button', { name: '保存' }))
     await waitFor(() =>
       expect(updateProduct).toHaveBeenLastCalledWith(1, {
         product_code: 'P1',
@@ -124,13 +129,13 @@ describe('商品公共组件接入', () => {
     dialog = within(await screen.findByRole('dialog'))
     expect((dialog.getByLabelText('商品编号') as HTMLInputElement).value).toBe('')
     expect((dialog.getByLabelText('商品名称') as HTMLInputElement).value).toBe('')
-    fireEvent.click(dialog.getByRole('button', { name: 'OK' }))
+    fireEvent.click(await dialog.findByRole('button', { name: '保存' }))
     await waitFor(() => expect(dialog.getAllByText(/required/).length).toBeGreaterThan(0))
     expect(createProduct).not.toHaveBeenCalled()
     fireEvent.change(dialog.getByLabelText('商品编号'), { target: { value: 'P2' } })
     fireEvent.change(dialog.getByLabelText('商品名称'), { target: { value: '新商品' } })
     fireEvent.change(dialog.getByLabelText('默认 SKU 编号'), { target: { value: 'S2' } })
-    fireEvent.click(dialog.getByRole('button', { name: 'OK' }))
+    fireEvent.click(await dialog.findByRole('button', { name: '保存' }))
     await waitFor(() =>
       expect(createProduct).toHaveBeenCalledWith({
         product_code: 'P2',

@@ -1,11 +1,12 @@
+import { BaseOverlayActions } from '../../../shared/ui/base-overlay/base-overlay-context'
 import { useTranslation } from 'react-i18next'
 import { Alert, Button, Form, Input, InputNumber, Space, Spin, Table, Select } from 'antd'
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
 
 import { t } from '../../../shared/i18n'
-import { PageModal as Modal } from '../../../shared/ui/PageModal'
+import { BaseDrawer } from '../../../shared/ui/base-drawer/BaseDrawer'
 import { useDictionary } from '../../../shared/dictionaries/use-dictionary'
-import { SchemaForm } from '../../../shared/ui/SchemaForm'
+import { SchemaForm } from '../../../shared/ui/schema-form/SchemaForm'
 import { getRequestError } from '../../../shared/api/http-client'
 import { formatMoney } from '../../../shared/utils/money'
 import { getOrder } from '../api/order-api'
@@ -123,14 +124,14 @@ export function FulfillmentModal({
     }
   }
   return (
-    <Modal
+    <BaseDrawer
+      size="extraLarge"
+      mode="edit"
+      submitting={busy}
       open
       title={kind === 'cancel' ? t('部分取消') : t('分批发货')}
-      width={1050}
-      footer={null}
       closable={!busy}
-      mask={{ closable: !busy }}
-      onCancel={() => {
+      onRequestClose={() => {
         if (!busy) {
           onClose()
         }
@@ -253,8 +254,7 @@ export function FulfillmentModal({
               tracking_no: '',
               remark: '',
             }}
-            actions={null}
-            onFinish={(values) => void submit(values)}
+            onFinish={(values) => submit(values)}
             columns={
               kind === 'cancel'
                 ? [
@@ -315,17 +315,19 @@ export function FulfillmentModal({
                   ]
             }
           />
-          <Button
-            variant="solid"
-            color={kind === 'cancel' ? 'danger' : 'primary'}
-            disabled={detail.lifecycle === 'closed'}
-            loading={busy}
-            onClick={() => form.submit()}
-          >
-            {kind === 'cancel' ? t('确认取消所选数量') : t('确认发货所选数量')}
-          </Button>
+          <BaseOverlayActions>
+            <Button
+              variant="solid"
+              color={kind === 'cancel' ? 'danger' : 'primary'}
+              disabled={detail.lifecycle === 'closed'}
+              loading={busy}
+              onClick={() => form.submit()}
+            >
+              {kind === 'cancel' ? t('确认取消所选数量') : t('确认发货所选数量')}
+            </Button>
+          </BaseOverlayActions>
         </>
       )}
-    </Modal>
+    </BaseDrawer>
   )
 }

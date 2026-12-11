@@ -2,24 +2,24 @@ import { fireEvent, render, screen } from '@testing-library/react'
 import { expect, it, vi } from 'vitest'
 import type { ModalProps } from 'antd'
 
-import { PageModal } from './PageModal'
+import { BaseModal } from './BaseModal'
 
 /** 间距接管后仍须完整保留原生语义节点、样式及关闭行为。 */
-it.each(['object', 'callback'] as const)('PageModal 兼容 %s 形式的语义样式扩展', async (mode) => {
+it.each(['object', 'callback'] as const)('BaseModal 兼容 %s 形式的语义样式扩展', async (mode) => {
   const cancel = vi.fn()
   const resolveClasses = vi.fn(() => ({ body: 'custom-body', header: 'custom-header' }))
   const classes: ModalProps['classNames'] = mode === 'callback' ? resolveClasses : resolveClasses()
   render(
-    <PageModal
+    <BaseModal
       open
       title="扩展弹框"
       footer={null}
       classNames={classes}
       styles={{ body: { color: 'red' } }}
-      onCancel={cancel}
+      onRequestClose={cancel}
     >
       <p>正文内容</p>
-    </PageModal>,
+    </BaseModal>,
   )
   const content = await screen.findByText('正文内容')
   expect(content.closest('.custom-body')).not.toBeNull()

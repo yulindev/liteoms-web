@@ -1,5 +1,6 @@
+import { SchemaForm } from '../../../shared/ui/schema-form/SchemaForm'
 import { useTranslation } from 'react-i18next'
-import { Alert, Button, Card, Form, Input, Space, Typography } from 'antd'
+import { Alert, Button, Card, Input, Space, Typography } from 'antd'
 
 import { t } from '../../../shared/i18n'
 import { measureUtf8Bytes } from '../../../shared/utils/utf8'
@@ -44,56 +45,62 @@ export function LoginPage({ onLogin, isSubmitting, errorMessage }: LoginPageProp
               title={errorMessage}
             />
           )}
-          <Form<LoginCredentials>
-            name="login"
-            layout="vertical"
-            requiredMark={false}
-            disabled={isSubmitting}
-            scrollToFirstError={{ focus: true }}
+          <SchemaForm<LoginCredentials>
+            trackDraft={false}
+            submitting={isSubmitting}
+            formProps={{
+              id: 'login-form',
+              name: 'login',
+              requiredMark: false,
+              preserve: false,
+              clearOnDestroy: true,
+            }}
             onFinish={onLogin}
+            columns={[
+              {
+                label: t('账号'),
+                key: 'username',
+                rules: [
+                  { required: true, message: t('请输入账号') },
+                  {
+                    transform: measureUtf8Bytes,
+                    type: 'number',
+                    max: MAX_USERNAME_BYTES,
+                    message: t('账号不能超过 64 字节'),
+                  },
+                ],
+                element: (
+                  <Input
+                    autoComplete="username"
+                    autoFocus
+                  />
+                ),
+              },
+              {
+                label: t('密码'),
+                key: 'password',
+                rules: [
+                  { required: true, message: t('请输入密码') },
+                  {
+                    transform: measureUtf8Bytes,
+                    type: 'number',
+                    max: MAX_PASSWORD_BYTES,
+                    message: t('密码不能超过 72 字节'),
+                  },
+                ],
+                element: <Input.Password autoComplete="current-password" />,
+              },
+            ]}
+          />
+          <Button
+            form="login-form"
+            block
+            type="primary"
+            htmlType="submit"
+            loading={isSubmitting}
           >
-            <Form.Item
-              label={t('账号')}
-              name="username"
-              rules={[
-                { required: true, message: t('请输入账号') },
-                {
-                  transform: measureUtf8Bytes,
-                  type: 'number',
-                  max: MAX_USERNAME_BYTES,
-                  message: t('账号不能超过 64 字节'),
-                },
-              ]}
-            >
-              <Input
-                autoComplete="username"
-                autoFocus
-              />
-            </Form.Item>
-            <Form.Item
-              label={t('密码')}
-              name="password"
-              rules={[
-                { required: true, message: t('请输入密码') },
-                {
-                  transform: measureUtf8Bytes,
-                  type: 'number',
-                  max: MAX_PASSWORD_BYTES,
-                  message: t('密码不能超过 72 字节'),
-                },
-              ]}
-            >
-              <Input.Password autoComplete="current-password" />
-            </Form.Item>
-            <Button
-              block
-              type="primary"
-              htmlType="submit"
-              loading={isSubmitting}
-            >
-              {t('登录')}
-            </Button>
-          </Form>
+            {t('登录')}
+          </Button>
         </Space>
       </Card>
     </main>

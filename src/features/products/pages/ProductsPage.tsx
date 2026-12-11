@@ -4,10 +4,10 @@ import type { TableColumnsType } from 'antd'
 import { useEffect, useRef, useState } from 'react'
 
 import { t } from '../../../shared/i18n'
-import { PagePopconfirm as Popconfirm } from '../../../shared/ui/PagePopconfirm'
+import { PagePopconfirm as Popconfirm } from '../../../shared/ui/page-popconfirm/PagePopconfirm'
 import { ProductEditorModal } from '../components/ProductEditorModal'
 import { ProductSKUsModal } from '../components/ProductSKUsModal'
-import { SearchTable } from '../../../shared/ui/SearchTable'
+import { SearchTable } from '../../../shared/ui/search-table/SearchTable'
 import { getRequestError, HttpError } from '../../../shared/api/http-client'
 import { createProduct, listProducts, setProductStatus, updateProduct } from '../api/product-api'
 import type { Product, ProductInput, ProductStatus } from '../api/product-api'
@@ -250,8 +250,7 @@ export function ProductsPage({ canEdit }: { canEdit: boolean }) {
         onSearch={(values) =>
           setQuery({ ...query, page: 1, name: values.name ?? '', status: values.status ?? '' })
         }
-        onReset={() => setQuery({ ...query, page: 1, name: '', status: '' })}
-        searchFormProps={{ name: 'product-filters' }}
+        searchProps={{ formProps: { name: 'product-filters' } }}
         searchColumns={[
           {
             key: 'name',

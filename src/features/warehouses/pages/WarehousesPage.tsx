@@ -1,12 +1,12 @@
+import { useId, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Alert, Button, Input, Space, Tag } from 'antd'
-import { useEffect, useRef, useState } from 'react'
 
 import { t } from '../../../shared/i18n'
-import { PagePopconfirm as Popconfirm } from '../../../shared/ui/PagePopconfirm'
-import { PageModal as Modal } from '../../../shared/ui/PageModal'
-import { SearchTable } from '../../../shared/ui/SearchTable'
-import { SchemaForm } from '../../../shared/ui/SchemaForm'
+import { PagePopconfirm as Popconfirm } from '../../../shared/ui/page-popconfirm/PagePopconfirm'
+import { BaseModal } from '../../../shared/ui/base-modal/BaseModal'
+import { SearchTable } from '../../../shared/ui/search-table/SearchTable'
+import { SchemaForm } from '../../../shared/ui/schema-form/SchemaForm'
 import { getRequestError } from '../../../shared/api/http-client'
 import {
   listWarehouses,
@@ -18,6 +18,9 @@ import type { Warehouse, WarehouseInput } from '../api/warehouse-api'
 
 /** 仓库页面保留请求与状态管理，公共组件只接收配置和回调。 */
 export function WarehousesPage({ canEdit }: { canEdit: boolean }) {
+  // 原生表单 ID 关联弹层底部保存按钮，提交保护在校验通过后开始。
+  const formId = useId()
+
   // 订阅语言变化，更新界面文案但保留组件实例和草稿。
   useTranslation()
 
@@ -179,11 +182,15 @@ export function WarehousesPage({ canEdit }: { canEdit: boolean }) {
         ]}
       />
       {editing !== undefined && (
-        <Modal
+        <BaseModal
+          submitFormId={formId}
+          sessionKey={editing?.id ?? 'new'}
+          size="medium"
+          mode="edit"
+          submitting={busy}
           open
           title={editing ? t('编辑仓库') : t('新增仓库')}
-          footer={null}
-          onCancel={() => {
+          onRequestClose={() => {
             if (!busy) {
               setEditing(undefined)
             }
@@ -196,9 +203,10 @@ export function WarehousesPage({ canEdit }: { canEdit: boolean }) {
             />
           )}
           <SchemaForm<WarehouseInput>
+            formProps={{ id: formId }}
             disabled={busy}
             initialValues={editing ?? { code: '', name: '' }}
-            onFinish={(values) => void mutate(() => saveWarehouse(values, editing?.id), true)}
+            onFinish={(values) => mutate(() => saveWarehouse(values, editing?.id), true)}
             columns={[
               {
                 key: 'code',
@@ -214,7 +222,7 @@ export function WarehousesPage({ canEdit }: { canEdit: boolean }) {
               },
             ]}
           />
-        </Modal>
+        </BaseModal>
       )}
     </>
   )

@@ -3,8 +3,8 @@ import { Button, Input } from 'antd'
 import { useEffect, useState } from 'react'
 
 import { t } from '../../../shared/i18n'
-import { PageModal as Modal } from '../../../shared/ui/PageModal'
-import { SearchTable } from '../../../shared/ui/SearchTable'
+import { BaseDrawer } from '../../../shared/ui/base-drawer/BaseDrawer'
+import { SearchTable } from '../../../shared/ui/search-table/SearchTable'
 import { getRequestError } from '../../../shared/api/http-client'
 import { listSKUs } from '../api/sku-api'
 import type { SKU } from '../api/sku-api'
@@ -51,12 +51,12 @@ export function SKUPickerModal({
     return () => controller.abort()
   }, [query, revision])
   return (
-    <Modal
+    <BaseDrawer
+      size="extraLarge"
+      mode="view"
       open
       title={t('选择 SKU')}
-      width={900}
-      footer={null}
-      onCancel={onClose}
+      onRequestClose={onClose}
     >
       <SearchTable<SKU, { keyword?: string }>
         rowKey="id"
@@ -70,7 +70,6 @@ export function SKUPickerModal({
         onPageChange={(page) => setQuery({ ...query, page })}
         onRefresh={() => setRevision((value) => value + 1)}
         onSearch={(values) => setQuery({ page: 1, keyword: values.keyword ?? '' })}
-        onReset={() => setQuery({ page: 1, keyword: '' })}
         searchColumns={[
           {
             key: 'keyword',
@@ -99,6 +98,6 @@ export function SKUPickerModal({
           },
         ]}
       />
-    </Modal>
+    </BaseDrawer>
   )
 }

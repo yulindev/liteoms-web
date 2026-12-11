@@ -1,9 +1,10 @@
+import { useId } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Alert, Form, Input, InputNumber } from 'antd'
 
 import { t } from '../../../shared/i18n'
-import { PageModal as Modal } from '../../../shared/ui/PageModal'
-import { SchemaForm } from '../../../shared/ui/SchemaForm'
+import { BaseModal } from '../../../shared/ui/base-modal/BaseModal'
+import { SchemaForm } from '../../../shared/ui/schema-form/SchemaForm'
 import type { Product, ProductInput } from '../api/product-api'
 
 /** 弹框只接收编辑快照及提交状态，请求由商品页负责。 */
@@ -23,6 +24,9 @@ export function ProductEditorModal({
   onClose,
   onSave,
 }: ProductEditorModalProps) {
+  // 原生表单 ID 关联弹层底部保存按钮，提交保护在校验通过后开始。
+  const formId = useId()
+
   // 订阅语言变化，更新界面文案但保留组件实例和草稿。
   useTranslation()
 
@@ -37,15 +41,17 @@ export function ProductEditorModal({
     description: editing?.description ?? '',
   }
   return (
-    <Modal
+    <BaseModal
+      submitFormId={formId}
+      sessionKey={editing?.id ?? 'new'}
+      size="medium"
+      mode="edit"
       title={editing ? t('编辑商品') : t('新建商品')}
       open
-      onCancel={onClose}
-      onOk={() => form.submit()}
-      confirmLoading={saving}
+      onRequestClose={onClose}
+      submitting={saving}
       closable={!saving}
       keyboard={!saving}
-      mask={{ closable: !saving }}
       cancelButtonProps={{ disabled: saving }}
     >
       {formError && (
@@ -57,10 +63,9 @@ export function ProductEditorModal({
       )}
       <SchemaForm<ProductInput>
         form={form}
-        formProps={{ name: 'product-editor' }}
+        formProps={{ name: 'product-editor', id: formId }}
         initialValues={initialValues}
         onFinish={onSave}
-        actions={null}
         disabled={saving}
         columns={[
           {
@@ -137,6 +142,6 @@ export function ProductEditorModal({
           },
         ]}
       />
-    </Modal>
+    </BaseModal>
   )
 }

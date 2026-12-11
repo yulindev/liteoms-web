@@ -1,12 +1,13 @@
+import { BaseOverlayActions } from '../../../shared/ui/base-overlay/base-overlay-context'
 import { useTranslation } from 'react-i18next'
-import { Alert, Button, Form, Input, InputNumber, Space, Select } from 'antd'
+import { Alert, Button, Form, Input, InputNumber, Select } from 'antd'
 import { useRef, useState } from 'react'
 
 import { t } from '../../../shared/i18n'
-import { PageModal as Modal } from '../../../shared/ui/PageModal'
+import { BaseModal } from '../../../shared/ui/base-modal/BaseModal'
 import { useDictionary } from '../../../shared/dictionaries/use-dictionary'
-import { SchemaForm } from '../../../shared/ui/SchemaForm'
-import type { FormColumn } from '../../../shared/ui/SchemaForm'
+import { SchemaForm } from '../../../shared/ui/schema-form/SchemaForm'
+import type { FormColumn } from '../../../shared/ui/schema-form/SchemaForm'
 import { HttpError, getRequestError } from '../../../shared/api/http-client'
 import { writeInventory } from '../api/inventory-api'
 import type { InventoryWrite, Stock } from '../api/inventory-api'
@@ -270,13 +271,16 @@ export function InventoryWriteModal({
   }
 
   return (
-    <Modal
+    <BaseModal
+      dirty={uncertain ? false : undefined}
+      cancelText={uncertain ? t('稍后确认') : t('取消')}
+      size="medium"
+      mode="edit"
+      submitting={busy}
       open
       title={isAdjustment ? t('盘点调整') : t('补货')}
-      footer={null}
-      onCancel={onClose}
+      onRequestClose={onClose}
       closable={!busy}
-      mask={{ closable: !busy && !uncertain }}
       keyboard={!busy}
     >
       <p>
@@ -318,10 +322,9 @@ export function InventoryWriteModal({
         columns={columns}
         initialValues={initial}
         disabled={busy || !!uncertain || blocked}
-        onFinish={(values) => void submit(values)}
-        actions={null}
+        onFinish={(values) => submit(values)}
       />
-      <Space>
+      <BaseOverlayActions>
         <Button
           type="primary"
           loading={busy}
@@ -330,13 +333,7 @@ export function InventoryWriteModal({
         >
           {uncertain ? t('确认原操作结果') : t('确认提交')}
         </Button>
-        <Button
-          disabled={busy}
-          onClick={onClose}
-        >
-          {uncertain ? t('稍后确认') : t('取消')}
-        </Button>
-      </Space>
-    </Modal>
+      </BaseOverlayActions>
+    </BaseModal>
   )
 }

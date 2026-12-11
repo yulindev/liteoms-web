@@ -3,7 +3,7 @@ import { Button, Card, Form, Input, List, Pagination, Select, Tag, Alert } from 
 import { useEffect } from 'react'
 
 import { t } from '../../../shared/i18n'
-import { SchemaForm } from '../../../shared/ui/SchemaForm'
+import { QueryForm } from '../../../shared/ui/query-form/QueryForm'
 import type { DictionaryQuery, DictionaryRecord } from '../api/dictionary-api'
 
 /** DictionaryTypePanel 的展示数据与交互回调，请求仍由所属业务管理。 */
@@ -46,34 +46,11 @@ export function DictionaryTypePanel({
   return (
     <Card title={t('字典类型')}>
       <div className="flex flex-col gap-4">
-        <SchemaForm<{ keyword?: string; status?: string; source?: string }>
+        <QueryForm<{ keyword?: string; status?: string; source?: string }>
           form={form}
-          trackDraft={false}
           disabled={disabled}
           grid={{ column: { span: 24 } }}
-          initialValues={query}
-          onFinish={(values) => onQuery({ ...values, page: 1, pageSize: query.pageSize })}
-          onReset={() => onQuery({ page: 1, pageSize: query.pageSize })}
-          actions={
-            <Form.Item className="mb-0">
-              <div className="flex gap-3">
-                <Button
-                  type="primary"
-                  htmlType="submit"
-                >
-                  {t('查询')}
-                </Button>
-                <Button
-                  onClick={() => {
-                    form.setFieldsValue({ keyword: '', status: undefined, source: undefined })
-                    onQuery({ page: 1, pageSize: query.pageSize })
-                  }}
-                >
-                  {t('重置')}
-                </Button>
-              </div>
-            </Form.Item>
-          }
+          onSearch={(values) => onQuery({ ...values, page: 1, pageSize: query.pageSize })}
           columns={[
             {
               key: 'keyword',

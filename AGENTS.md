@@ -158,7 +158,7 @@ function hasSelectedOrders(selectedCount: number): boolean {
 - 菜单与页签统一使用 app/router/route-metadata.ts 的元数据，app/navigation 管理大模块与分组，权限变化重建缓存；浏览器存储只恢复允许的路径。
 - Activity 隐藏会清理 Effect；查询、轮询必须可取消并防止旧结果覆盖。写请求不随隐藏取消，统一经过公共请求层登记提交保护。
 - 编辑采用 SchemaForm 草稿标记，非表单输入及程序赋值需同步登记 data-page-dirty；搜索不参与编辑丢弃确认。
-- 缓存页 Modal 和 Popconfirm 使用公共生命周期组件，敏感密码在隐藏时清理；日期范围仍直接用 Ant Design RangePicker。
+- 缓存页弹框、抽屉和临时确认分别使用 BaseModal、BaseDrawer、PagePopconfirm，敏感密码在隐藏时清理；日期范围仍直接用 Ant Design RangePicker。
 - 批量关闭先整体校验，保留未知结果的原请求；禁止通过清空 sessionStorage 关闭页签。详见 [路由页签设计](docs/route-tabs.md)。
 
 ## 应用外壳与国际化
@@ -209,3 +209,20 @@ function hasSelectedOrders(selectedCount: number): boolean {
 - 大规模排版与业务逻辑重构分开审查。不得改变 JSX 可见空格、字符串、翻译键、业务编码、请求字段及执行顺序。
 - 提交前执行 npm run check；业务或交互调整执行 npm test -- --maxWorkers=2 和 npm run build。不通过删除测试或关闭检查绕过失败。
 - 使用 npm run format 自动排版，npm run lint:fix 修复可安全修复项；构建产物、依赖、锁文件、本地配置按忽略文件处理。
+
+## 公共弹框与抽屉约定
+
+- 编辑和详情优先使用 BaseModal、BaseDrawer，基于 Ant Design 原生组件，不在业务页重复实现尺寸、固定头尾和关闭保护。简单表单通常用 Modal，多区块或明细通常用右侧 Drawer；数量阈值仅作参考，复杂流程优先独立页面。
+- 使用 small、medium、large、extraLarge 尺寸预设；特殊宽度用 contentWidth。只让正文滚动，主要提交放固定底部，headerExtra 放辅助信息。不要根据窗口尺寸切换容器类型或重建表单。
+- SchemaForm 不生成按钮、不提供 actions；弹层通过 submitFormId 关联原生表单 ID，独立页面由业务提供按钮。复杂底部可用 BaseOverlayActions。校验通过后再进入提交保护，onFinish 返回实际 Promise，同时保留业务 submitting。
+- 用户关闭统一经过 onRequestClose；草稿通过 SchemaForm、dirty 或 data-page-dirty 登记。业务成功后负责关闭；容器不绑定接口、不自动关闭、不自动重试。未知结果保留原请求与幂等标识，继续走业务确认流程。
+- 编辑对象使用稳定 sessionKey；外部 Form 实例还须按对象隔离或重置。页签隐藏不视作取消、不取消写请求；敏感内容仍需业务主动清理。loading 仅表示首次加载，保存使用 submitting。
+- 最多一个主编辑层加必要辅助选择层，只有最上层可申请关闭，不任意设置 zIndex。外观优先使用官方语义 styles、classNames，不能绕过公共组件的互斥与滚动约束。详见[公共弹框与抽屉](docs/base-overlays.md)。
+
+## 公共表单与 UI 目录
+
+- shared/ui 下的公共组件统一按 kebab-case 目录嵌套一层，入口、内部实现和测试就近放置；共享弹层实现留在 base-overlay，不在根目录增加兼容转发文件。组件文件使用 PascalCase。
+- QueryForm 管理查询按钮、重置及两行折叠；SchemaForm 只管理字段、布局、校验、联动和草稿。两者复用 form-fields，SearchTable 组合 QueryForm，不重复实现查询操作区。
+- 查询折叠使用外层 Col 的 display:none，保留值；操作列始终放末尾，用原生 span/offset 靠右。按容器宽度和字段实际 span 计算两行边界，间距默认 gutter=[16,16]，Form.Item 不重复叠加底部 margin。
+- searchProps 集中承载查询扩展；searchColumns、onSearch、onReset 保持唯一来源。重置默认只经 onSearch 查询一次，onReset 不另发请求；请求、分页和已应用条件继续由业务管理。
+- 字段联动优先使用原生 dependencies、Form.useWatch、Form.List，远程选项和关联值清理由业务实现。RangePicker 保留完整区间，到接口边界才拆分。细节见[查询与提交表单](docs/forms.md)。

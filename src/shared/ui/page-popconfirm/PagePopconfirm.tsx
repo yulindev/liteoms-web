@@ -3,7 +3,7 @@ import { Popconfirm } from 'antd'
 import type { PopconfirmProps } from 'antd'
 import { useLayoutEffect, useState } from 'react'
 
-import { usePageActive } from '../hooks/page-lifecycle'
+import { usePageActive } from '../../hooks/page-lifecycle'
 
 /** 临时确认层随页面隐藏关闭；确认动作和参数仍沿用原生组件。 */
 export function PagePopconfirm(props: PopconfirmProps) {

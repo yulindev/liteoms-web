@@ -1,9 +1,9 @@
+import { BaseDrawer } from '../../../shared/ui/base-drawer/BaseDrawer'
 import { useTranslation } from 'react-i18next'
 import {
   Alert,
   Button,
   Card,
-  Drawer,
   Empty,
   Input,
   Modal,
@@ -18,8 +18,8 @@ import { useSearchParams } from 'react-router'
 
 import { formatDateTime } from '../../../shared/i18n/format'
 import { t } from '../../../shared/i18n'
-import { SearchTable } from '../../../shared/ui/SearchTable'
-import { PagePopconfirm } from '../../../shared/ui/PagePopconfirm'
+import { SearchTable } from '../../../shared/ui/search-table/SearchTable'
+import { PagePopconfirm } from '../../../shared/ui/page-popconfirm/PagePopconfirm'
 import { useDurableMutation } from '../../../shared/hooks/use-durable-mutation'
 import { usePageActive } from '../../../shared/hooks/page-lifecycle'
 import { getRequestError } from '../../../shared/api/http-client'
@@ -480,7 +480,6 @@ export function DictionaryPage({ username }: { username: string }) {
                     onSearch={(values) =>
                       setRightQuery({ ...values, page: 1, pageSize: rightQuery.pageSize })
                     }
-                    onReset={() => setRightQuery({ page: 1, pageSize: rightQuery.pageSize })}
                     onRefresh={() => setRevision((n) => n + 1)}
                     toolbar={
                       <Button
@@ -572,15 +571,19 @@ export function DictionaryPage({ username }: { username: string }) {
           </div>
         </section>
       </div>
-      <Drawer
+      <BaseDrawer
+        mode="navigation"
+        size="small"
+        footer={null}
         title={t('选择字典类型')}
         open={drawer && active}
-        onClose={() => setDrawer(false)}
+        onRequestClose={() => setDrawer(false)}
         destroyOnHidden
         getContainer={false}
+        rootStyle={{ position: 'absolute' }}
       >
         {panel}
-      </Drawer>
+      </BaseDrawer>
       {editor && (
         <DictionaryEditorModal
           key={editor.kind + ':' + (editor.id ?? 'new') + ':' + (editor.typeId ?? '')}
