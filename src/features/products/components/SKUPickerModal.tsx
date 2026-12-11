@@ -25,6 +25,6 @@ export function SKUPickerModal({ onSelect, onClose }: { onSelect: (sku: SKU) => 
       paginationOptions={{ showSizeChanger: false }} onPageChange={(page) => setQuery({ ...query, page })} onRefresh={() => setRevision((value) => value + 1)}
       onSearch={(values) => setQuery({ page: 1, keyword: values.keyword ?? '' })} onReset={() => setQuery({ page: 1, keyword: '' })}
       searchColumns={[{ key: 'keyword', label: '商品 / SKU', element: <Input allowClear />, rules: [{ max: 200 }] }]}
-      columns={[{ title: '商品', dataIndex: 'product_name' }, { title: 'SKU 编码', dataIndex: 'sku_code' }, { title: '规格', dataIndex: 'name' }, { title: '单价（元）', render: (_, row) => (row.price / 100).toFixed(2) }, { title: '操作', render: (_, row) => <Button onClick={() => onSelect(row)}>选择</Button> }]} />
+      columns={[{ title: '商品', dataIndex: 'product_name' }, { title: 'SKU 编码', dataIndex: 'sku_code' }, { title: '规格', dataIndex: 'name' }, { title: '单价（元）', render: (_, row) => (row.price / 100).toFixed(2) }, { title: '操作', render: (_, row) => <Button size="small" variant="text" color="primary" onClick={() => onSelect(row)}>选择</Button> }]} />
   </Modal>
 }

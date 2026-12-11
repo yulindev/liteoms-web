@@ -35,7 +35,7 @@ export function CreateOperatorModal({ open, pending, error, onClose, onCreate }:
       onOk={() => form.submit()}
       okText="创建"
     >
-      {error && <Alert className="dashboard-error" type="error" showIcon title={error} />}
+      {error && <Alert className="mb-4" type="error" showIcon title={error} />}
       <SchemaForm<LoginCredentials> form={form} formProps={{ name: 'create-operator', preserve: false, clearOnDestroy: true }}
         disabled={pending} onFinish={(values) => void onCreate(values)} actions={null} columns={[
           { key: 'username', label: '账号', element: <Input autoComplete="off" />, itemProps: { validateFirst: true }, rules: [

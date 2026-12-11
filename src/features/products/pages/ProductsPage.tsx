@@ -1,7 +1,7 @@
 import { PagePopconfirm as Popconfirm } from '../../../shared/ui/PagePopconfirm'
 import { ProductEditorModal } from '../components/ProductEditorModal'
 import { ProductSKUsModal } from '../components/ProductSKUsModal'
-import { Alert, Button, Input, Select, Space, Tag } from 'antd'
+import { Alert, Button, Input, Select, Tag } from 'antd'
 import { SearchTable } from '../../../shared/ui/SearchTable'
 import type { TableColumnsType } from 'antd'
 import { useEffect, useRef, useState } from 'react'
@@ -110,16 +110,18 @@ export function ProductsPage({ canEdit }: { canEdit: boolean }) {
     { title: '价格', render: (_, p) => `¥${Math.floor(p.price / 100)}.${String(p.price % 100).padStart(2, '0')}` },
     { title: '状态', render: (_, p) => <Tag color={p.status === 'active' ? 'success' : 'default'}>{STATUS_LABELS[p.status]}</Tag> },
     { title: '描述', dataIndex: 'description', ellipsis: true },
-    { title: '规格维护', render: (_: unknown, product: Product) => <Button onClick={() => setSKUProduct(product.id)}>查看规格</Button> },
-    ...(canEdit ? [{
+    { fixed: 'right' as const, width: 104, className: 'whitespace-nowrap', title: '规格维护', render: (_: unknown, product: Product) => <Button size="small" variant="text" color="primary" onClick={() => setSKUProduct(product.id)}>查看规格</Button> },
+    ...(canEdit ? [{ fixed: 'right' as const, width: 120, className: 'whitespace-nowrap',
       title: '操作',
-      render: (_: unknown, p: Product) => <Space>
-        <Button size="small" disabled={saving} onClick={() => openEditor(p)}>编辑</Button>
+      render: (_: unknown, p: Product) => <>
+        <Button variant="text" color="primary" size="small" disabled={saving} onClick={() => openEditor(p)}>编辑</Button>
         <Popconfirm title={p.status === 'active' ? '确认下架商品？' : '确认上架商品？'}
+          description={p.status === 'active' ? `下架「${p.name}」后禁止新销售，已有订单仍按业务规则处理。` : `确认允许销售「${p.name}」？`}
+          disabled={saving || loading} okButtonProps={{ danger: p.status === 'active', loading: saving, disabled: saving || loading }} cancelButtonProps={{ disabled: saving }}
           onConfirm={() => changeStatus(p, p.status === 'active' ? 'inactive' : 'active')}>
-          <Button size="small" disabled={saving}>{p.status === 'active' ? '下架' : '上架'}</Button>
+          <Button variant="text" color={p.status === 'active' ? 'danger' : 'primary'} size="small" loading={saving} disabled={saving || loading}>{p.status === 'active' ? '下架' : '上架'}</Button>
         </Popconfirm>
-      </Space>,
+      </>,
     }] : []),
   ]
 
@@ -136,7 +138,7 @@ export function ProductsPage({ canEdit }: { canEdit: boolean }) {
       searchFormProps={{ name: 'product-filters' }}
       searchColumns={[
         { key: 'name', label: '商品名称', element: <Input allowClear />, rules: [{ max: 200, message: '名称不能超过 200 个字符' }] },
-        { key: 'status', label: '状态', element: <Select allowClear placeholder="全部状态" className="users-status-filter"
+        { key: 'status', label: '状态', element: <Select allowClear placeholder="全部状态" className="w-full min-w-0"
           options={Object.entries(STATUS_LABELS).map(([value, label]) => ({ value, label }))} /> },
       ]}
       toolbar={canEdit && <Button type="primary" onClick={() => openEditor(null)} disabled={saving}>新建商品</Button>}

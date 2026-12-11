@@ -121,13 +121,13 @@ export function RouteWorkspace({ user, onPasswordChanged, onLogout, children }: 
     try { if (await permit([...tabsRef.current.map((tab) => tab.path), '/change-password'])) await onLogout() } finally { commandPending.current = false }
   }
   const workspace = <>
-    <div className="route-tabs"><Tabs type="editable-card" hideAdd activeKey={allowedRoute(current, user) ? current : undefined}
+    <div className="shrink-0 border-0 border-b border-solid border-[#f0f0f0] bg-white max-[576px]:px-3"><Tabs classNames={{ header: 'mb-0', body: 'hidden' }} type="editable-card" hideAdd activeKey={allowedRoute(current, user) ? current : undefined}
       onChange={(path) => void navigateTo(path)} onEdit={(path, action) => { if (action === 'remove' && typeof path === 'string') void perform(path, 'close') }}
       items={tabs.map((tab) => ({ key: tab.path, closable: tab.path !== '/', label: <Dropdown trigger={['contextMenu']} menu={{
         items: [...(tab.path === current ? [{ key: 'refresh', label: '刷新' }] : []), { key: 'others', label: '关闭其他' }, { key: 'all', label: '关闭所有' }],
         onClick: ({ key }) => { if (key === 'refresh' || key === 'others' || key === 'all') void perform(tab.path, key) },
-      }}><span className="route-tab-label">{ROUTES.find((route) => route.path === tab.path)?.title}</span></Dropdown> }))} /></div>
-    <div className="route-content">{tabs.filter((tab) => tab.visited).map((tab) => <CachedPage key={tab.path + ':' + tab.version} owner={owner(tab.path, tab.version)} active={tab.path === current}>
+      }}><span data-route-tab-label="true" className="inline-block px-1 py-0.5">{ROUTES.find((route) => route.path === tab.path)?.title}</span></Dropdown> }))} /></div>
+    <div className="relative min-h-0 flex-1 overflow-hidden">{tabs.filter((tab) => tab.visited).map((tab) => <CachedPage key={tab.path + ':' + tab.version} owner={owner(tab.path, tab.version)} active={tab.path === current}>
       <RouteView location={tab.location} user={user} onPasswordChanged={onPasswordChanged} />
     </CachedPage>)}
     {!allowedRoute(current, user) && <CachedPage key={current} owner={owner(current, 0)} active><RouteView location={location} user={user} onPasswordChanged={onPasswordChanged} /></CachedPage>}

@@ -15,10 +15,11 @@ export function CachedPage({ active, owner, children }: { active: boolean; owner
   const root = useRef<HTMLDivElement>(null)
   const scroll = useRef(0)
   useLayoutEffect(() => { if (active && root.current) root.current.scrollTop = scroll.current }, [active])
-  return <div ref={root} className="route-page" hidden={!active} data-page-owner={owner} onScroll={(event) => { if (active) scroll.current = event.currentTarget.scrollTop }}>
+  // 隐藏属性单独限定 display，避免以后增加 flex/grid 工具类时显示隐藏页面。
+  return <div ref={root} data-route-page="true" className="absolute inset-0 overflow-auto overscroll-contain [&[hidden]]:hidden" hidden={!active} data-page-owner={owner} onScroll={(event) => { if (active) scroll.current = event.currentTarget.scrollTop }}>
     <Activity mode={active ? 'visible' : 'hidden'}><PageLifecycleContext value={{ active }}>
       <ConfigProvider getPopupContainer={() => root.current ?? document.body}>
-        <div className="route-page-content"><PageErrorBoundary>{children}</PageErrorBoundary></div>
+        <div className="mx-auto w-full max-w-[90rem] p-3 wrap-anywhere [&>:not(:first-child)]:mt-4"><PageErrorBoundary>{children}</PageErrorBoundary></div>
       </ConfigProvider>
     </PageLifecycleContext></Activity>
   </div>

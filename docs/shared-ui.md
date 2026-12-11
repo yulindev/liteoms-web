@@ -64,7 +64,7 @@ SchemaForm 在未传 formProps.name 时为每个实例生成稳定的独立名�
 
 ## 紧凑布局与时间筛选
 
-页面内容以 12、16、20px 为主要间距：页面留白 16×20px，窄屏 12px；卡片内容 16px，编辑表单项默认 16px，操作按钮组 12px。主题配置在 `src/app/theme.ts`，图标与标签内部微间距保持组件语义。
+页面内容以 12、16、20px 为主要间距：页面留白 12px；卡片内容 16px，编辑表单项默认 16px，操作按钮组 12px。主题配置在 `src/app/theme.ts`，图标与标签内部微间距保持组件语义。
 
 搜索区采用 Form 配合 Ant Design Row/Col。Form 保留值绑定、标签、校验及错误反馈；Row/Col 统一列宽和换行。单靠 inline Form 默认边距适合少量宽度各异的字段，但多条件时不易对齐且换行间距不足，因此当前搜索统一采用响应式栅格。
 
@@ -83,3 +83,23 @@ SchemaForm 在未传 formProps.name 时为每个实例生成稳定的独立名�
 SchemaForm 编辑默认跟踪草稿，trackDraft=false 可用于查询等无保存语义的表单，SearchTable 已默认关闭。程序赋值、表格数量和文件读取需额外标记草稿。SearchTable 在已有数据时使用轻量更新提示，失败保留旧数据并给出说明。
 
 PageModal、PagePopconfirm 沿用 Ant Design 原生参数，分别处理普通弹框恢复、临时确认关闭。页面可见性由共享 PageLifecycleContext 提供，不依赖 app 路由层。完整约定见 [路由页签设计](route-tabs.md)。
+
+## Tailwind 样式约定
+
+布局与静态宽度直接在所属 JSX 声明，统一从 `src/app/styles.css` 生成；旧 app.css 已移除。搜索控件明确使用 `w-full min-w-0`，不使用固定最小宽度和全局 `.ant-*` 选择器。栅格间距由 Row/Col 的 16px gutter 管理；SchemaForm 在栅格模式为 Form.Item 设置 `mb-0 min-w-0`，字段级 itemProps.className 不应加入冲突的间距类。搜索操作使用原生 Space wrap。
+
+PageModal 通过官方 classNames.body 默认设置正文直接子元素的 16px 间距，调用方 body 类名可完整替换默认规则；对象与回调形式均保留，styles 原样透传。普通确认框使用 Ant Design 自身布局，不套用业务正文间距。主题 Token 继续管理卡片和普通表单内部间距。
+
+页面区块由缓存内容容器统一分隔，业务页不要再叠加提示框底部 margin。断点显式使用 768px、576px 配合 Ant Design，不用 Tailwind 默认 sm/lg 去替换搜索列数。仅布局相关规则迁移，表格 scroll、弹框 width 等原生属性保留。
+
+## 表格行内操作
+
+操作列使用原生 Button 的 `variant="text"` 和默认 `size="small"`，查看、编辑和选择使用 primary，删除、停用、下架及业务取消使用 danger；辅助取消使用 default。行内操作不再使用 Space 包装来增加间距或换行。搜索及工具栏按钮保持原有层级。
+
+直接危险动作使用 PagePopconfirm，说明对象及业务影响，提交期间同时锁定触发和确认按钮；删除账号、禁用账号、下架商品和停用仓库均执行确认。订单取消、盘点等需要输入信息的操作保留表单确认，不重复叠加气泡。订单草稿行移除也需确认，确认仅改变本地草稿，不修改库存。
+
+## 宽表操作列固定
+
+字段较多或需要横向滚动的列表，将操作列放在末尾并配置原生 `fixed: 'right'`、明确的像素 width 和 `scroll.x`。列宽按最大按钮组合预留，操作列使用 whitespace-nowrap 防止挤压换行。商品的规格维护与状态操作作为相邻的右侧固定列，普通单号、订单链接仍是数据列。短表不强制固定。
+
+固定规则由业务列配置表达，SearchTable 继续原样透传 columns 与 scroll，不猜测列标题、不引入自动列数阈值或自定义 sticky CSS。当前覆盖商品、库存、订单、用户、渠道店铺、导入任务和明细、库存选择及订单草稿明细。

@@ -1,4 +1,4 @@
-import { Alert, Button, DatePicker, Input, InputNumber, Select, Space, Tag } from 'antd'
+import { Alert, Button, DatePicker, Input, InputNumber, Select, Tag } from 'antd'
 import { useEffect, useState } from 'react'
 import { SearchTable } from '../../../shared/ui/SearchTable'
 import { getRequestError } from '../../../shared/api/http-client'
@@ -54,17 +54,17 @@ export function OrdersPage({ isAdmin, username }: { isAdmin: boolean; username: 
       searchColumns={[
         { key: 'order_no', label: '订单号', element: <Input allowClear />, rules: [{ max: 64 }] },
         { key: 'customer_reference', label: '客户参考信息', element: <Input allowClear />, rules: [{ max: 200 }] },
-        { key: 'lifecycle', label: '生命周期', element: <Select allowClear style={{ minWidth: 130 }} options={[{ value: 'open', label: '处理中' }, { value: 'closed', label: '已完成' }]} /> },
-        { key: 'source_type', label: '来源', element: <Select allowClear style={{ minWidth: 130 }} options={[{ value: 'manual', label: '手工' }, { value: 'channel', label: '渠道' }]} /> },
-        { key: 'created_range', label: '创建时间区间（截止不含）', element: <DatePicker.RangePicker showTime format="YYYY-MM-DD HH:mm:ss" placeholder={['开始时间', '截止时间']} className="full-width" />, rules: [{ validator: async (_, range: OrderQuery['created_range']) => { if (range && !range[0].isBefore(range[1])) throw new Error('截止时间必须晚于开始时间') } }] },
+        { key: 'lifecycle', label: '生命周期', element: <Select allowClear className="w-full min-w-0" options={[{ value: 'open', label: '处理中' }, { value: 'closed', label: '已完成' }]} /> },
+        { key: 'source_type', label: '来源', element: <Select allowClear className="w-full min-w-0" options={[{ value: 'manual', label: '手工' }, { value: 'channel', label: '渠道' }]} /> },
+        { key: 'created_range', label: '创建时间区间（截止不含）', element: <DatePicker.RangePicker showTime format="YYYY-MM-DD HH:mm:ss" placeholder={['开始时间', '截止时间']} className="w-full min-w-0" />, rules: [{ validator: async (_, range: OrderQuery['created_range']) => { if (range && !range[0].isBefore(range[1])) throw new Error('截止时间必须晚于开始时间') } }] },
 
-        { key: 'warehouse_id', label: '仓库', element: <Select allowClear style={{ minWidth: 140 }} options={warehouses.map((item) => ({ value: item.id, label: item.name }))} /> },
-        ...(isAdmin ? [{ key: 'store_id' as const, label: '店铺', element: <Select allowClear style={{ minWidth: 140 }} options={stores.map((item) => ({ value: item.id, label: item.name }))} /> }, { key: 'created_by' as const, label: '创建人 ID', element: <InputNumber min={1} precision={0} /> }] : []),
+        { key: 'warehouse_id', label: '仓库', element: <Select allowClear className="w-full min-w-0" options={warehouses.map((item) => ({ value: item.id, label: item.name }))} /> },
+        ...(isAdmin ? [{ key: 'store_id' as const, label: '店铺', element: <Select allowClear className="w-full min-w-0" options={stores.map((item) => ({ value: item.id, label: item.name }))} /> }, { key: 'created_by' as const, label: '创建人 ID', element: <InputNumber className="w-full min-w-0" min={1} precision={0} /> }] : []),
       ]} columns={[
         { title: '订单号', dataIndex: 'order_no' }, { title: '来源', render: (_, row) => row.source_type === 'manual' ? '手工' : '渠道' }, { title: '仓库', dataIndex: 'warehouse_name' }, { title: '客户参考信息', dataIndex: 'customer_reference' },
         { title: '总额（元）', render: (_, row) => formatMoney(row.total_amount) }, { title: '订购 / 待处理 / 出库 / 取消', render: (_, row) => `${row.ordered_quantity} / ${row.remaining_quantity} / ${row.shipped_quantity} / ${row.cancelled_quantity}` },
         { title: '结果', render: (_, row) => <Tag>{OUTCOMES[row.outcome]}</Tag> }, { title: '创建时间', render: (_, row) => new Date(row.created_at).toLocaleString() },
-        { title: '操作', render: (_, row) => <Space><Button onClick={() => setDetailId(row.id)}>详情</Button>{row.lifecycle === 'open' && <><Button disabled={mutation.busy || !!mutation.pending} onClick={() => { mutation.setError(undefined); setFulfillment({ orderId: row.id, kind: 'cancel' }) }}>部分取消</Button>{isAdmin && <Button disabled={mutation.busy || !!mutation.pending} onClick={() => { mutation.setError(undefined); setFulfillment({ orderId: row.id, kind: 'ship' }) }}>分批发货</Button>}</>}</Space> },
+        { fixed: 'right' as const, width: isAdmin ? 232 : 160, className: 'whitespace-nowrap', title: '操作', render: (_, row) => <><Button variant="text" color="primary" size="small" onClick={() => setDetailId(row.id)}>详情</Button>{row.lifecycle === 'open' && <><Button size="small" variant="text" color="danger" disabled={mutation.busy || !!mutation.pending} onClick={() => { mutation.setError(undefined); setFulfillment({ orderId: row.id, kind: 'cancel' }) }}>部分取消</Button>{isAdmin && <Button size="small" variant="text" color="primary" disabled={mutation.busy || !!mutation.pending} onClick={() => { mutation.setError(undefined); setFulfillment({ orderId: row.id, kind: 'ship' }) }}>分批发货</Button>}</>}</> },
       ]} />
     {creating && <CreateOrderModal warehouses={warehouses} busy={mutation.busy} error={mutation.error} onClose={() => setCreating(false)} onSubmit={mutation.submit} />}
     {fulfillment && <FulfillmentModal {...fulfillment} busy={mutation.busy} error={mutation.error} onClose={() => setFulfillment(undefined)} onSubmit={mutation.submit} />}

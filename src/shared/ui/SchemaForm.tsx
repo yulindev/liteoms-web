@@ -5,7 +5,7 @@ import { useId, useState } from 'react'
 
 /** 字段配置：沿用 Ant Design 校验规则，自定义控件通过 element 传入。 */
 export interface FormColumn<T> {
-  /** 栅格启用时可覆盖单个字段宽度，例如时间范围占两列。 */
+  /** 栅格启用时可覆盖单个字段宽度，例如备注类长字段占两列。 */
   colProps?: ColProps
   key: keyof T & string
   label: ReactNode
@@ -44,14 +44,14 @@ export function SchemaForm<T extends object>({ columns, form, initialValues, onF
   const [dirty, setDirty] = useState(false)
   /** 字段绑定只渲染一次，普通编辑表单和响应式搜索共用。 */
   function renderColumn(column: FormColumn<T>) {
-    return <Form.Item<Record<string, unknown>> {...column.itemProps} key={column.key} name={column.key} label={column.label} rules={column.rules} extra={column.extra}>{column.element}</Form.Item>
+    return <Form.Item<Record<string, unknown>> {...column.itemProps} className={[grid && 'mb-0 min-w-0', column.itemProps?.className].filter(Boolean).join(' ')} key={column.key} name={column.key} label={column.label} rules={column.rules} extra={column.extra}>{column.element}</Form.Item>
   }
   // 操作栏作为独立栅格列，随条件换行，避免与输入框挤在一起。
-  const actionContent = actions === undefined ? <Form.Item><Space size={12}><Button type="primary" htmlType="submit">提交</Button>{onReset && <Button onClick={onReset}>重置</Button>}</Space></Form.Item> : actions
-  return <Form<T> {...formProps} data-page-dirty={trackDraft && dirty ? "true" : undefined} onValuesChange={(changed, values) => { if (trackDraft) setDirty(true); formProps?.onValuesChange?.(changed, values) }} className={[formProps?.className, grid && 'schema-form-grid'].filter(Boolean).join(' ')} name={formProps?.name ?? `liteoms-${formId}`} form={form} initialValues={initialValues} onFinish={onFinish} disabled={disabled} layout={layout}>
+  const actionContent = actions === undefined ? <Form.Item className={grid ? 'mb-0 min-w-0' : undefined}><Space wrap size={12}><Button type="primary" htmlType="submit">提交</Button>{onReset && <Button onClick={onReset}>重置</Button>}</Space></Form.Item> : actions
+  return <Form<T> {...formProps} data-page-dirty={trackDraft && dirty ? "true" : undefined} onValuesChange={(changed, values) => { if (trackDraft) setDirty(true); formProps?.onValuesChange?.(changed, values) }} className={formProps?.className} name={formProps?.name ?? `liteoms-${formId}`} form={form} initialValues={initialValues} onFinish={onFinish} disabled={disabled} layout={layout}>
     {grid ? <Row gutter={grid.gutter ?? [16, 16]}>
       {columns.map((column) => <Col key={column.key} {...(grid.column ?? { span: 24 })} {...column.colProps}>{renderColumn(column)}</Col>)}
-      {actionContent != null && <Col {...grid.column} {...grid.actions}><div className="schema-form-grid-actions">{actionContent}</div></Col>}
+      {actionContent != null && <Col {...grid.column} {...grid.actions}><div className="flex h-full items-end">{actionContent}</div></Col>}
     </Row> : <>{columns.map(renderColumn)}{actionContent}</>}
   </Form>
 }

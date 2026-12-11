@@ -1,3 +1,4 @@
+import { PagePopconfirm as Popconfirm } from '../../../shared/ui/PagePopconfirm'
 import { PageModal as Modal } from '../../../shared/ui/PageModal'
 import { formatMoney } from '../../../shared/utils/money'
 import { recipientColumns, toRecipient } from './recipient-fields'
@@ -40,12 +41,12 @@ export function CreateOrderModal({ warehouses, busy, error, onClose, onSubmit }:
       ...recipientColumns<Values>(),
     ]} />
     <Space><Button disabled={busy || !warehouseId || lines.length >= 50} onClick={() => setPicking(true)}>添加本仓 SKU</Button><span>最多 50 行；库存与成交金额以提交结果为准。</span></Space>
-    <div data-page-dirty={lines.length > 0 ? "true" : undefined}><Table<DraftLine> rowKey={(line) => line.stock.sku_id} dataSource={lines} pagination={false} columns={[
+    <div data-page-dirty={lines.length > 0 ? "true" : undefined}><Table<DraftLine> scroll={{ x: 900 }} rowKey={(line) => line.stock.sku_id} dataSource={lines} pagination={false} columns={[
       { title: '商品 / 规格', render: (_, line) => `${line.stock.product_name} / ${line.stock.sku_name}` },
       { title: 'SKU', render: (_, line) => line.stock.sku_code }, { title: '查询时可用', render: (_, line) => line.stock.available },
       { title: '单价（元）', render: (_, line) => formatMoney(line.stock.price) },
       { title: '数量', render: (_, line) => <InputNumber aria-label={`${line.stock.sku_code} 数量`} disabled={busy} min={1} max={100000} precision={0} value={line.quantity} onChange={(value) => setLines((current) => current.map((item) => item.stock.id === line.stock.id ? { ...item, quantity: value ?? 0 } : item))} /> },
-      { title: '操作', render: (_, line) => <Button disabled={busy} onClick={() => setLines((current) => current.filter((item) => item.stock.id !== line.stock.id))}>移除</Button> },
+      { fixed: 'right' as const, width: 88, className: 'whitespace-nowrap', title: '操作', render: (_, line) => <Popconfirm title={`确认移除 ${line.stock.sku_code}？`} description="仅移除当前订单草稿明细，不改变实际库存。" disabled={busy} okButtonProps={{ danger: true, disabled: busy }} onConfirm={() => { if (!busy) setLines((current) => current.filter((item) => item.stock.id !== line.stock.id)) }}><Button size="small" variant="text" color="danger" disabled={busy}>移除</Button></Popconfirm> },
     ]} /></div>
     <Button type="primary" loading={busy} onClick={() => form.submit()}>创建并预留库存</Button>
     {picking && warehouseId && <StockPickerModal warehouseId={warehouseId} onClose={() => setPicking(false)} onSelect={(stock) => {

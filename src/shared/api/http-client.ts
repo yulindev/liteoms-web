@@ -11,6 +11,8 @@ interface RequestOptions {
   query?: URLSearchParams
   signal?: AbortSignal
   requiresSession?: boolean
+  /** 字典条件请求显式启用，普通 JSON 请求保持原响应语义。 */
+  conditional?: { etag?: string }
 }
 
 /** 统一区分 HTTP、网络、超时及响应解析失败。 */
@@ -33,7 +35,7 @@ export function getRequestError(error: unknown, fallback: string): string {
   if (error instanceof HttpError) {
     if (error.kind === 'timeout') return '请求超时，请稍后检查结果。'
     if (error.kind === 'network') return '网络连接失败，请检查连接。'
-    const messages: Record<string, string> = { insufficient_stock: '所选仓库可用库存不足，请刷新后调整数量。', warehouse_inactive: '仓库已停用，不能承接新业务。', product_inactive: '商品尚未上架或已停售。', sku_inactive: 'SKU 已停售。', inventory_not_admitted: 'SKU 尚未加入所选仓库。', order_state_conflict: '订单状态已变化，请刷新后确认。', idempotency_conflict: '请求标识已用于其他内容，请核对原操作。', default_warehouse: '请先切换默认仓库，再停用当前仓库。', duplicate: '编码或记录已存在，请检查输入。' }
+    const messages: Record<string, string> = { insufficient_stock: '所选仓库可用库存不足，请刷新后调整数量。', warehouse_inactive: '仓库已停用，不能承接新业务。', product_inactive: '商品尚未上架或已停售。', sku_inactive: 'SKU 已停售。', inventory_not_admitted: 'SKU 尚未加入所选仓库。', order_state_conflict: '订单状态已变化，请刷新后确认。', idempotency_conflict: '请求标识已用于其他内容，请核对原操作。', default_warehouse: '请先切换默认仓库，再停用当前仓库。', duplicate: '编码或记录已存在，请检查输入。', dictionary_code_conflict: '编码已存在，请更换编码。', dictionary_version_conflict: '字典记录已变化，请重新读取并核对。', dictionary_capacity_exceeded: '字典容量已达到上限。', dictionary_type_inactive: '原因分类类型已停用，请刷新字典后重新选择。', dictionary_item_inactive: '原因选项已停用，请刷新字典后重新选择。', dictionary_item_not_found: '原因选项不存在，请刷新字典后重新选择。' }
     if (error.code && messages[error.code]) return messages[error.code]
     // 并发和解析错误要求重新读取，不用通用提示掩盖具体修复方式。
     const fulfillmentMessages: Record<string, string> = { order_version_conflict: '订单版本已变化，请关闭弹框、刷新后重新确认数量。', quantity_exceeded: '本次数量超过剩余预留，请刷新订单后确认。', configuration_version_conflict: '配置版本已变化，请关闭编辑框并重新读取。', resolution_stale: '解析版本已变化，请重新预览后确认。', resolution_preview_changed: '预览期间配置已变化，请关闭后重新预览。', resolution_required: '当前解析不可沿用，请预览并重新解析。', item_processing: '任务正在执行，请稍后刷新。', item_completed: '任务已成功，请刷新查看内部订单。', external_order_completed: '外部订单已生成内部订单，请刷新查看。', retry_not_allowed: '当前任务不允许直接重试，请核对错误并修正原始数据。', store_inactive: '店铺已停用，请先启用后处理。', sku_mapping_missing: '外部 SKU 尚未映射，请先补充映射。', mapping_collision: '多个外部 SKU 映射到同一内部 SKU，请修正映射。' }
@@ -63,7 +65,7 @@ export async function requestJson(
       method: options.method ?? 'GET',
       credentials: 'same-origin',
       cache: 'no-store',
-      headers: body === undefined ? { Accept: 'application/json' } : {
+      headers: body === undefined ? { Accept: 'application/json', ...(options.conditional?.etag ? { 'If-None-Match': options.conditional.etag } : {}) } : {
         Accept: 'application/json',
         'Content-Type': 'application/json',
       },
@@ -72,6 +74,7 @@ export async function requestJson(
     })
 
     signal.throwIfAborted()
+    if (response.status === 304 && options.conditional) return { notModified: true, etag: response.headers.get('ETag') ?? options.conditional.etag }
     if (!response.ok) {
       if (response.status === 401 && options.requiresSession) {
         sessionEvents.dispatchEvent(new Event('expired'))
@@ -83,7 +86,8 @@ export async function requestJson(
     }
 
     if (response.status === 204) return undefined
-    return (await response.json()) as unknown
+    const data: unknown = await response.json()
+    return options.conditional ? { notModified: false, etag: response.headers.get('ETag'), data } : data
   } catch (error) {
     if (options.signal?.aborted) throw error
     if (timeout.aborted) throw new HttpError('timeout')

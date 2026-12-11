@@ -1,5 +1,5 @@
 import { PagePopconfirm as Popconfirm } from '../../../shared/ui/PagePopconfirm'
-import { Alert, Button, Input, Select, Space, Tag } from 'antd'
+import { Alert, Button, Input, Select, Tag } from 'antd'
 import type { TableColumnsType } from 'antd'
 import { useEffect, useRef, useState } from 'react'
 import type { LoginCredentials } from '../../auth/api/auth-api'
@@ -134,33 +134,38 @@ export function UsersPage() {
       title: '创建时间', key: 'createdAt', render: (_, user) =>
         new Date(user.created_at).toLocaleString('zh-CN', { hour12: false }),
     },
-    {
+    { fixed: 'right' as const, width: 144, className: 'whitespace-nowrap',
       title: '操作', key: 'actions', render: (_, user) => {
         if (user.role !== 'operator') return '—'
         // 根据当前状态选择启用或禁用。
         const willDisable = user.status === 'active'
         const statusAction = willDisable ? '禁用' : '启用'
         return (
-          <Space>
+          <>
             <Popconfirm
               title={`确认${statusAction} ${user.username}？`}
               description={willDisable ? '禁用会撤销该账号的会话。' : undefined}
+              disabled={pending || loading}
+              okButtonProps={{ danger: willDisable, loading: pending, disabled: pending || loading }}
+              cancelButtonProps={{ disabled: pending }}
               onConfirm={() => handleRowAction(
                 () => setOperatorStatus(user.id, willDisable ? 'disabled' : 'active'),
                 `业务员已${statusAction}。`,
               )}
             >
-              <Button size="small" disabled={pending || loading}>{statusAction}</Button>
+              <Button variant="text" color={willDisable ? 'danger' : 'primary'} size="small" loading={pending} disabled={pending || loading}>{statusAction}</Button>
             </Popconfirm>
             <Popconfirm
               title={`确认删除 ${user.username}？`}
               description="删除后账号无法登录，账号名称仍会保留。"
-              okButtonProps={{ danger: true }}
+              disabled={pending || loading}
+              okButtonProps={{ danger: true, loading: pending, disabled: pending || loading }}
+              cancelButtonProps={{ disabled: pending }}
               onConfirm={() => handleRowAction(() => deleteOperator(user.id), '业务员已删除。')}
             >
-              <Button size="small" danger disabled={pending || loading}>删除</Button>
+              <Button variant="text" color="danger" size="small" loading={pending} disabled={pending || loading}>删除</Button>
             </Popconfirm>
-          </Space>
+          </>
         )
       },
     },
@@ -178,7 +183,7 @@ export function UsersPage() {
         searchColumns={[
           { key: 'username', label: '账号', element: <Input allowClear placeholder="输入账号关键词" />,
             rules: [{ transform: measureUtf8Bytes, type: 'number', max: 64, message: '账号关键词不能超过 64 字节' }] },
-          { key: 'status', label: '状态', element: <Select allowClear placeholder="全部状态" className="users-status-filter" options={[
+          { key: 'status', label: '状态', element: <Select allowClear placeholder="全部状态" className="w-full min-w-0" options={[
             { value: 'active', label: '已启用' }, { value: 'disabled', label: '已禁用' },
           ]} /> },
         ]}

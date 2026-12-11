@@ -1,0 +1,8 @@
+/* 统一样式入口：重置 < 组件库 < 项目组件 < 显式工具类。 */
+@layer theme, base, antd, components, utilities;
+
+@import 'tailwindcss/theme.css' layer(theme);
+/* 保留既有 Ant Design 重置，不叠加 Tailwind Preflight。 */
+@import 'antd/dist/reset.css' layer(base);
+/* 检索 src 目录，避免扫描仓库文档中的示例生成多余样式。 */
+@import 'tailwindcss/utilities.css' layer(utilities) source('../');

@@ -19,13 +19,13 @@ export interface Order {
 export interface OrderItem { id: number; sku_id: number; product_name: string; sku_name: string; sku_code: string; price: number; quantity: number; remaining_reserved: number; released_quantity: number; consumed_quantity: number }
 /** 单据事实只读，关联具体订单明细与预留。 */
 export interface DocumentLine { order_item_id: number; reservation_id: number; quantity: number; sku_code: string; sku_name: string }
-export interface Document { id: number; number: string; kind: 'cancel' | 'ship'; order_id: number; operator_id: number; reason: string; carrier_name: string; tracking_no: string; remark: string; created_at: string; items: DocumentLine[] }
+export interface Document { id: number; number: string; kind: 'cancel' | 'ship'; order_id: number; operator_id: number; reason: string; reason_code: string; reason_label_snapshot: string; carrier_name: string; tracking_no: string; remark: string; created_at: string; items: DocumentLine[] }
 /** 事件明确区分人工和系统执行，不伪装为管理员。 */
-export interface OrderEvent { id: number; type: string; actor_type: 'user' | 'system'; actor_key: string; operator_id: number | null; reason: string; request_id: string; shipment_id: number | null; cancellation_id: number | null; created_at: string }
+export interface OrderEvent { id: number; type: string; actor_type: 'user' | 'system'; actor_key: string; operator_id: number | null; reason: string; reason_code: string; reason_label_snapshot: string; request_id: string; shipment_id: number | null; cancellation_id: number | null; created_at: string }
 export interface OrderDetail extends Order { recipient: Recipient; items: OrderItem[]; shipments: Document[]; cancellations: Document[]; events: OrderEvent[] }
 /** 创建与履约使用独立输入，不兼容旧整单正文。 */
 export interface CreateOrderInput { request_id: string; warehouse_id: number; customer_reference: string; remark: string; recipient: Recipient; items: { sku_id: number; quantity: number }[] }
-export interface FulfillmentInput { request_id: string; expected_order_version: number; items: { order_item_id: number; quantity: number }[]; reason: string; carrier_name: string; tracking_no: string; remark: string }
+export interface FulfillmentInput { reason_code?: string; request_id: string; expected_order_version: number; items: { order_item_id: number; quantity: number }[]; reason: string; carrier_name: string; tracking_no: string; remark: string }
 export type OrderWrite = { kind: 'create'; body: CreateOrderInput } | { kind: 'cancel' | 'ship'; orderId: number; body: FulfillmentInput }
 export interface MutationResult { order: Order; document: Document | null }
 /** 查询状态保留原生时间区间，仅请求适配器将其拆分为接口端点。 */
@@ -47,9 +47,9 @@ export function isOrder(value: unknown): value is Order {
 /** 明细校验所有数量和历史价格。 */
 function isItem(value: unknown): value is OrderItem { return record(value) && id(value.id) && id(value.sku_id) && typeof value.product_name === 'string' && typeof value.sku_name === 'string' && typeof value.sku_code === 'string' && integer(value.price) && id(value.quantity) && integer(value.remaining_reserved) && integer(value.released_quantity) && integer(value.consumed_quantity) && value.quantity === value.remaining_reserved + value.released_quantity + value.consumed_quantity }
 /** 单据内容固定，不能以订单摘要替代成功单据。 */
-function isDocument(value: unknown): value is Document { return record(value) && id(value.id) && id(value.order_id) && id(value.operator_id) && (value.kind === 'ship' || value.kind === 'cancel') && ['number', 'reason', 'carrier_name', 'tracking_no', 'remark'].every((key) => typeof value[key] === 'string') && date(value.created_at) && Array.isArray(value.items) && value.items.every((line: unknown) => record(line) && id(line.order_item_id) && id(line.reservation_id) && id(line.quantity) && typeof line.sku_code === 'string' && typeof line.sku_name === 'string') }
+function isDocument(value: unknown): value is Document { return record(value) && id(value.id) && id(value.order_id) && id(value.operator_id) && (value.kind === 'ship' || value.kind === 'cancel') && ['number', 'reason', 'reason_code', 'reason_label_snapshot', 'carrier_name', 'tracking_no', 'remark'].every((key) => typeof value[key] === 'string') && date(value.created_at) && Array.isArray(value.items) && value.items.every((line: unknown) => record(line) && id(line.order_item_id) && id(line.reservation_id) && id(line.quantity) && typeof line.sku_code === 'string' && typeof line.sku_name === 'string') }
 /** 事件身份和关联都必须符合契约。 */
-function isEvent(value: unknown): value is OrderEvent { return record(value) && id(value.id) && typeof value.type === 'string' && (value.actor_type === 'user' || value.actor_type === 'system') && typeof value.actor_key === 'string' && nullableId(value.operator_id) && nullableId(value.shipment_id) && nullableId(value.cancellation_id) && typeof value.reason === 'string' && typeof value.request_id === 'string' && date(value.created_at) }
+function isEvent(value: unknown): value is OrderEvent { return record(value) && id(value.id) && typeof value.type === 'string' && (value.actor_type === 'user' || value.actor_type === 'system') && typeof value.actor_key === 'string' && nullableId(value.operator_id) && nullableId(value.shipment_id) && nullableId(value.cancellation_id) && typeof value.reason === 'string' && typeof value.reason_code === 'string' && typeof value.reason_label_snapshot === 'string' && typeof value.request_id === 'string' && date(value.created_at) }
 /** 查询受当前账号权限约束的订单。 */
 export async function listOrders(query: OrderQuery, signal: AbortSignal) {
   const params = new URLSearchParams({ page: String(query.page), page_size: String(query.pageSize) })
@@ -87,10 +87,12 @@ export function parsePendingOrder(value: unknown): OrderWrite | undefined {
     for (const item of value.body.items) { if (!record(item) || !id(item.sku_id) || !id(item.quantity) || item.quantity > 100000) return; items.push({ sku_id: item.sku_id, quantity: item.quantity }) }
     return { kind: 'create', body: { request_id: value.body.request_id, warehouse_id: value.body.warehouse_id, customer_reference: value.body.customer_reference, remark: value.body.remark, recipient: value.body.recipient, items } }
   }
+  if (value.kind === 'cancel' && (typeof value.body.reason_code !== 'string' || !/^[a-z][a-z0-9_]{0,63}$/.test(value.body.reason_code))) return
+  if (value.kind === 'ship' && !(value.body.reason_code === undefined || value.body.reason_code === '')) return
   if ((value.kind === 'cancel' || value.kind === 'ship') && id(value.orderId) && integer(value.body.expected_order_version) && typeof value.body.reason === 'string' && typeof value.body.carrier_name === 'string' && typeof value.body.tracking_no === 'string' && typeof value.body.remark === 'string') {
     const items: FulfillmentInput['items'] = []
     for (const item of value.body.items) { if (!record(item) || !id(item.order_item_id) || !id(item.quantity) || item.quantity > 100000) return; items.push({ order_item_id: item.order_item_id, quantity: item.quantity }) }
-    return { kind: value.kind, orderId: value.orderId, body: { request_id: value.body.request_id, expected_order_version: value.body.expected_order_version, reason: value.body.reason, carrier_name: value.body.carrier_name, tracking_no: value.body.tracking_no, remark: value.body.remark, items } }
+    return { kind: value.kind, orderId: value.orderId, body: { request_id: value.body.request_id, expected_order_version: value.body.expected_order_version, reason: value.body.reason, ...(typeof value.body.reason_code === 'string' ? { reason_code: value.body.reason_code } : {}), carrier_name: value.body.carrier_name, tracking_no: value.body.tracking_no, remark: value.body.remark, items } }
   }
 }
 /** 恢复函数只读取，不自动发送。 */

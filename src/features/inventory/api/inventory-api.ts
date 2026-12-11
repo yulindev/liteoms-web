@@ -8,14 +8,14 @@ export interface Stock {
 /** 库存流水，时间由服务端使用 UTC 返回。 */
 export interface Movement {
   id: number; type: 'receipt' | 'adjustment' | 'shipment'; quantity_change: number
-  before_on_hand: number; after_on_hand: number; operator_id: number; reason: string; created_at: string
+  before_on_hand: number; after_on_hand: number; operator_id: number; reason: string; reason_code: string; reason_label_snapshot: string; created_at: string
 }
 /** 查询参数由页面统一保存。 */
 export interface InventoryQuery { page: number; pageSize: number; name?: string; sku_code?: string; warehouse_id?: number }
 /** 可重试的库存请求；一个操作重试时复用完整内容。 */
 export interface InventoryWrite {
   inventoryId: number; kind: 'receipts' | 'adjustments'; request_id: string
-  quantity?: number; target_on_hand?: number; version?: number; reason: string
+  quantity?: number; target_on_hand?: number; version?: number; reason_code?: string; reason: string
 }
 /** 服务端分页结果。 */
 export interface Page<T> { items: T[]; total: number }
@@ -37,7 +37,7 @@ function isStock(value: unknown): value is Stock {
 function isMovement(value: unknown): value is Movement {
   return record(value) && integer(value.id) && value.id > 0 && (value.type === 'receipt' || value.type === 'adjustment' || value.type === 'shipment') &&
     integer(value.quantity_change) && integer(value.before_on_hand) && integer(value.after_on_hand) &&
-    integer(value.operator_id) && typeof value.reason === 'string' && typeof value.created_at === 'string' &&
+    integer(value.operator_id) && typeof value.reason === 'string' && typeof value.reason_code === 'string' && typeof value.reason_label_snapshot === 'string' && typeof value.created_at === 'string' &&
     Number.isFinite(Date.parse(value.created_at))
 }
 /** 校验分页结果。 */

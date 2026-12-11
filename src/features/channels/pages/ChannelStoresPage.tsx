@@ -1,5 +1,5 @@
 import { PageModal as Modal } from '../../../shared/ui/PageModal'
-import { Alert, Button, Form, Input, Select, Space } from 'antd'
+import { Alert, Button, Form, Input, Select } from 'antd'
 import { useEffect, useRef, useState } from 'react'
 import { SearchTable } from '../../../shared/ui/SearchTable'
 import { SchemaForm } from '../../../shared/ui/SchemaForm'
@@ -28,8 +28,8 @@ function StoreEditor({ store, warehouses, onClose, onSaved }: { store?: Store; w
     <SchemaForm<StoreInput> form={form} disabled={busy} initialValues={store ?? { code: '', name: '', status: 'active' }} onFinish={(values) => void submit(values)} columns={[
       { key: 'code', label: '店铺编码', element: <Input disabled={!!store} />, rules: [{ required: true, whitespace: true, max: 64, message: '请填写 1～64 字的编码，不能包含首尾空白' }] },
       { key: 'name', label: '店铺名称', element: <Input />, rules: [{ required: true, whitespace: true, max: 200 }] },
-      { key: 'warehouse_id', label: '履约仓库', element: <Select options={warehouses.map((row) => ({ value: row.id, label: `${row.name}${row.status === 'inactive' ? '（已停用）' : ''}` }))} />, rules: [{ required: true }] },
-      { key: 'status', label: '状态', element: <Select options={[{ value: 'active', label: '启用' }, { value: 'inactive', label: '停用' }]} />, rules: [{ required: true }] },
+      { key: 'warehouse_id', label: '履约仓库', element: <Select className="w-full min-w-0" options={warehouses.map((row) => ({ value: row.id, label: `${row.name}${row.status === 'inactive' ? '（已停用）' : ''}` }))} />, rules: [{ required: true }] },
+      { key: 'status', label: '状态', element: <Select className="w-full min-w-0" options={[{ value: 'active', label: '启用' }, { value: 'inactive', label: '停用' }]} />, rules: [{ required: true }] },
     ]} />
   </Modal>
 }
@@ -78,7 +78,7 @@ function MappingList({ store, onClose }: { store: Store; onClose: () => void }) 
   return <Modal open title={`${store.name} · SKU 映射`} width={1000} footer={null} onCancel={onClose}>
     <Alert type="info" title="配置变更只影响新解析。历史任务需要先预览并明确重新解析，才使用新的映射和仓库。" />
     <SearchTable<Mapping, { keyword?: string }> rowKey="id" dataSource={rows} total={total} loading={loading} error={error} page={query.page} pageSize={query.pageSize} onPageChange={(page, pageSize) => setQuery({ ...query, page, pageSize })} onRefresh={() => setRevision((value) => value + 1)} onSearch={(values) => setQuery({ ...query, keyword: values.keyword ?? '', page: 1 })} onReset={() => setQuery({ ...query, keyword: '', page: 1 })} searchColumns={[{ key: 'keyword', label: '外部 / 内部 SKU', element: <Input allowClear />, rules: [{ max: 128 }] }]} toolbar={<Button type="primary" onClick={() => setEditor({})}>新建映射</Button>} columns={[
-      { title: '外部 SKU', dataIndex: 'external_sku_code' }, { title: '内部 SKU', dataIndex: 'sku_code' }, { title: '规格', dataIndex: 'sku_name' }, { title: '版本', dataIndex: 'version' }, { title: '操作', render: (_, row) => <Button onClick={() => setEditor({ mapping: row })}>编辑映射</Button> },
+      { title: '外部 SKU', dataIndex: 'external_sku_code' }, { title: '内部 SKU', dataIndex: 'sku_code' }, { title: '规格', dataIndex: 'sku_name' }, { title: '版本', dataIndex: 'version' }, { title: '操作', render: (_, row) => <Button size="small" variant="text" color="primary" onClick={() => setEditor({ mapping: row })}>编辑映射</Button> },
     ]} />
     {editor && <MappingEditor storeId={store.id} mapping={editor.mapping} onClose={() => setEditor(undefined)} onSaved={() => setRevision((value) => value + 1)} />}
   </Modal>
@@ -103,8 +103,8 @@ export function ChannelStoresPage() {
     return () => controller.abort()
   }, [query, revision])
   return <>
-    <SearchTable<Store, { keyword?: string }> rowKey="id" dataSource={rows} total={total} loading={loading} error={error ?? optionsError} page={query.page} pageSize={query.pageSize} onPageChange={(page, pageSize) => setQuery({ ...query, page, pageSize })} onRefresh={() => setRevision((value) => value + 1)} onSearch={(values) => setQuery({ ...query, keyword: values.keyword ?? '', page: 1 })} onReset={() => setQuery({ ...query, keyword: '', page: 1 })} searchColumns={[{ key: 'keyword', label: '编码 / 名称', element: <Input allowClear />, rules: [{ max: 128 }] }]} toolbar={<Button type="primary" disabled={!!optionsError} onClick={() => setEditor({})}>新建店铺</Button>} columns={[
-      { title: '编码', dataIndex: 'code' }, { title: '名称', dataIndex: 'name' }, { title: '渠道', render: () => '模拟渠道' }, { title: '仓库', dataIndex: 'warehouse_name' }, { title: '状态', render: (_, row) => row.status === 'active' ? '启用' : '停用' }, { title: '版本', dataIndex: 'version' }, { title: '操作', render: (_, row) => <Space><Button disabled={!!optionsError} onClick={() => setEditor({ store: row })}>编辑</Button><Button onClick={() => setMappingStore(row)}>SKU 映射</Button></Space> },
+    <SearchTable<Store, { keyword?: string }> scroll={{ x: 1100 }} rowKey="id" dataSource={rows} total={total} loading={loading} error={error ?? optionsError} page={query.page} pageSize={query.pageSize} onPageChange={(page, pageSize) => setQuery({ ...query, page, pageSize })} onRefresh={() => setRevision((value) => value + 1)} onSearch={(values) => setQuery({ ...query, keyword: values.keyword ?? '', page: 1 })} onReset={() => setQuery({ ...query, keyword: '', page: 1 })} searchColumns={[{ key: 'keyword', label: '编码 / 名称', element: <Input allowClear />, rules: [{ max: 128 }] }]} toolbar={<Button type="primary" disabled={!!optionsError} onClick={() => setEditor({})}>新建店铺</Button>} columns={[
+      { title: '编码', dataIndex: 'code' }, { title: '名称', dataIndex: 'name' }, { title: '渠道', render: () => '模拟渠道' }, { title: '仓库', dataIndex: 'warehouse_name' }, { title: '状态', render: (_, row) => row.status === 'active' ? '启用' : '停用' }, { title: '版本', dataIndex: 'version' }, { fixed: 'right' as const, width: 168, className: 'whitespace-nowrap', title: '操作', render: (_, row) => <><Button size="small" variant="text" color="primary" disabled={!!optionsError} onClick={() => setEditor({ store: row })}>编辑</Button><Button size="small" variant="text" color="primary" onClick={() => setMappingStore(row)}>SKU 映射</Button></> },
     ]} />
     {editor && <StoreEditor store={editor.store} warehouses={warehouses} onClose={() => setEditor(undefined)} onSaved={() => setRevision((value) => value + 1)} />}
     {mappingStore && <MappingList store={mappingStore} onClose={() => { setMappingStore(undefined); setRevision((value) => value + 1) }} />}

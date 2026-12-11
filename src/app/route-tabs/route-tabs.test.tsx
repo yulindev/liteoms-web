@@ -42,9 +42,9 @@ function mount(initial = '/') {
   </>}</RouteWorkspace></MemoryRouter></ConfigProvider>)
 }
 /** 活动容器与缓存 DOM 分开选择，避免隐藏页面的同名字段干扰。 */
-function active() { return within(document.querySelector<HTMLElement>('.route-page:not([hidden])')!) }
+function active() { return within(document.querySelector<HTMLElement>('[data-route-page]:not([hidden])')!) }
 async function context(title: string) {
-  fireEvent.contextMenu(screen.getByRole('tab', { name: title }).querySelector('.route-tab-label')!)
+  fireEvent.contextMenu(screen.getByRole('tab', { name: title }).querySelector('[data-route-tab-label]')!)
   await screen.findByRole('menu')
 }
 beforeEach(() => { reads.mockClear(); setMutationOwner(); onLogout.mockClear() })
@@ -83,7 +83,7 @@ describe('Activity 页签行为', () => {
     mount('/products')
     expect(screen.getAllByTestId('page-path')).toHaveLength(1)
     fireEvent.change(active().getByLabelText('编辑名称'), { target: { value: '未保存商品' } })
-    const productRoot = document.querySelector<HTMLElement>('.route-page:not([hidden])')!
+    const productRoot = document.querySelector<HTMLElement>('[data-route-page]:not([hidden])')!
     productRoot.scrollTop = 180; fireEvent.scroll(productRoot)
     const firstSignal = reads.mock.calls.find((call) => call[0] === '/products')![1] as AbortSignal
     fireEvent.click(screen.getByText('去库存'))

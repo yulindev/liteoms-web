@@ -38,12 +38,12 @@ export function WarehousesPage({ canEdit }: { canEdit: boolean }) {
       toolbar={canEdit && <Button type="primary" onClick={() => setEditing(null)}>新增仓库</Button>}
       columns={[
         { title: '编码', dataIndex: 'code' }, { title: '名称', dataIndex: 'name' },
-        { title: '状态', render: (_, row) => <Space><Tag>{row.status === 'active' ? '启用' : '停用'}</Tag>{row.is_default && <Tag color="blue">默认仓库</Tag>}</Space> },
-        { title: '操作', render: (_, row) => canEdit && <Space>
-          <Button disabled={busy} onClick={() => setEditing(row)}>编辑</Button>
-          <Popconfirm title={row.status === 'active' ? '停用后禁止新业务，已有订单仍可处理，确认停用？' : '确认启用仓库？'} onConfirm={() => mutate(() => setWarehouseStatus(row))}><Button disabled={busy || row.is_default}>{row.status === 'active' ? '停用' : '启用'}</Button></Popconfirm>
-          {!row.is_default && row.status === 'active' && <Popconfirm title="确认设为默认仓库？" onConfirm={() => mutate(() => setDefaultWarehouse(row.id))}><Button disabled={busy}>设为默认</Button></Popconfirm>}
-        </Space> },
+        { title: '状态', render: (_, row) => <Space wrap size={12}><Tag>{row.status === 'active' ? '启用' : '停用'}</Tag>{row.is_default && <Tag color="blue">默认仓库</Tag>}</Space> },
+        { title: '操作', render: (_, row) => canEdit && <>
+          <Button size="small" variant="text" color="primary" disabled={busy} onClick={() => setEditing(row)}>编辑</Button>
+          <Popconfirm disabled={busy || loading || row.is_default} okButtonProps={{ danger: row.status === 'active', loading: busy, disabled: busy || loading || row.is_default }} cancelButtonProps={{ disabled: busy }} description={`仓库：${row.name}`} title={row.status === 'active' ? '停用后禁止新业务，已有订单仍可处理，确认停用？' : '确认启用仓库？'} onConfirm={() => mutate(() => setWarehouseStatus(row))}><Button size="small" variant="text" color={row.status === 'active' ? 'danger' : 'primary'} loading={busy} disabled={busy || loading || row.is_default}>{row.status === 'active' ? '停用' : '启用'}</Button></Popconfirm>
+          {!row.is_default && row.status === 'active' && <Popconfirm disabled={busy || loading} description={`后续默认使用「${row.name}」，已有订单仓库不变。`} okButtonProps={{ loading: busy, disabled: busy || loading }} cancelButtonProps={{ disabled: busy }} title="确认设为默认仓库？" onConfirm={() => mutate(() => setDefaultWarehouse(row.id))}><Button size="small" variant="text" color="primary" loading={busy} disabled={busy || loading}>设为默认</Button></Popconfirm>}
+        </> },
       ]} />
     {editing !== undefined && <Modal open title={editing ? '编辑仓库' : '新增仓库'} footer={null} onCancel={() => { if (!busy) setEditing(undefined) }}>
       {error && <Alert type="error" title={error} />}

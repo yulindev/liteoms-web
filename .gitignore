@@ -1,4 +1,8 @@
 node_modules/
+# npm / Yarn 锁文件仅保留在本地。
+package-lock.json
+npm-shrinkwrap.json
+yarn.lock
 dist/
 *.local
 .env

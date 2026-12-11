@@ -1,6 +1,7 @@
 import { PageModal as Modal } from '../../../shared/ui/PageModal'
-import { Alert, Button, Form, Input, InputNumber, Space } from 'antd'
+import { Alert, Button, Form, Input, InputNumber, Space, Select } from 'antd'
 import { useRef, useState } from 'react'
+import { useDictionary } from '../../../shared/dictionaries/use-dictionary'
 import { SchemaForm } from '../../../shared/ui/SchemaForm'
 import type { FormColumn } from '../../../shared/ui/SchemaForm'
 import { HttpError, getRequestError } from '../../../shared/api/http-client'
@@ -8,7 +9,7 @@ import { writeInventory } from '../api/inventory-api'
 import type { InventoryWrite, Stock } from '../api/inventory-api'
 
 /** 写入表单字段，数量在盘点时表示目标实际库存。 */
-interface Values { amount: number; reason: string }
+interface Values { amount: number; reason_code: string; reason: string }
 /** 弹窗目标包含库存快照或待确认的原请求。 */
 export type WriteTarget =
   | { kind: InventoryWrite['kind']; stock: Stock; recovery?: undefined }
@@ -26,8 +27,8 @@ export function readPending(key: string): InventoryWrite | undefined {
     if (p.kind === 'receipts' && typeof p.quantity === 'number' && Number.isSafeInteger(p.quantity) && p.quantity > 0)
       return { inventoryId: p.inventoryId, kind: p.kind, request_id: p.request_id, quantity: p.quantity, reason: p.reason }
     if (p.kind === 'adjustments' && typeof p.target_on_hand === 'number' && Number.isSafeInteger(p.target_on_hand) &&
-      p.target_on_hand >= 0 && typeof p.version === 'number' && Number.isSafeInteger(p.version) && p.version >= 0)
-      return { inventoryId: p.inventoryId, kind: p.kind, request_id: p.request_id, target_on_hand: p.target_on_hand, version: p.version, reason: p.reason }
+      p.target_on_hand >= 0 && typeof p.reason_code === 'string' && /^[a-z][a-z0-9_]{0,63}$/.test(p.reason_code) && typeof p.version === 'number' && Number.isSafeInteger(p.version) && p.version >= 0)
+      return { inventoryId: p.inventoryId, kind: p.kind, request_id: p.request_id, target_on_hand: p.target_on_hand, version: p.version, reason_code: p.reason_code, reason: p.reason }
   } catch { /* 无法读取时不自动执行任何写操作。 */ }
   return undefined
 }
@@ -37,6 +38,7 @@ export function InventoryWriteModal({ target, storageKey, onClose, onSuccess }: 
   target: WriteTarget; storageKey: string; onClose: () => void; onSuccess: (message: string) => void
 }) {
   // 初始值只在本次弹窗挂载时建立；切换操作由父组件重新挂载。
+  const dictionary = useDictionary('inventory_adjustment_reason')
   const [form] = Form.useForm<Values>()
   // busy 控制按钮，lock 同步阻止连续提交；uncertain 保存必须原样重放的请求。
   const [busy, setBusy] = useState(false)
@@ -46,13 +48,14 @@ export function InventoryWriteModal({ target, storageKey, onClose, onSuccess }: 
   const lock = useRef(false)
   const isAdjustment = target.kind === 'adjustments'
   // 新盘点使用当前快照；恢复操作使用原输入和原版本，不能自动替换为最新库存。
-  const initial: Values = { amount: target.recovery?.quantity ?? target.recovery?.target_on_hand ?? (isAdjustment ? target.stock?.on_hand ?? 0 : 1), reason: target.recovery?.reason ?? '' }
+  const initial: Values = { amount: target.recovery?.quantity ?? target.recovery?.target_on_hand ?? (isAdjustment ? target.stock?.on_hand ?? 0 : 1), reason: target.recovery?.reason ?? '', reason_code: target.recovery?.reason_code ?? '' }
   const columns: FormColumn<Values>[] = [
     { key: 'amount', label: isAdjustment ? '盘点后的实际库存（件）' : '补货数量（件）',
       element: <InputNumber min={isAdjustment ? target.stock?.reserved ?? 0 : 1} max={1000000} />,
       rules: [{ required: true, message: '请输入数量' }, { validator: async (_, value: number) => {
         if (!Number.isSafeInteger(value) || value > 1000000 || value < (isAdjustment ? target.stock?.reserved ?? 0 : 1)) throw new Error('请输入范围内的整数件数')
       } }] },
+    ...(isAdjustment ? [{ key: 'reason_code' as const, label: '盘点原因分类', element: <Select className="w-full min-w-0" options={dictionary.options} loading={dictionary.loading} />, rules: [{ required: true, message: '请选择盘点原因分类' }, { validator: async (_: unknown, value: string) => { if (value && !dictionary.options.some((item) => item.value === value)) throw new Error('原分类已不可用，请重新选择') } }] }] : []),
     { key: 'reason', label: isAdjustment ? '盘点原因' : '补货备注', element: <Input.TextArea rows={3} />,
       rules: [{ required: isAdjustment, whitespace: isAdjustment, message: '请填写盘点原因' },
         { validator: async (_, value: string) => { if (Array.from(value ?? '').length > 1000) throw new Error('最多 1000 个字符') } }] },
@@ -67,7 +70,7 @@ export function InventoryWriteModal({ target, storageKey, onClose, onSuccess }: 
       if (!uncertain && !target.stock) throw new Error('缺少库存快照')
       const input: InventoryWrite = uncertain ?? {
         inventoryId: target.stock?.id ?? 0, kind: target.kind, request_id: crypto.randomUUID(), reason: values.reason ?? '',
-        ...(isAdjustment ? { target_on_hand: values.amount, version: target.stock?.version } : { quantity: values.amount }),
+        ...(isAdjustment ? { target_on_hand: values.amount, reason_code: values.reason_code, version: target.stock?.version } : { quantity: values.amount }),
       }
       // 无法保存恢复信息时不发送，避免刷新后丢失未知结果的原请求。
       sessionStorage.setItem(storageKey, JSON.stringify(input))
@@ -78,8 +81,10 @@ export function InventoryWriteModal({ target, storageKey, onClose, onSuccess }: 
     } catch (failure) {
       if (failure instanceof HttpError && failure.status !== undefined && [400, 403, 404, 409].includes(failure.status)) {
         sessionStorage.removeItem(storageKey); setUncertain(undefined)
-        if (failure.status === 409 || failure.status === 404) setBlocked(true)
-        setError(failure.status === 409 ? (
+        const dictionaryFailure = failure.code?.startsWith('dictionary_')
+        if ((failure.status === 409 || failure.status === 404) && !dictionaryFailure) setBlocked(true)
+        if (dictionaryFailure) void dictionary.refresh().catch(() => {})
+        setError(failure.code?.startsWith('dictionary_') ? getRequestError(failure, '原因分类不可用，请重新选择。') : failure.status === 409 ? (
           failure.code === 'inventory_version_conflict' ? '库存已被其他操作更新。请关闭后刷新库存，再重新盘点。'
           : failure.code === 'reserved_stock_conflict' ? '目标实际库存低于已预留数量。请关闭后刷新并检查库存。'
           : '库存版本、预留数量或请求内容发生冲突。请关闭后刷新库存，再重新确认操作。')
@@ -93,6 +98,7 @@ export function InventoryWriteModal({ target, storageKey, onClose, onSuccess }: 
   return <Modal open title={isAdjustment ? '盘点调整' : '补货'} footer={null} onCancel={onClose}
     closable={!busy} mask={{ closable: !busy && !uncertain }} keyboard={!busy}>
     <p>{target.stock ? `${target.stock.product_name} / ${target.stock.sku_code}，当前实际库存 ${target.stock.on_hand} 件` : `确认 SKU ${target.recovery?.inventoryId} 的原操作结果`}</p>
+    {isAdjustment && (!dictionary.snapshot || !dictionary.options.length || dictionary.error) && <Alert type="warning" title={dictionary.error ?? '盘点原因分类不可用，请刷新字典。'} action={<Button onClick={() => void dictionary.refresh().catch(() => {})}>刷新字典</Button>} />}
     {uncertain && <Alert type="warning" showIcon title="原操作结果待确认，数量和原因已锁定；重试不会重复增加库存。" />}
     {error && <Alert type="error" showIcon title={error} />}
     <SchemaForm form={form} columns={columns} initialValues={initial} disabled={busy || !!uncertain || blocked}

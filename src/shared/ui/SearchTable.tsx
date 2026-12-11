@@ -36,10 +36,10 @@ export interface SearchTableProps<Row extends object, Filters extends object> {
 export function SearchTable<Row extends object, Filters extends object>(props: SearchTableProps<Row, Filters>) {
   // 搜索草稿由表单管理；提交后的查询条件由页面管理。
   const [form] = Form.useForm<Filters>()
-  return <Card><Space orientation="vertical" size="middle" className="full-width">
+  return <Card><Space orientation="vertical" size="middle" className="w-full">
     {props.searchColumns && <SchemaForm trackDraft={false} form={form} layout="vertical" grid={{ gutter: [16, 16], ...props.searchGrid, column: { xs: 24, sm: 12, lg: 8, xl: 6, ...props.searchGrid?.column } }} columns={props.searchColumns} formProps={props.searchFormProps}
       onFinish={(values) => props.onSearch?.(values)}
-      actions={<Form.Item><Space size={12}>
+      actions={<Form.Item className="mb-0 min-w-0"><Space wrap size={12}>
         <Button htmlType="submit" type="primary">查询</Button>
         <Button onClick={() => { form.resetFields(); props.onReset?.() }}>重置</Button>
       </Space></Form.Item>} />}

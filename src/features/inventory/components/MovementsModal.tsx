@@ -34,7 +34,7 @@ export function MovementsModal({ stock, onClose }: { stock: Stock; onClose: () =
         { title: '类型', render: (_, row) => row.type === 'receipt' ? '补货' : row.type === 'shipment' ? '订单出库' : '盘点调整' },
         { title: '变化', dataIndex: 'quantity_change' },
         { title: '变更前', dataIndex: 'before_on_hand' }, { title: '变更后', dataIndex: 'after_on_hand' },
-        { title: '操作人 ID', dataIndex: 'operator_id' }, { title: '原因', dataIndex: 'reason' },
+        { title: '操作人 ID', dataIndex: 'operator_id' }, { title: '原因分类快照', dataIndex: 'reason_label_snapshot' }, { title: '原因', dataIndex: 'reason' },
         { title: '时间', render: (_, row) => new Date(row.created_at).toLocaleString('zh-CN', { hour12: false }) },
       ]} />
   </Modal>

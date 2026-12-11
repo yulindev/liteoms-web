@@ -1,4 +1,5 @@
 import react from '@vitejs/plugin-react'
+import tailwindcss from '@tailwindcss/vite'
 import { defineConfig, loadEnv } from 'vite'
 
 export default defineConfig(({ mode }) => {
@@ -9,7 +10,8 @@ export default defineConfig(({ mode }) => {
     'http://127.0.0.1:8080'
 
   return {
-    plugins: [react()],
+    // 官方插件在开发与生产构建时按源码生成 Tailwind 工具类。
+    plugins: [react(), tailwindcss()],
     server: {
       proxy: {
         '/api/': {

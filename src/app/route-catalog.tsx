@@ -15,6 +15,7 @@ export const ROUTES = [
   { path: '/orders', title: '订单管理', admin: false, pinned: false },
   { path: '/channels', title: '渠道店铺', admin: true, pinned: false },
   { path: '/imports', title: '导入与异常', admin: true, pinned: false },
+  { path: '/dictionaries', title: '字典管理', admin: true, pinned: false },
   { path: '/users', title: '用户管理', admin: true, pinned: false },
 ] as const
 /** 延迟模块在真正激活时加载，恢复记录不预先挂载全部页面。 */
@@ -24,6 +25,7 @@ const Warehouses = lazy(() => import('../features/warehouses/pages/WarehousesPag
 const Orders = lazy(() => import('../features/orders/pages/OrdersPage').then(({ OrdersPage }) => ({ default: OrdersPage })))
 const Channels = lazy(() => import('../features/channels/pages/ChannelStoresPage').then(({ ChannelStoresPage }) => ({ default: ChannelStoresPage })))
 const Imports = lazy(() => import('../features/imports/pages/ImportsPage').then(({ ImportsPage }) => ({ default: ImportsPage })))
+const Dictionaries = lazy(() => import('../features/dictionaries/pages/DictionaryPage').then(({ DictionaryPage }) => ({ default: DictionaryPage })))
 const Users = lazy(() => import('../features/users/pages/UsersPage').then(({ UsersPage }) => ({ default: UsersPage })))
 /** 统一规范菜单路径，仅去掉末尾斜线。 */
 export function normalizePath(path: string) { return path === '/' ? path : path.replace(/\/+$/, '') }
@@ -40,6 +42,7 @@ export function RouteView({ location, user, onPasswordChanged }: { location: Loc
     <Route path="/orders" element={<Orders isAdmin={admin} username={user.username} />} />
     <Route path="/channels" element={admin ? <Channels /> : <Result status="403" title="没有渠道管理权限" />} />
     <Route path="/imports" element={admin ? <Imports username={user.username} /> : <Result status="403" title="没有导入管理权限" />} />
+    <Route path="/dictionaries" element={admin ? <Dictionaries username={user.username} /> : <Result status="403" title="没有字典管理权限" />} />
     <Route path="/users" element={admin ? <Users /> : <Result status="403" title="没有用户管理权限" />} />
     <Route path="/change-password" element={<ChangePasswordPage onSuccess={onPasswordChanged} />} />
     <Route path="*" element={<Navigate to="/" replace />} />

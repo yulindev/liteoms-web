@@ -21,9 +21,9 @@ export function StockPickerModal({ warehouseId, onSelect, onClose }: { warehouse
     return () => controller.abort()
   }, [query, warehouseId, revision])
   return <Modal open title="选择本仓 SKU" width={1000} footer={null} onCancel={onClose}>
-    <SearchTable<Stock, { name?: string; sku_code?: string }> rowKey="id" dataSource={rows} total={total} loading={loading} error={error} {...query}
+    <SearchTable<Stock, { name?: string; sku_code?: string }> scroll={{ x: 900 }} rowKey="id" dataSource={rows} total={total} loading={loading} error={error} {...query}
       onPageChange={(page, pageSize) => setQuery({ ...query, page, pageSize })} onRefresh={() => setRevision((value) => value + 1)} onSearch={(values) => setQuery({ ...query, page: 1, name: values.name ?? '', sku_code: values.sku_code ?? '' })} onReset={() => setQuery({ page: 1, pageSize: 20, name: '', sku_code: '' })}
       searchColumns={[{ key: 'name', label: '商品名称', element: <Input allowClear />, rules: [{ max: 200 }] }, { key: 'sku_code', label: 'SKU 编码', element: <Input allowClear />, rules: [{ max: 64 }] }]}
-      columns={[{ title: '商品', dataIndex: 'product_name' }, { title: 'SKU', dataIndex: 'sku_code' }, { title: '规格', dataIndex: 'sku_name' }, { title: '可用件数', dataIndex: 'available' }, { title: '当前单价（元）', render: (_, row) => (row.price / 100).toFixed(2) }, { title: '操作', render: (_, row) => <Button disabled={row.available <= 0} onClick={() => onSelect(row)}>添加</Button> }]} />
+      columns={[{ title: '商品', dataIndex: 'product_name' }, { title: 'SKU', dataIndex: 'sku_code' }, { title: '规格', dataIndex: 'sku_name' }, { title: '可用件数', dataIndex: 'available' }, { title: '当前单价（元）', render: (_, row) => (row.price / 100).toFixed(2) }, { fixed: 'right' as const, width: 88, className: 'whitespace-nowrap', title: '操作', render: (_, row) => <Button size="small" variant="text" color="primary" disabled={row.available <= 0} onClick={() => onSelect(row)}>添加</Button> }]} />
   </Modal>
 }

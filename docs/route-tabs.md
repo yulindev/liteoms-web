@@ -65,3 +65,7 @@ Activity 隐藏时保留组件状态和 DOM，并清理 Effect；重新显示时
 - route-tabs.test.tsx 覆盖路径过滤、账号隔离、关闭顺序、懒恢复、路由上下文、滚动、查询清理、草稿确认、当前页刷新、隐藏提交保护和弹框恢复。
 - App.test.tsx 使用真实布局与业务页面，在 StrictMode 下验证编辑切页恢复、权限过滤、退出清理及敏感密码清理；网络使用显式测试响应。
 - 运行 npm test -- --maxWorkers=2 和 npm run build。布局视觉、移动端溢出和真实浏览器焦点仍需浏览器验证。
+
+## 布局样式
+
+布局已迁移到 Tailwind。缓存页仍使用独立绝对定位滚动容器，并显式保护 hidden 属性；不更换 Activity、页面实例版本或滚动 ref。页面留白 12px、最大宽度 90rem，区块间距 16px。Tabs 内部布局使用官方 classNames.header/body，不依赖全局选择器。测试通过 data-route-page、data-route-tab-label 定位，不依赖样式类名。

@@ -6,6 +6,8 @@ import type { LoginCredentials, SessionUser } from '../features/auth/api/auth-ap
 import { LoginPage } from '../features/auth/pages/LoginPage'
 import { getRequestError, HttpError, sessionEvents } from '../shared/api/http-client'
 import { AdminLayout } from './AdminLayout'
+import { DictionaryProvider } from '../shared/dictionaries/use-dictionary'
+import { clearCurrentDictionaryCache } from '../shared/dictionaries/store'
 import { clearTabPaths } from './route-tabs/tab-storage'
 
 /** 区分会话检查期间、检查失败以及已确认的登录状态。 */
@@ -37,6 +39,7 @@ export function App() {
   useEffect(() => {
     /** 已登录业务请求返回 401 时，移除受保护页面并提示重新登录。 */
     function handleExpired() {
+      clearCurrentDictionaryCache()
       setSession({ status: 'guest' })
       setErrorMessage('会话已失效，请重新登录。')
     }
@@ -103,6 +106,7 @@ export function App() {
     setErrorMessage(undefined)
     try {
       await logout()
+      clearCurrentDictionaryCache()
       if (session.status === 'authenticated') clearTabPaths(session.user.username)
       setSession({ status: 'guest' })
     } catch {
@@ -115,7 +119,7 @@ export function App() {
 
   if (session.status === 'checking') {
     return (
-      <main className="centered-page" role="status">
+      <main className="grid min-h-dvh place-items-center bg-[#f5f5f5] p-4" role="status">
         <Space><Spin aria-hidden />正在检查会话</Space>
       </main>
     )
@@ -123,7 +127,7 @@ export function App() {
 
   if (session.status === 'unavailable') {
     return (
-      <main className="centered-page">
+      <main className="grid min-h-dvh place-items-center bg-[#f5f5f5] p-4">
         <Result
           status="error"
           title="暂时无法确认会话"
@@ -147,8 +151,8 @@ export function App() {
         }
       />
       <Route path="/*" element={session.status === 'authenticated' ? (
-        <AdminLayout key={session.user.username + ':' + session.user.role} user={session.user} isLoggingOut={isSubmitting} errorMessage={errorMessage} onLogout={handleLogout}
-          onPasswordChanged={() => { clearTabPaths(session.user.username); setErrorMessage('密码修改成功，请重新登录。'); setSession({ status: 'guest' }) }} />
+        <DictionaryProvider key={session.user.username + ':' + session.user.role} scope={session.user.username + ':' + session.user.role}><AdminLayout key={session.user.username + ':' + session.user.role} user={session.user} isLoggingOut={isSubmitting} errorMessage={errorMessage} onLogout={handleLogout}
+          onPasswordChanged={() => { clearCurrentDictionaryCache(); clearTabPaths(session.user.username); setErrorMessage('密码修改成功，请重新登录。'); setSession({ status: 'guest' }) }} /></DictionaryProvider>
       ) : <Navigate to="/login" replace />} />
     </Routes>
   )

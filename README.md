@@ -18,7 +18,7 @@ LiteOMS 管理后台。提供账号登录、会话恢复、角色展示和退出
 使用 Node.js 22.12+（22.x）或 24+ 和 npm。先按 [LiteOMS API README](../liteoms-api/README.md) 启动后端并准备测试账号。
 
 ```powershell
-npm ci
+npm install
 npm run dev
 ```
 
@@ -66,8 +66,20 @@ npm run build
 
 库存不足修复后可沿用原解析重试；变更仓库或映射时先查看新旧解析，再填写原因确认重新解析。确认绑定原解析 ID 与预览指纹，配置变化时要求重新预览。任务请求未知结果按账号保存，确认原操作前不允许新写入。
 
-订单单据、执行历史、人工恢复记录、解析版本都支持分页。库存“占用”入口追溯预留订单，操作员只能看到自己的订单。后端需使用重建后的迁移版本 6，旧整单协议不兼容。设计说明见 [渠道导入设计](../liteoms-api/docs/channels-design.md)。
+订单单据、执行历史、人工恢复记录、解析版本都支持分页。库存“占用”入口追溯预留订单，操作员只能看到自己的订单。后端需使用迁移版本 7，旧整单协议不兼容。设计说明见 [渠道导入设计](../liteoms-api/docs/channels-design.md)。
 
 ## 路由页签与页面缓存
 
 头部与主体之间新增路由页签。右键可关闭其他或关闭所有；只有当前标签展示刷新。菜单切换保留页面内存状态，浏览器刷新仅恢复菜单记录，密码不缓存。提交进行中禁止销毁相关页面，丢弃编辑需确认。详见 [路由页签设计与扩展约定](docs/route-tabs.md)。
+
+## Tailwind CSS
+
+已锁定 `tailwindcss@4.3.5`、`@tailwindcss/vite@4.3.5`，由 Vite 官方插件生成样式，无需单独运行 CLI。入口为 `src/app/styles.css`，仅扫描 `src` 目录。
+
+样式层级为 `theme → base → antd → components → utilities`，使用 Ant Design 官方 `StyleProvider layer`。保留既有 Ant Design reset，不启用 Tailwind Preflight；Ant Design 内部外观优先通过主题 Token 调整，工具类负责布局和响应式。项目普通 CSS 经统一入口进入 components 层，不要再从 TSX 单独导入无层级 CSS。
+
+应用布局、路由页签、公共搜索表单及业务页面静态样式已迁移到 Tailwind CSS，旧 `app.css` 已移除。组件内部间距保留 Ant Design Token、Row/Col gutter 和 Space size；避免重复叠加间距。依赖安装使用 `npm install`，验证运行 `npm test -- --maxWorkers=2` 和 `npm run build`。
+
+## 字典管理
+
+管理员通过字典管理菜单维护类型与选项，采用左类型、右字典项布局。已登录用户共享全量有效字典，内存读取并用 sessionStorage 保留本标签页刷新缓存。订单取消和库存盘点已接入原因分类。交互、缓存及接口约定见 [字典功能说明](docs/dictionaries.md)。后端须完成第7号迁移。

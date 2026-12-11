@@ -32,7 +32,7 @@ export function ProductSKUsModal({ productId, canEdit, onClose }: { productId: n
   }
   return <Modal open title="商品规格" width={950} footer={null} onCancel={onClose}>
     <SearchTable<SKU, object> rowKey="id" dataSource={rows} total={total} loading={loading} error={error} page={page} pageSize={20} paginationOptions={{ showSizeChanger: false }} onPageChange={setPage} onRefresh={() => setRevision((value) => value + 1)} toolbar={canEdit && <Button onClick={() => setEditing(null)}>新增 SKU</Button>}
-      columns={[{ title: '编码', dataIndex: 'sku_code' }, { title: '规格', dataIndex: 'name' }, { title: '单价（元）', render: (_, row) => (row.price / 100).toFixed(2) }, { title: '状态', render: (_, row) => row.status === 'active' ? '可销售' : '停售' }, { title: '操作', render: (_, row) => canEdit && <Button onClick={() => setEditing(row)}>编辑规格</Button> }]} />
+      columns={[{ title: '编码', dataIndex: 'sku_code' }, { title: '规格', dataIndex: 'name' }, { title: '单价（元）', render: (_, row) => (row.price / 100).toFixed(2) }, { title: '状态', render: (_, row) => row.status === 'active' ? '可销售' : '停售' }, { title: '操作', render: (_, row) => canEdit && <Button size="small" variant="text" color="primary" onClick={() => setEditing(row)}>编辑规格</Button> }]} />
     {editing !== undefined && <Modal open title={editing ? '编辑 SKU' : '新增 SKU'} footer={null} onCancel={() => { if (!busy) setEditing(undefined) }}>
       {error && <Alert type="error" title={error} />}
       <SchemaForm<SKUInput> disabled={busy} initialValues={editing ?? { sku_code: '', name: '', price: 0, status: 'active' }} onFinish={(values) => void save(values)} columns={[

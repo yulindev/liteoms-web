@@ -1,7 +1,7 @@
 import { warehouseOptions } from '../../warehouses/api/warehouse-api'
 import type { Warehouse } from '../../warehouses/api/warehouse-api'
 import { AdmitStockModal } from '../components/AdmitStockModal'
-import { Alert, Button, Input, Select, Space } from 'antd'
+import { Alert, Button, Input, Select } from 'antd'
 import { useEffect, useState } from 'react'
 import { SearchTable } from '../../../shared/ui/SearchTable'
 import { getRequestError } from '../../../shared/api/http-client'
@@ -49,11 +49,11 @@ export function InventoryPage({ canEdit, username }: { canEdit: boolean; usernam
   /** 关闭弹窗时检查原操作是否还需要确认，防止用户直接重复补货。 */
   function closeWrite() { setWrite(undefined); setPending(readPending(storageKey)) }
   return <>
-    {feedback && <Alert type="success" showIcon title={feedback} style={{ marginBottom: 16 }} />}
+    {feedback && <Alert type="success" showIcon title={feedback} />}
     {pending && <Alert type="warning" showIcon title="有一笔库存操作尚未确认"
       description="请先确认原操作结果，再进行新的库存修改。"
       action={canEdit && <Button onClick={() => setWrite({ kind: pending.kind, recovery: pending })}>继续确认</Button>}
-      style={{ marginBottom: 16 }} />}
+      />}
     <SearchTable<Stock, Filters> rowKey="id" dataSource={rows} loading={loading} total={total}
       page={query.page} pageSize={query.pageSize} error={error ?? warehouseError} toolbar={canEdit && <Button onClick={() => setAdmitting(true)}>SKU 加入仓库</Button>} scroll={{ x: 900 }}
       onRefresh={() => setRevision((value) => value + 1)}
@@ -61,7 +61,7 @@ export function InventoryPage({ canEdit, username }: { canEdit: boolean; usernam
       onSearch={(filters) => setQuery({ ...filters, page: 1, pageSize: query.pageSize })}
       onReset={() => setQuery({ page: 1, pageSize: query.pageSize })}
       searchColumns={[
-        { key: 'warehouse_id', label: '仓库', element: <Select allowClear style={{ minWidth: 140 }} options={warehouses.map((item) => ({value:item.id,label:item.name}))} /> },
+        { key: 'warehouse_id', label: '仓库', element: <Select allowClear className="w-full min-w-0" options={warehouses.map((item) => ({value:item.id,label:item.name}))} /> },
         { key: 'name', label: '商品名称', element: <Input allowClear />, rules: [{ max: 200 }] },
         { key: 'sku_code', label: 'SKU 编号', element: <Input allowClear />, rules: [{ max: 64 }] },
       ]}
@@ -70,14 +70,14 @@ export function InventoryPage({ canEdit, username }: { canEdit: boolean; usernam
         { title: '商品名称', dataIndex: 'product_name' }, { title: 'SKU 编号', dataIndex: 'sku_code' },
         { title: '实际库存（件）', dataIndex: 'on_hand' }, { title: '已预留', dataIndex: 'reserved' },
         { title: '可用库存', dataIndex: 'available' },
-        { title: '操作', render: (_, stock) => <Space>
-          <Button size="small" onClick={() => setMovementStock(stock)}>流水</Button>
-          <Button size="small" onClick={() => setReservationStock(stock)}>占用</Button>
+        { fixed: 'right' as const, width: canEdit ? 208 : 120, className: 'whitespace-nowrap', title: '操作', render: (_, stock) => <>
+          <Button variant="text" color="primary" size="small" onClick={() => setMovementStock(stock)}>流水</Button>
+          <Button variant="text" color="primary" size="small" onClick={() => setReservationStock(stock)}>占用</Button>
           {canEdit && <>
-            <Button size="small" disabled={loading || !!pending} onClick={() => setWrite({ kind: 'receipts', stock })}>补货</Button>
-            <Button size="small" disabled={loading || !!pending} onClick={() => setWrite({ kind: 'adjustments', stock })}>盘点</Button>
+            <Button variant="text" color="primary" size="small" disabled={loading || !!pending} onClick={() => setWrite({ kind: 'receipts', stock })}>补货</Button>
+            <Button variant="text" color="primary" size="small" disabled={loading || !!pending} onClick={() => setWrite({ kind: 'adjustments', stock })}>盘点</Button>
           </>}
-        </Space> },
+        </> },
       ]} />
     {admitting && <AdmitStockModal warehouses={warehouses} onClose={() => setAdmitting(false)} onSuccess={() => {setAdmitting(false);setRevision((value) => value + 1)}} />}
     {movementStock && <MovementsModal stock={movementStock} onClose={() => setMovementStock(undefined)} />}

@@ -16,11 +16,11 @@ const MAX_PASSWORD_BYTES = 72
 /** 显示认证表单，仅在 Form 校验通过后提交。 */
 export function LoginPage({ onLogin, isSubmitting, errorMessage }: LoginPageProps) {
   return (
-    <main className="centered-page">
-      <Card className="login-card">
-        <Space orientation="vertical" size={16} className="full-width">
+    <main className="grid min-h-dvh place-items-center bg-[#f5f5f5] p-4">
+      <Card className="w-full max-w-[26rem]">
+        <Space orientation="vertical" size={16} className="w-full">
           <header>
-            <Typography.Title level={1} className="page-title">
+            <Typography.Title level={1} className="mb-0">
               LiteOMS 管理后台
             </Typography.Title>
           </header>

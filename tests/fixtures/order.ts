@@ -8,4 +8,4 @@ export const ORDER_DETAIL: OrderDetail = {
   items: [{ id: 13, sku_id: 42, product_name: '历史商品快照', sku_name: '历史规格', sku_code: 'OLD-SKU42', price: 100, quantity: 2, remaining_reserved: 2, released_quantity: 0, consumed_quantity: 0 }], shipments: [], cancellations: [], events: [],
 }
 /** 独立发货单，标识刻意不同于订单、SKU 与库存。 */
-export const SHIPMENT: Document = { id: 15, number: 'SH-TEST', kind: 'ship', order_id: 7, operator_id: 1, reason: '', carrier_name: '模拟承运商', tracking_no: 'TEST-001', remark: '', created_at: '2026-12-09T01:00:00Z', items: [{ order_item_id: 13, reservation_id: 29, quantity: 2, sku_code: 'OLD-SKU42', sku_name: '历史规格' }] }
+export const SHIPMENT: Document = { id: 15, number: 'SH-TEST', kind: 'ship', order_id: 7, operator_id: 1, reason: '', reason_code: '', reason_label_snapshot: '', carrier_name: '模拟承运商', tracking_no: 'TEST-001', remark: '', created_at: '2026-12-09T01:00:00Z', items: [{ order_item_id: 13, reservation_id: 29, quantity: 2, sku_code: 'OLD-SKU42', sku_name: '历史规格' }] }
