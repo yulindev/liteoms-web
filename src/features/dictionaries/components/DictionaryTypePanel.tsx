@@ -1,6 +1,8 @@
 import { useTranslation } from 'react-i18next'
-import { Button, Card, Form, Input, List, Pagination, Select, Tag, Alert } from 'antd'
+import { PlusOutlined, SyncOutlined } from '@ant-design/icons'
+import { Button, Card, Form, Input, List, Pagination, Select, Tag, Alert, Tooltip } from 'antd'
 import { useEffect } from 'react'
+import type { ReactNode } from 'react'
 
 import { t } from '../../../shared/i18n'
 import { QueryForm } from '../../../shared/ui/query-form/QueryForm'
@@ -18,7 +20,9 @@ interface DictionaryTypePanelProps {
   onQuery: (query: DictionaryQuery) => void
   onSelect: (id: number) => void
   onCreate: () => void
-  onRefresh: () => void
+  onSync: () => void
+  syncing: boolean
+  renderActions: (record: DictionaryRecord) => ReactNode
 }
 
 /** 左侧查询与当前选中独立，翻页不会自动改变右侧业务对象。 */
@@ -33,7 +37,9 @@ export function DictionaryTypePanel({
   onQuery,
   onSelect,
   onCreate,
-  onRefresh,
+  onSync,
+  syncing,
+  renderActions,
 }: DictionaryTypePanelProps) {
   // 订阅语言变化，更新界面文案但保留组件实例和草稿。
   useTranslation()
@@ -44,8 +50,37 @@ export function DictionaryTypePanel({
     form.setFieldsValue({ keyword: query.keyword, status: query.status, source: query.source })
   }, [form, query])
   return (
-    <Card title={t('字典类型')}>
-      <div className="flex flex-col gap-4">
+    <Card
+      title={t('字典类型')}
+      styles={{ header: { paddingInline: 12 }, body: { padding: 12 } }}
+      extra={
+        <div className="flex items-center gap-2">
+          <Tooltip title={t('dictionary.syncTooltip')}>
+            <Button
+              size="small"
+              type="text"
+              icon={<SyncOutlined />}
+              loading={syncing}
+              disabled={syncing}
+              onClick={onSync}
+            >
+              {t('dictionary.sync')}
+            </Button>
+          </Tooltip>
+          <Button
+            size="small"
+            type="primary"
+            icon={<PlusOutlined />}
+            disabled={disabled}
+            onClick={onCreate}
+            aria-label={t('新建类型')}
+          >
+            {t('dictionary.create')}
+          </Button>
+        </div>
+      }
+    >
+      <div className="flex flex-col gap-3">
         <QueryForm<{ keyword?: string; status?: string; source?: string }>
           form={form}
           disabled={disabled}
@@ -88,21 +123,6 @@ export function DictionaryTypePanel({
             },
           ]}
         />
-        <div className="flex flex-wrap gap-3">
-          <Button
-            type="primary"
-            disabled={disabled}
-            onClick={onCreate}
-          >
-            {t('新建类型')}
-          </Button>
-          <Button
-            disabled={loading}
-            onClick={onRefresh}
-          >
-            {t('刷新类型')}
-          </Button>
-        </div>
         {error && (
           <Alert
             type="error"
@@ -114,30 +134,55 @@ export function DictionaryTypePanel({
           dataSource={rows}
           locale={{ emptyText: t('暂无匹配类型，请调整查询或新建类型。') }}
           renderItem={(type) => (
-            <List.Item key={type.id}>
-              <button
-                type="button"
-                disabled={disabled}
-                aria-pressed={type.id === selected}
-                onClick={() => onSelect(type.id)}
+            <List.Item
+              key={type.id}
+              className="py-1"
+            >
+              <div
+                data-dictionary-type={type.id}
                 className={
                   type.id === selected
-                    ? 'w-full cursor-pointer rounded border border-solid border-[var(--app-selected-border)] bg-[var(--app-selected-bg)] p-3 text-left disabled:cursor-not-allowed'
-                    : 'w-full cursor-pointer rounded border border-solid border-transparent bg-transparent p-3 text-left hover:bg-[var(--app-bg)] disabled:cursor-not-allowed'
+                    ? 'w-full rounded border border-solid border-[var(--app-selected-border)] bg-[var(--app-selected-bg)] p-2'
+                    : 'w-full rounded border border-solid border-transparent p-2 hover:bg-[var(--app-bg)]'
                 }
               >
-                <span className="block font-medium">
-                  {type.id === selected ? '● ' : ''}
-                  {type.name}
-                </span>
-                <span className="block text-xs wrap-anywhere">{type.code}</span>
-                <span className="mt-2 block">
-                  <Tag>{type.source === 'builtin' ? t('内置') : t('自定义')}</Tag>
-                  <Tag color={type.status === 'active' ? 'success' : 'default'}>
-                    {type.status === 'active' ? t('启用') : t('停用')}
-                  </Tag>
-                </span>
-              </button>
+                <div className="flex items-start justify-between gap-2">
+                  <Tooltip title={type.description || type.name}>
+                    <button
+                      type="button"
+                      disabled={disabled}
+                      aria-pressed={type.id === selected}
+                      onClick={() => onSelect(type.id)}
+                      className="min-w-0 flex-1 cursor-pointer truncate border-0 bg-transparent p-0 text-left font-medium disabled:cursor-not-allowed"
+                    >
+                      {type.name}
+                    </button>
+                  </Tooltip>
+                  <div className="flex shrink-0 items-center gap-1">
+                    <Tag className="m-0">{type.source === 'builtin' ? t('内置') : t('自定义')}</Tag>
+                    <Tag
+                      className="m-0"
+                      color={type.status === 'active' ? 'success' : 'default'}
+                    >
+                      {type.status === 'active' ? t('启用') : t('停用')}
+                    </Tag>
+                  </div>
+                </div>
+                <div className="mt-1 flex items-center justify-between gap-2">
+                  <button
+                    type="button"
+                    disabled={disabled}
+                    aria-pressed={type.id === selected}
+                    onClick={() => onSelect(type.id)}
+                    title={type.code}
+                    aria-label={t('dictionary.selectType', { name: type.name })}
+                    className="min-w-0 flex-1 cursor-pointer truncate border-0 bg-transparent p-0 text-left text-xs text-[var(--app-text-secondary)] disabled:cursor-not-allowed"
+                  >
+                    {type.code}
+                  </button>
+                  <div className="flex shrink-0 items-center">{renderActions(type)}</div>
+                </div>
+              </div>
             </List.Item>
           )}
         />

@@ -52,5 +52,10 @@
   "dictionary.editItem": "编辑字典项",
   "dictionary.newItem": "新建字典项",
   "dictionary.deactivate": "确认停用「{{name}}」？",
-  "dictionary.activate": "确认启用「{{name}}」？"
+  "dictionary.activate": "确认启用「{{name}}」？",
+  "dictionary.sync": "同步",
+  "dictionary.syncTooltip": "同步可用字典缓存",
+  "dictionary.create": "新建",
+  "dictionary.selectType": "选择类型：{{name}}",
+  "dictionary.clearFilters": "清除类型筛选"
 }

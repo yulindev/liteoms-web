@@ -235,13 +235,22 @@ export function UsersPage() {
   return (
     <>
       <SearchTable<ManagedUser, UserFilters>
+        pagination={{
+          current: query.page,
+          pageSize: query.pageSize,
+          total: total,
+          onChange: (page, pageSize) => {
+            setLoading(true)
+            setQuery({ ...query, page, pageSize })
+          },
+        }}
+        options={{ columnSettings: true }}
+        tableKey="UsersPage-0"
         rowKey="id"
         columns={columns}
         dataSource={rows}
         loading={loading}
-        page={query.page}
-        pageSize={query.pageSize}
-        total={total}
+
         scroll={{ x: 680 }}
         error={loadError}
         notice={
@@ -256,10 +265,7 @@ export function UsersPage() {
         onSearch={applyFilters}
         onRefresh={reloadUsers}
         searchProps={{ formProps: { name: 'user-filters' } }}
-        onPageChange={(page, pageSize) => {
-          setLoading(true)
-          setQuery({ ...query, page, pageSize })
-        }}
+
         searchColumns={[
           {
             key: 'username',
@@ -295,18 +301,20 @@ export function UsersPage() {
             ),
           },
         ]}
-        toolbar={
-          <Button
-            type="primary"
-            disabled={pending}
-            onClick={() => {
-              setCreateError(undefined)
-              setCreateOpen(true)
-            }}
-          >
-            {t('新建业务员')}
-          </Button>
-        }
+        header={{
+          actions: (
+            <Button
+              type="primary"
+              disabled={pending}
+              onClick={() => {
+                setCreateError(undefined)
+                setCreateOpen(true)
+              }}
+            >
+              {t('新建业务员')}
+            </Button>
+          ),
+        }}
       />
       {createOpen && (
         <CreateOperatorModal

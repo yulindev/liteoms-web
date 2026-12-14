@@ -1,6 +1,7 @@
+import { SearchTable } from '../../../shared/ui/search-table/SearchTable'
 import { BaseOverlayActions } from '../../../shared/ui/base-overlay/base-overlay-context'
 import { useTranslation } from 'react-i18next'
-import { Alert, Button, Form, Input, InputNumber, Space, Spin, Table, Select } from 'antd'
+import { Alert, Button, Form, Input, InputNumber, Space, Spin, Select } from 'antd'
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
 
 import { t } from '../../../shared/i18n'
@@ -208,22 +209,35 @@ export function FulfillmentModal({
               Object.values(quantities).some((value) => value > 0) ? 'true' : undefined
             }
           >
-            <Table
+            <SearchTable
+              container="plain"
+              header={false}
+              options={false}
               rowKey="id"
               dataSource={detail.items}
               pagination={false}
               scroll={{ x: 900 }}
               columns={[
                 {
+                  key: 'column-0',
                   title: t('SKU / 规格'),
                   render: (_, line) => `${line.sku_code} / ${line.sku_name}`,
                 },
-                { title: t('成交价（元）'), render: (_, line) => formatMoney(line.price) },
-                { title: t('订购'), dataIndex: 'quantity' },
-                { title: t('已取消'), dataIndex: 'released_quantity' },
-                { title: t('已出库'), dataIndex: 'consumed_quantity' },
-                { title: t('剩余预留'), dataIndex: 'remaining_reserved' },
                 {
+                  key: 'column-1',
+                  title: t('成交价（元）'),
+                  render: (_, line) => formatMoney(line.price),
+                },
+                { key: 'quantity', title: t('订购'), dataIndex: 'quantity' },
+                { key: 'released_quantity', title: t('已取消'), dataIndex: 'released_quantity' },
+                { key: 'consumed_quantity', title: t('已出库'), dataIndex: 'consumed_quantity' },
+                {
+                  key: 'remaining_reserved',
+                  title: t('剩余预留'),
+                  dataIndex: 'remaining_reserved',
+                },
+                {
+                  key: 'column-6',
                   title: t('本次数量'),
                   render: (_, line) => (
                     <InputNumber

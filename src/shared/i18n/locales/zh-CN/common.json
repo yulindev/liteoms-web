@@ -139,5 +139,14 @@
   "overlay.closeError": "暂时无法关闭，请稍后重试。",
   "query.expand": "展开",
   "query.collapse": "收起",
-  "query.error": "查询失败，请重试。"
+  "query.error": "查询失败，请重试。",
+  "table.columns": "列显示",
+  "table.required": "必须显示",
+  "table.density": "列表密度",
+  "table.large": "宽松",
+  "table.middle": "适中",
+  "table.small": "紧凑",
+  "table.loadFailed": "数据加载失败",
+  "table.total": "共 {{total}} 条",
+  "table.resetSettings": "重置表格设置"
 }

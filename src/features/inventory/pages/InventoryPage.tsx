@@ -106,17 +106,27 @@ export function InventoryPage({ canEdit, username }: { canEdit: boolean; usernam
         />
       )}
       <SearchTable<Stock, Filters>
+        pagination={{
+          current: query.page,
+          pageSize: query.pageSize,
+          total: total,
+          onChange: (page, pageSize) => setQuery({ ...query, page, pageSize }),
+        }}
+        options={{ columnSettings: true }}
+        tableKey="InventoryPage-0"
         rowKey="id"
         dataSource={rows}
         loading={loading}
-        total={total}
-        page={query.page}
-        pageSize={query.pageSize}
+
         error={error ?? warehouseError}
-        toolbar={canEdit && <Button onClick={() => setAdmitting(true)}>{t('SKU 加入仓库')}</Button>}
+        header={{
+          actions: canEdit && (
+            <Button onClick={() => setAdmitting(true)}>{t('SKU 加入仓库')}</Button>
+          ),
+        }}
         scroll={{ x: 900 }}
         onRefresh={() => setRevision((value) => value + 1)}
-        onPageChange={(page, pageSize) => setQuery({ ...query, page, pageSize })}
+
         onSearch={(filters) => setQuery({ ...filters, page: 1, pageSize: query.pageSize })}
         searchColumns={[
           {
@@ -144,14 +154,15 @@ export function InventoryPage({ canEdit, username }: { canEdit: boolean; usernam
           },
         ]}
         columns={[
-          { title: t('仓库'), dataIndex: 'warehouse_name' },
-          { title: t('规格'), dataIndex: 'sku_name' },
-          { title: t('商品名称'), dataIndex: 'product_name' },
-          { title: t('SKU 编号'), dataIndex: 'sku_code' },
-          { title: t('实际库存（件）'), dataIndex: 'on_hand' },
-          { title: t('已预留'), dataIndex: 'reserved' },
-          { title: t('可用库存'), dataIndex: 'available' },
+          { key: 'warehouse_name', title: t('仓库'), dataIndex: 'warehouse_name' },
+          { key: 'sku_name', title: t('规格'), dataIndex: 'sku_name' },
+          { key: 'product_name', title: t('商品名称'), dataIndex: 'product_name' },
+          { key: 'sku_code', title: t('SKU 编号'), dataIndex: 'sku_code' },
+          { key: 'on_hand', title: t('实际库存（件）'), dataIndex: 'on_hand' },
+          { key: 'reserved', title: t('已预留'), dataIndex: 'reserved' },
+          { key: 'available', title: t('可用库存'), dataIndex: 'available' },
           {
+            key: 'actions',
             fixed: 'right' as const,
             width: canEdit ? 208 : 120,
             className: 'whitespace-nowrap',

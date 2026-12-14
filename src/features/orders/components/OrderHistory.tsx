@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next'
-import { Alert, Button, Descriptions, Spin, Table } from 'antd'
+import { Alert, Button, Descriptions, Spin } from 'antd'
 import { useEffect, useState } from 'react'
 
 import { formatDateTime } from '../../../shared/i18n/format'
@@ -75,16 +75,19 @@ export function DocumentModal({ documentId, kind, onClose }: DocumentModalProps)
               { key: 'at', label: t('时间'), children: formatDateTime(document.created_at) },
             ]}
           />
-          <Table
+          <SearchTable
+            container="plain"
+            header={false}
+            options={false}
             rowKey="reservation_id"
             dataSource={document.items}
             pagination={false}
             columns={[
-              { title: 'SKU', dataIndex: 'sku_code' },
-              { title: t('规格快照'), dataIndex: 'sku_name' },
-              { title: t('订单明细 ID'), dataIndex: 'order_item_id' },
-              { title: t('预留 ID'), dataIndex: 'reservation_id' },
-              { title: t('本次数量'), dataIndex: 'quantity' },
+              { key: 'sku_code', title: 'SKU', dataIndex: 'sku_code' },
+              { key: 'sku_name', title: t('规格快照'), dataIndex: 'sku_name' },
+              { key: 'order_item_id', title: t('订单明细 ID'), dataIndex: 'order_item_id' },
+              { key: 'reservation_id', title: t('预留 ID'), dataIndex: 'reservation_id' },
+              { key: 'quantity', title: t('本次数量'), dataIndex: 'quantity' },
             ]}
           />
         </>
@@ -130,16 +133,23 @@ export function DocumentHistory({ orderId, kind }: { orderId: number; kind: 'can
   return (
     <>
       <SearchTable<Document, object>
+        container="plain"
         rowKey="id"
         dataSource={rows}
         loading={loading}
-        total={total}
+
         error={error}
-        {...query}
-        onPageChange={(page, pageSize) => setQuery({ page, pageSize })}
+        pagination={{
+          current: query.page,
+          pageSize: query.pageSize,
+          total: total,
+          onChange: (page, pageSize) => setQuery({ page, pageSize }),
+        }}
+
         onRefresh={() => setRevision((value) => value + 1)}
         columns={[
           {
+            key: 'column-0',
             title: t('单号'),
             render: (_, row) => (
               <Button
@@ -152,11 +162,15 @@ export function DocumentHistory({ orderId, kind }: { orderId: number; kind: 'can
               </Button>
             ),
           },
-          { title: t('操作人 ID'), dataIndex: 'operator_id' },
-          { title: t('原因 / 备注'), render: (_, row) => row.reason || row.remark },
-          { title: t('承运商'), dataIndex: 'carrier_name' },
-          { title: t('运单号'), dataIndex: 'tracking_no' },
-          { title: t('时间'), render: (_, row) => formatDateTime(row.created_at) },
+          { key: 'operator_id', title: t('操作人 ID'), dataIndex: 'operator_id' },
+          {
+            key: 'column-2',
+            title: t('原因 / 备注'),
+            render: (_, row) => row.reason || row.remark,
+          },
+          { key: 'carrier_name', title: t('承运商'), dataIndex: 'carrier_name' },
+          { key: 'tracking_no', title: t('运单号'), dataIndex: 'tracking_no' },
+          { key: 'column-5', title: t('时间'), render: (_, row) => formatDateTime(row.created_at) },
         ]}
       />
       {selected && (
@@ -208,25 +222,33 @@ export function EventHistory({ orderId }: { orderId: number }) {
   return (
     <>
       <SearchTable<OrderEvent, object>
+        container="plain"
         rowKey="id"
         dataSource={rows}
         loading={loading}
-        total={total}
+
         error={error}
-        {...query}
-        onPageChange={(page, pageSize) => setQuery({ page, pageSize })}
+        pagination={{
+          current: query.page,
+          pageSize: query.pageSize,
+          total: total,
+          onChange: (page, pageSize) => setQuery({ page, pageSize }),
+        }}
+
         onRefresh={() => setRevision((value) => value + 1)}
         columns={[
           {
+            key: 'actions',
             title: t('操作'),
             render: (_, row) =>
               ({ created: t('创建并预留'), cancelled: t('取消并释放'), shipped: t('发货并出库') })[
                 row.type
               ] ?? row.type,
           },
-          { title: t('执行身份'), dataIndex: 'actor_key' },
-          { title: t('请求标识'), dataIndex: 'request_id' },
+          { key: 'actor_key', title: t('执行身份'), dataIndex: 'actor_key' },
+          { key: 'request_id', title: t('请求标识'), dataIndex: 'request_id' },
           {
+            key: 'column-3',
             title: t('关联单据'),
             render: (_, row) =>
               row.shipment_id ? (
@@ -251,9 +273,13 @@ export function EventHistory({ orderId }: { orderId: number }) {
                 t('订单创建')
               ),
           },
-          { title: t('原因分类快照'), dataIndex: 'reason_label_snapshot' },
-          { title: t('原因'), dataIndex: 'reason' },
-          { title: t('时间'), render: (_, row) => formatDateTime(row.created_at) },
+          {
+            key: 'reason_label_snapshot',
+            title: t('原因分类快照'),
+            dataIndex: 'reason_label_snapshot',
+          },
+          { key: 'reason', title: t('原因'), dataIndex: 'reason' },
+          { key: 'column-6', title: t('时间'), render: (_, row) => formatDateTime(row.created_at) },
         ]}
       />
       {selected && (

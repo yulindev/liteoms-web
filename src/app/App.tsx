@@ -1,3 +1,4 @@
+import { UserScopeContext } from '../shared/hooks/user-scope'
 import { useTranslation } from 'react-i18next'
 import { Button, Result, Space, Spin } from 'antd'
 import { useEffect, useRef, useState } from 'react'
@@ -200,25 +201,27 @@ export function App() {
         path="/*"
         element={
           session.status === 'authenticated' ? (
-            <DictionaryProvider
-              key={session.user.username + ':' + session.user.role}
-              scope={session.user.username + ':' + session.user.role}
-            >
-              <AdminLayout
+            <UserScopeContext value={session.user.username + ':' + session.user.role}>
+              <DictionaryProvider
                 key={session.user.username + ':' + session.user.role}
-                user={session.user}
-                isLoggingOut={isSubmitting}
-                errorMessage={errorMessage}
-                onLogout={handleLogout}
-                onPasswordChanged={() => {
-                  clearCurrentDictionaryCache()
-                  clearTabPaths(session.user)
-                  clearNavigation(session.user)
-                  setErrorMessage(t('密码修改成功，请重新登录。'))
-                  setSession({ status: 'guest' })
-                }}
-              />
-            </DictionaryProvider>
+                scope={session.user.username + ':' + session.user.role}
+              >
+                <AdminLayout
+                  key={session.user.username + ':' + session.user.role}
+                  user={session.user}
+                  isLoggingOut={isSubmitting}
+                  errorMessage={errorMessage}
+                  onLogout={handleLogout}
+                  onPasswordChanged={() => {
+                    clearCurrentDictionaryCache()
+                    clearTabPaths(session.user)
+                    clearNavigation(session.user)
+                    setErrorMessage(t('密码修改成功，请重新登录。'))
+                    setSession({ status: 'guest' })
+                  }}
+                />
+              </DictionaryProvider>
+            </UserScopeContext>
           ) : (
             <Navigate
               to="/login"

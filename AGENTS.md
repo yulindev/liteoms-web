@@ -226,3 +226,13 @@ function hasSelectedOrders(selectedCount: number): boolean {
 - 查询折叠使用外层 Col 的 display:none，保留值；操作列始终放末尾，用原生 span/offset 靠右。按容器宽度和字段实际 span 计算两行边界，间距默认 gutter=[16,16]，Form.Item 不重复叠加底部 margin。
 - searchProps 集中承载查询扩展；searchColumns、onSearch、onReset 保持唯一来源。重置默认只经 onSearch 查询一次，onReset 不另发请求；请求、分页和已应用条件继续由业务管理。
 - 字段联动优先使用原生 dependencies、Form.useWatch、Form.List，远程选项和关联值清理由业务实现。RangePicker 保留完整区间，到接口边界才拆分。细节见[查询与提交表单](docs/forms.md)。
+
+## 查询表格维护约定
+
+- SearchTable 基于原生 Table，统一头部、读取反馈、受控分页及展示偏好；不内置业务 request、权限或写入重试。新列表优先复用，特殊编辑明细使用 plain/header=false/options=false/pagination=false 保留业务输入。
+- header.content/actions/extra 接受业务节点，组件只管理位置、间距和换行；不补菜单主标题，不解析或克隆业务按钮。旧 toolbar 不再使用。
+- 内置刷新仅在有 onRefresh 时显示，读取已应用条件；密度默认开启，列设置显式开启。刷新 loading 不自动禁用业务节点，依赖版本的操作由页面判断。
+- columns 使用稳定 key；操作列及必要字段不可隐藏，不用译文作为 key。列设置首版只控制显示，不重排或改变固定位置；原生 hidden/responsive 和权限限制始终优先。
+- tableKey 与应用账号作用域同时存在才保存密度及列显示，使用 sessionStorage，不保存数据及选择；损坏或不可用时降级内存。页面隐藏收起工具面板，不能发起业务操作。
+- pagination=false 或受控分页对象，分页只走 pagination.onChange，排序/筛选只走 onTableChange，禁止在两个入口重复请求。tableProps 不重复覆盖已专用管理的字段。
+- 详细接口和迁移规则见[查询表格](docs/search-table.md)。

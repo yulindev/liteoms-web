@@ -52,5 +52,10 @@
   "dictionary.editItem": "Edit dictionary item",
   "dictionary.newItem": "New dictionary item",
   "dictionary.deactivate": "Deactivate “{{name}}”?",
-  "dictionary.activate": "Activate “{{name}}”?"
+  "dictionary.activate": "Activate “{{name}}”?",
+  "dictionary.sync": "Sync",
+  "dictionary.syncTooltip": "Sync available dictionary cache",
+  "dictionary.create": "New",
+  "dictionary.selectType": "Select type: {{name}}",
+  "dictionary.clearFilters": "Clear type filters"
 }

@@ -1,5 +1,6 @@
+import { SearchTable } from '../../../shared/ui/search-table/SearchTable'
 import { useTranslation } from 'react-i18next'
-import { Alert, Descriptions, Spin, Table, Tabs } from 'antd'
+import { Alert, Descriptions, Spin, Tabs } from 'antd'
 import { useEffect, useState } from 'react'
 
 import { t } from '../../../shared/i18n'
@@ -119,20 +120,39 @@ export function OrderDetailModal({ orderId, onClose }: { orderId: number; onClos
                 key: 'items',
                 label: t('明细与预留'),
                 children: (
-                  <Table
+                  <SearchTable
+                    container="plain"
+                    header={false}
+                    options={false}
                     rowKey="id"
                     dataSource={detail.items}
                     pagination={false}
                     scroll={{ x: 900 }}
                     columns={[
-                      { title: t('商品快照'), dataIndex: 'product_name' },
-                      { title: 'SKU', dataIndex: 'sku_code' },
-                      { title: t('规格快照'), dataIndex: 'sku_name' },
-                      { title: t('成交单价（元）'), render: (_, item) => formatMoney(item.price) },
-                      { title: t('订购'), dataIndex: 'quantity' },
-                      { title: t('待履约 / 剩余预留'), dataIndex: 'remaining_reserved' },
-                      { title: t('已取消'), dataIndex: 'released_quantity' },
-                      { title: t('已出库'), dataIndex: 'consumed_quantity' },
+                      { key: 'product_name', title: t('商品快照'), dataIndex: 'product_name' },
+                      { key: 'sku_code', title: 'SKU', dataIndex: 'sku_code' },
+                      { key: 'sku_name', title: t('规格快照'), dataIndex: 'sku_name' },
+                      {
+                        key: 'column-3',
+                        title: t('成交单价（元）'),
+                        render: (_, item) => formatMoney(item.price),
+                      },
+                      { key: 'quantity', title: t('订购'), dataIndex: 'quantity' },
+                      {
+                        key: 'remaining_reserved',
+                        title: t('待履约 / 剩余预留'),
+                        dataIndex: 'remaining_reserved',
+                      },
+                      {
+                        key: 'released_quantity',
+                        title: t('已取消'),
+                        dataIndex: 'released_quantity',
+                      },
+                      {
+                        key: 'consumed_quantity',
+                        title: t('已出库'),
+                        dataIndex: 'consumed_quantity',
+                      },
                     ]}
                   />
                 ),

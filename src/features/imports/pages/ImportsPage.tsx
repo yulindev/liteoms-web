@@ -1,6 +1,7 @@
+import { DownloadOutlined, UploadOutlined } from '@ant-design/icons'
 import { useId, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Alert, Button, Form, Input, Select, Space, Tabs } from 'antd'
+import { Alert, Button, Form, Input, Select, Tabs, Tooltip } from 'antd'
 
 import { formatDateTime } from '../../../shared/i18n/format'
 import { t } from '../../../shared/i18n'
@@ -213,15 +214,22 @@ function ImportItemsTable({ stores, jobId, revision, onSelect }: ImportItemsTabl
   }, [query, jobId, revision, tick])
   return (
     <SearchTable<ImportItem, Omit<ImportQuery, 'page' | 'pageSize' | 'job_id'>>
+      pagination={{
+        current: query.page,
+        pageSize: query.pageSize,
+        total: total,
+        onChange: (page, pageSize) => setQuery({ ...query, page, pageSize }),
+      }}
+      options={{ columnSettings: true }}
+      tableKey="ImportsPage-0"
       rowKey="id"
       dataSource={rows}
-      total={total}
+
       loading={loading}
       error={error}
-      page={query.page}
-      pageSize={query.pageSize}
+
       scroll={{ x: 1250 }}
-      onPageChange={(page, pageSize) => setQuery({ ...query, page, pageSize })}
+
       onRefresh={() => setTick((value) => value + 1)}
       onSearch={(values) => setQuery({ ...values, page: 1, pageSize: query.pageSize })}
       searchColumns={[
@@ -262,18 +270,24 @@ function ImportItemsTable({ stores, jobId, revision, onSelect }: ImportItemsTabl
           : []),
       ]}
       columns={[
-        { title: t('项 ID / 任务 ID'), render: (_, row) => `${row.id} / ${row.job_id}` },
-        { title: t('店铺'), dataIndex: 'store_name' },
-        { title: t('外部单号'), dataIndex: 'external_order_no' },
-        { title: t('状态'), render: (_, row) => t(ITEM_LABELS[row.status]) },
         {
+          key: 'column-0',
+          title: t('项 ID / 任务 ID'),
+          render: (_, row) => `${row.id} / ${row.job_id}`,
+        },
+        { key: 'store_name', title: t('店铺'), dataIndex: 'store_name' },
+        { key: 'external_order_no', title: t('外部单号'), dataIndex: 'external_order_no' },
+        { key: 'column-3', title: t('状态'), render: (_, row) => t(ITEM_LABELS[row.status]) },
+        {
+          key: 'column-4',
           title: t('轮次 / 尝试'),
           render: (_, row) => `${row.round_number} / ${row.attempt_count}`,
         },
-        { title: t('错误码'), render: (_, row) => row.failure.code },
-        { title: t('错误说明'), render: (_, row) => row.failure.message },
-        { title: t('内部订单 ID'), dataIndex: 'order_id' },
+        { key: 'column-5', title: t('错误码'), render: (_, row) => row.failure.code },
+        { key: 'column-6', title: t('错误说明'), render: (_, row) => row.failure.message },
+        { key: 'order_id', title: t('内部订单 ID'), dataIndex: 'order_id' },
         {
+          key: 'actions',
           fixed: 'right' as const,
           width: 128,
           className: 'whitespace-nowrap',
@@ -423,35 +437,61 @@ export function ImportsPage({ username }: { username: string }) {
           }
         />
       )}
-      <Space>
-        <Button
-          type="primary"
-          disabled={mutation.busy || !!mutation.pending || !!optionsError}
-          onClick={() => {
-            mutation.setError(undefined)
-            setCreating(true)
-          }}
-        >
-          {t('导入 JSON')}
-        </Button>
-        <Button onClick={() => void downloadSample()}>{t('下载样例')}</Button>
-      </Space>
       <Tabs
+        styles={{ header: { flexWrap: 'wrap', rowGap: 8 } }}
+        tabBarExtraContent={{
+          right: (
+            <div
+              className="flex flex-wrap items-center justify-end gap-2"
+              data-import-actions="true"
+            >
+              <Tooltip title={t('下载样例')}>
+                <Button
+                  size="small"
+                  icon={<DownloadOutlined />}
+                  aria-label={t('下载样例')}
+                  onClick={() => void downloadSample()}
+                >
+                  {t('imports.sample')}
+                </Button>
+              </Tooltip>
+              <Button
+                type="primary"
+                size="small"
+                icon={<UploadOutlined />}
+                aria-label={t('导入 JSON')}
+                disabled={mutation.busy || !!mutation.pending || !!optionsError}
+                onClick={() => {
+                  mutation.setError(undefined)
+                  setCreating(true)
+                }}
+              >
+                {t('imports.import')}
+              </Button>
+            </div>
+          ),
+        }}
         items={[
           {
             key: 'jobs',
             label: t('导入任务'),
             children: (
               <SearchTable<Job, { store_id?: number }>
+                pagination={{
+                  current: query.page,
+                  pageSize: query.pageSize,
+                  total: total,
+                  onChange: (page, pageSize) => setQuery({ ...query, page, pageSize }),
+                }}
+                options={{ columnSettings: true }}
+                tableKey="ImportsPage-1"
                 scroll={{ x: 1200 }}
                 rowKey="id"
                 dataSource={rows}
-                total={total}
+
                 loading={loading}
                 error={error ?? optionsError}
-                page={query.page}
-                pageSize={query.pageSize}
-                onPageChange={(page, pageSize) => setQuery({ ...query, page, pageSize })}
+
                 onRefresh={() => setRevision((value) => value + 1)}
                 onSearch={(values) => setQuery({ ...values, page: 1, pageSize: query.pageSize })}
                 searchColumns={[
@@ -468,20 +508,31 @@ export function ImportsPage({ username }: { username: string }) {
                   },
                 ]}
                 columns={[
-                  { title: t('任务 ID'), dataIndex: 'id' },
-                  { title: t('店铺'), dataIndex: 'store_name' },
-                  { title: t('文件名'), dataIndex: 'filename' },
+                  { key: 'id', title: t('任务 ID'), dataIndex: 'id' },
+                  { key: 'store_name', title: t('店铺'), dataIndex: 'store_name' },
+                  { key: 'filename', title: t('文件名'), dataIndex: 'filename' },
                   {
+                    key: 'column-3',
                     title: t('总数 / 成功'),
                     render: (_, row) => `${row.total} / ${row.succeeded}`,
                   },
                   {
+                    key: 'column-4',
                     title: t('待处理 / 执行 / 自动重试'),
                     render: (_, row) => `${row.pending} / ${row.processing} / ${row.retry_wait}`,
                   },
-                  { title: t('阻塞 / 失败'), render: (_, row) => `${row.blocked} / ${row.failed}` },
-                  { title: t('提交时间'), render: (_, row) => formatDateTime(row.created_at) },
                   {
+                    key: 'column-5',
+                    title: t('阻塞 / 失败'),
+                    render: (_, row) => `${row.blocked} / ${row.failed}`,
+                  },
+                  {
+                    key: 'column-6',
+                    title: t('提交时间'),
+                    render: (_, row) => formatDateTime(row.created_at),
+                  },
+                  {
+                    key: 'actions',
                     fixed: 'right' as const,
                     width: 128,
                     className: 'whitespace-nowrap',

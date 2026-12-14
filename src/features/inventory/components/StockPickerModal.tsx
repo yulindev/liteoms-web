@@ -60,14 +60,20 @@ export function StockPickerModal({ warehouseId, onSelect, onClose }: StockPicker
       onRequestClose={onClose}
     >
       <SearchTable<Stock, { name?: string; sku_code?: string }>
+        container="plain"
         scroll={{ x: 900 }}
         rowKey="id"
         dataSource={rows}
-        total={total}
+
         loading={loading}
         error={error}
-        {...query}
-        onPageChange={(page, pageSize) => setQuery({ ...query, page, pageSize })}
+        pagination={{
+          current: query.page,
+          pageSize: query.pageSize,
+          total: total,
+          onChange: (page, pageSize) => setQuery({ ...query, page, pageSize }),
+        }}
+
         onRefresh={() => setRevision((value) => value + 1)}
         onSearch={(values) =>
           setQuery({ ...query, page: 1, name: values.name ?? '', sku_code: values.sku_code ?? '' })
@@ -87,12 +93,17 @@ export function StockPickerModal({ warehouseId, onSelect, onClose }: StockPicker
           },
         ]}
         columns={[
-          { title: t('商品'), dataIndex: 'product_name' },
-          { title: 'SKU', dataIndex: 'sku_code' },
-          { title: t('规格'), dataIndex: 'sku_name' },
-          { title: t('可用件数'), dataIndex: 'available' },
-          { title: t('当前单价（元）'), render: (_, row) => (row.price / 100).toFixed(2) },
+          { key: 'product_name', title: t('商品'), dataIndex: 'product_name' },
+          { key: 'sku_code', title: 'SKU', dataIndex: 'sku_code' },
+          { key: 'sku_name', title: t('规格'), dataIndex: 'sku_name' },
+          { key: 'available', title: t('可用件数'), dataIndex: 'available' },
           {
+            key: 'column-4',
+            title: t('当前单价（元）'),
+            render: (_, row) => (row.price / 100).toFixed(2),
+          },
+          {
+            key: 'actions',
             fixed: 'right' as const,
             width: 88,
             className: 'whitespace-nowrap',

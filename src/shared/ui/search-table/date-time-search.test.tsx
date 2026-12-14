@@ -11,13 +11,12 @@ it('原生区间控件保留完整区间值，重置后清空两个端点', asyn
   const search = vi.fn()
   render(
     <SearchTable<{ id: number }, { created_range?: [Dayjs, Dayjs] }>
+      pagination={{ current: 1, pageSize: 20, total: 0, onChange: vi.fn() }}
       rowKey="id"
       dataSource={[]}
-      total={0}
-      page={1}
-      pageSize={20}
+
       loading={false}
-      onPageChange={vi.fn()}
+
       columns={[]}
       onSearch={search}
       searchColumns={[
@@ -58,13 +57,12 @@ it('栅格搜索保留字段绑定和校验，并支持单字段跨列配置', a
   const search = vi.fn()
   render(
     <SearchTable<{ id: number }, { name: string }>
+      pagination={{ current: 1, pageSize: 20, total: 0, onChange: vi.fn() }}
       rowKey="id"
       dataSource={[]}
-      total={0}
-      page={1}
-      pageSize={20}
+
       loading={false}
-      onPageChange={vi.fn()}
+
       columns={[]}
       onSearch={search}
       searchColumns={[

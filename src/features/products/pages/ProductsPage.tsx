@@ -129,14 +129,16 @@ export function ProductsPage({ canEdit }: { canEdit: boolean }) {
 
   // 表格显示商品、默认规格及管理员操作。
   const columns: TableColumnsType<Product> = [
-    { title: t('商品编号'), dataIndex: 'product_code' },
-    { title: t('商品名称'), dataIndex: 'name' },
-    { title: t('SKU 编号'), dataIndex: 'sku_code' },
+    { key: 'product_code', title: t('商品编号'), dataIndex: 'product_code' },
+    { key: 'name', title: t('商品名称'), dataIndex: 'name' },
+    { key: 'sku_code', title: t('SKU 编号'), dataIndex: 'sku_code' },
     {
+      key: 'column-3',
       title: t('价格'),
       render: (_, p) => `¥${Math.floor(p.price / 100)}.${String(p.price % 100).padStart(2, '0')}`,
     },
     {
+      key: 'column-4',
       title: t('状态'),
       render: (_, p) => (
         <Tag color={p.status === 'active' ? 'success' : 'default'}>
@@ -144,8 +146,9 @@ export function ProductsPage({ canEdit }: { canEdit: boolean }) {
         </Tag>
       ),
     },
-    { title: t('描述'), dataIndex: 'description', ellipsis: true },
+    { key: 'description', title: t('描述'), dataIndex: 'description', ellipsis: true },
     {
+      key: 'column-6',
       fixed: 'right' as const,
       width: 104,
       className: 'whitespace-nowrap',
@@ -227,13 +230,19 @@ export function ProductsPage({ canEdit }: { canEdit: boolean }) {
         />
       )}
       <SearchTable<Product, { name?: string; status?: string }>
+        pagination={{
+          current: query.page,
+          pageSize: query.pageSize,
+          total: total,
+          onChange: (page, pageSize) => setQuery({ ...query, page, pageSize }),
+        }}
+        options={{ columnSettings: true }}
+        tableKey="ProductsPage-0"
         rowKey="id"
         columns={columns}
         dataSource={rows}
         loading={loading}
-        page={query.page}
-        pageSize={query.pageSize}
-        total={total}
+
         error={error}
         scroll={{ x: 900 }}
         notice={
@@ -246,7 +255,7 @@ export function ProductsPage({ canEdit }: { canEdit: boolean }) {
           )
         }
         onRefresh={reload}
-        onPageChange={(page, pageSize) => setQuery({ ...query, page, pageSize })}
+
         onSearch={(values) =>
           setQuery({ ...query, page: 1, name: values.name ?? '', status: values.status ?? '' })
         }
@@ -274,8 +283,8 @@ export function ProductsPage({ canEdit }: { canEdit: boolean }) {
             ),
           },
         ]}
-        toolbar={
-          canEdit && (
+        header={{
+          actions: canEdit && (
             <Button
               type="primary"
               onClick={() => openEditor(null)}
@@ -283,8 +292,8 @@ export function ProductsPage({ canEdit }: { canEdit: boolean }) {
             >
               {t('新建商品')}
             </Button>
-          )
-        }
+          ),
+        }}
       />
       {open && (
         <ProductEditorModal

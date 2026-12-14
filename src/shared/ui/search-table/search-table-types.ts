@@ -2,36 +2,68 @@ import type { TableProps } from 'antd'
 import type { ReactNode } from 'react'
 import type { FormColumn } from '../form-fields/form-field-types'
 import type { QueryFormProps } from '../query-form/query-form-types'
+import type { ColumnSetting } from './table-columns'
 
-/** 完全受控的搜索和分页表格；数据请求由页面实现。 */
-export interface SearchTableProps<Row extends object, Filters extends object> {
-  columns: TableProps<Row>['columns']
-  searchColumns?: FormColumn<Filters>[]
-  dataSource: Row[]
-  rowKey: TableProps<Row>['rowKey']
-  loading: boolean
-  page: number
+/** 业务区域原样接受节点，工具按钮由 options 单独管理。 */
+export interface SearchTableHeaderOptions {
+  content?: ReactNode
+  actions?: ReactNode
+  extra?: ReactNode
+}
+export interface SearchTableOptions {
+  reload?: boolean
+  density?: boolean
+  columnSettings?: boolean
+}
+/** 服务端分页完全受控；onChange 仅处理分页动作。 */
+export type SearchTablePagination = Omit<
+  NonNullable<Exclude<TableProps<object>['pagination'], boolean>>,
+  | 'current'
+  | 'pageSize'
+  | 'total'
+  | 'onChange'
+  | 'onShowSizeChange'
+  | 'defaultCurrent'
+  | 'defaultPageSize'
+> & {
+  current: number
   pageSize: number
   total: number
-  onPageChange: (page: number, pageSize: number) => void
+  onChange: (page: number, size: number) => void
+}
+/** 查询、列表和展示偏好组合，请求和选择清理仍归业务管理。 */
+export interface SearchTableProps<Row extends object, Filters extends object = object> {
+  columns: NonNullable<TableProps<Row>['columns']>
+  dataSource: Row[]
+  rowKey: TableProps<Row>['rowKey']
+  loading?: boolean
+  pagination: SearchTablePagination | false
+  searchColumns?: FormColumn<Filters>[]
+  searchProps?: Omit<QueryFormProps<Filters>, 'columns' | 'onSearch' | 'onReset'>
   onSearch?: (filters: Filters) => void | Promise<unknown>
   onReset?: () => void
   onRefresh?: () => void
-  toolbar?: ReactNode
+  header?: SearchTableHeaderOptions | false
+  options?: SearchTableOptions | false
+  columnSettings?: ColumnSetting[]
+  tableKey?: string
+  defaultSize?: TableProps<Row>['size']
+  container?: 'card' | 'plain'
   error?: string
-  scroll?: TableProps<Row>['scroll']
-  /** 业务反馈插槽，公共层不识别具体成功/失败业务。 */
   notice?: ReactNode
-  /** 原生表格扩展，数据和分页仍由受控属性管理。 */
+  scroll?: TableProps<Row>['scroll']
+  rowSelection?: TableProps<Row>['rowSelection']
+  onTableChange?: TableProps<Row>['onChange']
   tableProps?: Omit<
     TableProps<Row>,
-    'columns' | 'dataSource' | 'rowKey' | 'loading' | 'scroll' | 'pagination'
+    | 'columns'
+    | 'dataSource'
+    | 'rowKey'
+    | 'loading'
+    | 'scroll'
+    | 'pagination'
+    | 'size'
+    | 'rowSelection'
+    | 'onChange'
   >
-  /** 分页外观扩展，页码、数量和回调由组件统一管理。 */
-  paginationOptions?: Omit<
-    Exclude<TableProps<Row>['pagination'], false | undefined>,
-    'current' | 'pageSize' | 'total' | 'onChange' | 'defaultCurrent' | 'defaultPageSize'
-  >
-  /** 查询扩展集中配置；字段和回调由上层专用属性唯一管理。 */
-  searchProps?: Omit<QueryFormProps<Filters>, 'columns' | 'onSearch' | 'onReset'>
 }

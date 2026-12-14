@@ -81,28 +81,36 @@ export function WarehousesPage({ canEdit }: { canEdit: boolean }) {
   return (
     <>
       <SearchTable<Warehouse, object>
+        options={{ columnSettings: true }}
+        tableKey="WarehousesPage-0"
         rowKey="id"
         dataSource={rows}
-        total={total}
+
         loading={loading}
-        {...query}
+        pagination={{
+          current: query.page,
+          pageSize: query.pageSize,
+          total: total,
+          onChange: (page, pageSize) => setQuery({ page, pageSize }),
+        }}
         error={error}
-        onPageChange={(page, pageSize) => setQuery({ page, pageSize })}
+
         onRefresh={() => setRevision((value) => value + 1)}
-        toolbar={
-          canEdit && (
+        header={{
+          actions: canEdit && (
             <Button
               type="primary"
               onClick={() => setEditing(null)}
             >
               {t('新增仓库')}
             </Button>
-          )
-        }
+          ),
+        }}
         columns={[
-          { title: t('编码'), dataIndex: 'code' },
-          { title: t('名称'), dataIndex: 'name' },
+          { key: 'code', title: t('编码'), dataIndex: 'code' },
+          { key: 'name', title: t('名称'), dataIndex: 'name' },
           {
+            key: 'column-2',
             title: t('状态'),
             render: (_, row) => (
               <Space
@@ -115,6 +123,7 @@ export function WarehousesPage({ canEdit }: { canEdit: boolean }) {
             ),
           },
           {
+            key: 'actions',
             title: t('操作'),
             render: (_, row) =>
               canEdit && (

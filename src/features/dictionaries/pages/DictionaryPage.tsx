@@ -1,18 +1,6 @@
 import { BaseDrawer } from '../../../shared/ui/base-drawer/BaseDrawer'
 import { useTranslation } from 'react-i18next'
-import {
-  Alert,
-  Button,
-  Card,
-  Empty,
-  Input,
-  Modal,
-  Result,
-  Select,
-  Spin,
-  Tag,
-  Typography,
-} from 'antd'
+import { Alert, Button, Empty, Input, Modal, Result, Select, Spin, Tag, Typography } from 'antd'
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router'
 
@@ -75,6 +63,10 @@ export function DictionaryPage({ username }: { username: string }) {
   const [drawer, setDrawer] = useState(false)
   const [notice, setNotice] = useState<string>()
   const [syncError, setSyncError] = useState<string>()
+  // 同步按钮与写入后同步共享互斥，避免重复强制拉取。
+  const [syncing, setSyncing] = useState(false)
+  const syncPending = useRef(false)
+  const syncGeneration = useRef(0)
   const [navigationError, setNavigationError] = useState<string>()
   const navigationPending = useRef(false)
   const visibleType = useRef(selected)
@@ -96,12 +88,25 @@ export function DictionaryPage({ username }: { username: string }) {
     setParams(id ? { type_id: String(id) } : {}, { replace })
   }
   /** 同步失败与保存失败分开反馈，缓存写入失败不会导致重复提交管理操作。 */
-  async function syncSnapshot() {
+  async function syncSnapshot(force = false) {
+    if (syncPending.current && !force) {
+      return
+    }
+    const generation = ++syncGeneration.current
+    syncPending.current = true
+    setSyncing(true)
     setSyncError(undefined)
     try {
       await store?.refresh(true)
     } catch {
-      setSyncError(t('修改已保存，可用字典同步失败，请重试同步。'))
+      if (generation === syncGeneration.current) {
+        setSyncError(t('修改已保存，可用字典同步失败，请重试同步。'))
+      }
+    } finally {
+      if (generation === syncGeneration.current) {
+        syncPending.current = false
+        setSyncing(false)
+      }
     }
   }
   const mutation = useDurableMutation<DictionaryWrite, DictionaryResult>({
@@ -112,10 +117,11 @@ export function DictionaryPage({ username }: { username: string }) {
       setNotice(t('字典修改已保存；若当前筛选不匹配，新记录可能不在列表中显示。'))
       setRevision((n) => n + 1)
       if (value.type) {
-        if (selectedRef.current !== value.type.id) {
-          commitSelection(value.type.id)
-        } else {
+        if (selectedRef.current === value.type.id) {
           setDetail(value.type)
+        } else if (editor?.kind === 'type' && !editor.id) {
+          // 新建可跳转到新类型；编辑或启停其他行不改变当前选择。
+          commitSelection(value.type.id)
         }
       }
       if (value.item?.type_id && selectedRef.current !== value.item.type_id) {
@@ -123,7 +129,7 @@ export function DictionaryPage({ username }: { username: string }) {
       } else if (value.item && editor?.kind === 'item' && !editor.id) {
         setRightQuery((query) => ({ ...query, page: 1 }))
       }
-      void syncSnapshot()
+      void syncSnapshot(true)
     },
   })
   const blocked = mutation.busy || !!mutation.pending
@@ -292,10 +298,11 @@ export function DictionaryPage({ username }: { username: string }) {
         <Button
           variant="text"
           size="small"
+          autoInsertSpace={false}
           color={disabling ? 'danger' : 'primary'}
           disabled={blocked || !record.capabilities.can_change_status}
         >
-          {disabling ? t('停用') : t('启用')}
+          {disabling ? t(kind === 'type' ? '禁用' : '停用') : t('启用')}
         </Button>
       </PagePopconfirm>
     )
@@ -316,7 +323,26 @@ export function DictionaryPage({ username }: { username: string }) {
         setDrawer(false)
         setEditor({ kind: 'type' })
       }}
-      onRefresh={() => setRevision((n) => n + 1)}
+      onSync={() => void syncSnapshot()}
+      syncing={syncing}
+      renderActions={(record) => (
+        <>
+          <Button
+            variant="text"
+            size="small"
+            color="primary"
+            disabled={blocked || !record.capabilities.can_edit}
+            onClick={() => {
+              mutation.setError(undefined)
+              setDrawer(false)
+              setEditor({ kind: 'type', id: record.id })
+            }}
+          >
+            {t('编辑类型')}
+          </Button>
+          {statusAction(record, 'type')}
+        </>
+      )}
     />
   )
   return (
@@ -363,14 +389,8 @@ export function DictionaryPage({ username }: { username: string }) {
           }
         />
       )}
-      <div className="flex flex-wrap gap-3">
-        <Button
-          className="xl:hidden"
-          onClick={() => setDrawer(true)}
-        >
-          {t('选择字典类型')}
-        </Button>
-        <Button onClick={() => void syncSnapshot()}>{t('同步可用字典')}</Button>
+      <div className="flex flex-wrap gap-3 xl:hidden">
+        <Button onClick={() => setDrawer(true)}>{t('选择字典类型')}</Button>
       </div>
       <div className="grid grid-cols-1 items-start gap-3 xl:grid-cols-[300px_minmax(0,1fr)]">
         <aside className="hidden xl:block">{panel}</aside>
@@ -414,84 +434,85 @@ export function DictionaryPage({ username }: { username: string }) {
                 )}
                 {!detail && rightLoading && <Spin />}
                 {detail && (
-                  <Card>
-                    <div className="flex flex-wrap items-start justify-between gap-3">
-                      <div>
-                        <Typography.Text strong>{detail.name}</Typography.Text>
-                        <p>
-                          <Typography.Text copyable>{detail.code}</Typography.Text>
-                        </p>
-                        <Tag>{detail.source === 'builtin' ? t('内置') : t('自定义')}</Tag>
-                        <Tag color={detail.status === 'active' ? 'success' : 'default'}>
-                          {detail.status === 'active' ? t('启用') : t('停用')}
-                        </Tag>
-                        {detail.description && (
-                          <p className="mt-3 wrap-anywhere">{detail.description}</p>
-                        )}
-                      </div>
-                      <div>
-                        <Button
-                          variant="text"
-                          size="small"
-                          color="primary"
-                          disabled={blocked || !detail.capabilities.can_edit}
-                          onClick={() => {
-                            mutation.setError(undefined)
-                            setEditor({ kind: 'type', id: detail.id })
-                          }}
-                        >
-                          {t('编辑类型')}
-                        </Button>
-                        {statusAction(detail, 'type')}
-                      </div>
-                    </div>
-                    {!types.some((type) => type.id === selected) && !leftLoading && (
-                      <Alert
-                        className="mt-4"
-                        type="info"
-                        title={t('当前类型不在当前列表中，右侧仍保持该类型。')}
-                      />
-                    )}
-                    {detail.status === 'inactive' && (
-                      <Alert
-                        className="mt-4"
-                        type="warning"
-                        title={t(
-                          '当前类型已停用，可继续维护选项；选项不会提供给新业务，历史单据不受影响。',
-                        )}
-                      />
-                    )}
-                  </Card>
-                )}
-                {detail && (
                   <SearchTable<DictionaryRecord, { keyword?: string; status?: string }>
+                    pagination={{
+                      current: rightQuery.page,
+                      pageSize: rightQuery.pageSize,
+                      total: total,
+                      onChange: (page, pageSize) =>
+                        setRightQuery({ ...rightQuery, page, pageSize }),
+                    }}
+                    options={{ columnSettings: true }}
+                    tableKey="DictionaryPage-0"
                     key={selected}
                     rowKey="id"
                     dataSource={rows}
                     loading={rightLoading}
                     error={rightError}
-                    total={total}
-                    page={rightQuery.page}
-                    pageSize={rightQuery.pageSize}
+
                     scroll={{ x: 1000 }}
-                    onPageChange={(page, pageSize) =>
-                      setRightQuery({ ...rightQuery, page, pageSize })
-                    }
+
                     onSearch={(values) =>
                       setRightQuery({ ...values, page: 1, pageSize: rightQuery.pageSize })
                     }
                     onRefresh={() => setRevision((n) => n + 1)}
-                    toolbar={
-                      <Button
-                        type="primary"
-                        disabled={blocked}
-                        onClick={() => {
-                          mutation.setError(undefined)
-                          setEditor({ kind: 'item', typeId: selected })
-                        }}
-                      >
-                        {t('新建字典项')}
-                      </Button>
+                    header={{
+                      content: (
+                        <div className="flex min-w-0 flex-wrap items-center gap-2">
+                          <Typography.Text strong>{detail.name}</Typography.Text>
+                          <Typography.Text
+                            type="secondary"
+                            copyable
+                          >
+                            {detail.code}
+                          </Typography.Text>
+                          {detail.status === 'inactive' && <Tag>{t('停用')}</Tag>}
+                        </div>
+                      ),
+                      actions: (
+                        <Button
+                          type="primary"
+                          disabled={blocked}
+                          onClick={() => {
+                            mutation.setError(undefined)
+                            setEditor({ kind: 'item', typeId: selected })
+                          }}
+                        >
+                          {t('新建字典项')}
+                        </Button>
+                      ),
+                    }}
+                    notice={
+                      ((!types.some((type) => type.id === selected) && !leftLoading) ||
+                        detail.status === 'inactive') && (
+                        <div className="flex flex-col gap-3">
+                          {!types.some((type) => type.id === selected) && !leftLoading && (
+                            <Alert
+                              type="info"
+                              title={t('当前类型不在当前列表中，右侧仍保持该类型。')}
+                              action={
+                                <Button
+                                  size="small"
+                                  disabled={blocked}
+                                  onClick={() =>
+                                    setLeftQuery({ page: 1, pageSize: leftQuery.pageSize })
+                                  }
+                                >
+                                  {t('dictionary.clearFilters')}
+                                </Button>
+                              }
+                            />
+                          )}
+                          {detail.status === 'inactive' && (
+                            <Alert
+                              type="warning"
+                              title={t(
+                                '当前类型已停用，可继续维护选项；选项不会提供给新业务，历史单据不受影响。',
+                              )}
+                            />
+                          )}
+                        </div>
+                      )
                     }
                     searchColumns={[
                       {
@@ -516,13 +537,15 @@ export function DictionaryPage({ username }: { username: string }) {
                       },
                     ]}
                     columns={[
-                      { title: t('名称'), dataIndex: 'label' },
+                      { key: 'label', title: t('名称'), dataIndex: 'label' },
                       {
+                        key: 'column-1',
                         title: t('编码'),
                         render: (_, row) => <Typography.Text copyable>{row.code}</Typography.Text>,
                       },
-                      { title: t('排序'), dataIndex: 'sort_order' },
+                      { key: 'sort_order', title: t('排序'), dataIndex: 'sort_order' },
                       {
+                        key: 'column-3',
                         title: t('状态'),
                         render: (_, row) => (
                           <Tag color={row.status === 'active' ? 'success' : 'default'}>
@@ -530,9 +553,19 @@ export function DictionaryPage({ username }: { username: string }) {
                           </Tag>
                         ),
                       },
-                      { title: t('说明'), dataIndex: 'description', ellipsis: true },
-                      { title: t('更新时间'), render: (_, row) => formatDateTime(row.updated_at) },
                       {
+                        key: 'description',
+                        title: t('说明'),
+                        dataIndex: 'description',
+                        ellipsis: true,
+                      },
+                      {
+                        key: 'column-5',
+                        title: t('更新时间'),
+                        render: (_, row) => formatDateTime(row.updated_at),
+                      },
+                      {
+                        key: 'actions',
                         title: t('操作'),
                         fixed: 'right',
                         width: 128,

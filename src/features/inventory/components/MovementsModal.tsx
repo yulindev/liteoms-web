@@ -51,17 +51,24 @@ export function MovementsModal({ stock, onClose }: { stock: Stock; onClose: () =
       onRequestClose={onClose}
     >
       <SearchTable<Movement, object>
+        container="plain"
         rowKey="id"
         dataSource={rows}
         loading={loading}
-        total={total}
-        {...query}
+
+        pagination={{
+          current: query.page,
+          pageSize: query.pageSize,
+          total: total,
+          onChange: (page, pageSize) => setQuery({ page, pageSize }),
+        }}
         error={error}
         onRefresh={() => setRevision((value) => value + 1)}
-        onPageChange={(page, pageSize) => setQuery({ page, pageSize })}
+
         scroll={{ x: 800 }}
         columns={[
           {
+            key: 'column-0',
             title: t('类型'),
             render: (_, row) =>
               row.type === 'receipt'
@@ -70,13 +77,17 @@ export function MovementsModal({ stock, onClose }: { stock: Stock; onClose: () =
                   ? t('订单出库')
                   : t('盘点调整'),
           },
-          { title: t('变化'), dataIndex: 'quantity_change' },
-          { title: t('变更前'), dataIndex: 'before_on_hand' },
-          { title: t('变更后'), dataIndex: 'after_on_hand' },
-          { title: t('操作人 ID'), dataIndex: 'operator_id' },
-          { title: t('原因分类快照'), dataIndex: 'reason_label_snapshot' },
-          { title: t('原因'), dataIndex: 'reason' },
-          { title: t('时间'), render: (_, row) => formatDateTime(row.created_at) },
+          { key: 'quantity_change', title: t('变化'), dataIndex: 'quantity_change' },
+          { key: 'before_on_hand', title: t('变更前'), dataIndex: 'before_on_hand' },
+          { key: 'after_on_hand', title: t('变更后'), dataIndex: 'after_on_hand' },
+          { key: 'operator_id', title: t('操作人 ID'), dataIndex: 'operator_id' },
+          {
+            key: 'reason_label_snapshot',
+            title: t('原因分类快照'),
+            dataIndex: 'reason_label_snapshot',
+          },
+          { key: 'reason', title: t('原因'), dataIndex: 'reason' },
+          { key: 'column-7', title: t('时间'), render: (_, row) => formatDateTime(row.created_at) },
         ]}
       />
     </BaseDrawer>

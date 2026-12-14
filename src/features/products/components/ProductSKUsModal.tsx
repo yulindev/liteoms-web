@@ -87,26 +87,39 @@ export function ProductSKUsModal({ productId, canEdit, onClose }: ProductSKUsMod
       onRequestClose={onClose}
     >
       <SearchTable<SKU, object>
+        pagination={{
+          ...{ showSizeChanger: false },
+          current: page,
+          pageSize: 20,
+          total: total,
+          onChange: setPage,
+        }}
+        container="plain"
         rowKey="id"
         dataSource={rows}
-        total={total}
+
         loading={loading}
         error={error}
-        page={page}
-        pageSize={20}
-        paginationOptions={{ showSizeChanger: false }}
-        onPageChange={setPage}
+
         onRefresh={() => setRevision((value) => value + 1)}
-        toolbar={canEdit && <Button onClick={() => setEditing(null)}>{t('新增 SKU')}</Button>}
+        header={{
+          actions: canEdit && <Button onClick={() => setEditing(null)}>{t('新增 SKU')}</Button>,
+        }}
         columns={[
-          { title: t('编码'), dataIndex: 'sku_code' },
-          { title: t('规格'), dataIndex: 'name' },
-          { title: t('单价（元）'), render: (_, row) => (row.price / 100).toFixed(2) },
+          { key: 'sku_code', title: t('编码'), dataIndex: 'sku_code' },
+          { key: 'name', title: t('规格'), dataIndex: 'name' },
           {
+            key: 'column-2',
+            title: t('单价（元）'),
+            render: (_, row) => (row.price / 100).toFixed(2),
+          },
+          {
+            key: 'column-3',
             title: t('状态'),
             render: (_, row) => (row.status === 'active' ? t('可销售') : t('停售')),
           },
           {
+            key: 'actions',
             title: t('操作'),
             render: (_, row) =>
               canEdit && (

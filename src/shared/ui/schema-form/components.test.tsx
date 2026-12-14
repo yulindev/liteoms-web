@@ -76,14 +76,12 @@ describe('公共配置组件', () => {
       paginate = vi.fn()
     render(
       <SearchTable<{ id: number }, { keyword: string }>
+        pagination={{ current: 1, pageSize: 20, total: 40, onChange: paginate }}
         columns={[{ title: 'ID', dataIndex: 'id' }]}
         rowKey="id"
         dataSource={[{ id: 1 }]}
         loading={false}
-        page={1}
-        pageSize={20}
-        total={40}
-        onPageChange={paginate}
+
         onSearch={search}
         onReset={reset}
         searchColumns={[{ key: 'keyword', label: '关键词', element: <Input /> }]}

@@ -113,3 +113,5 @@ npm run build
 编辑与详情统一使用 BaseModal、BaseDrawer；无按钮的 SchemaForm 通过表单 ID 关联固定底部保存入口。组件选择、尺寸、加载与提交、草稿关闭检查及缓存页面行为见[公共弹框与抽屉说明](docs/base-overlays.md)。
 
 查询区与表格组合、两行折叠、操作区 offset、字段联动及 UI 目录约定见[查询与提交表单](docs/forms.md)。
+
+SearchTable 头部采用自定义业务节点与内置图标工具组合，支持 card/plain、列显示及账号隔离的会话偏好，分页统一为受控对象。接口和迁移说明见[查询表格](docs/search-table.md)。

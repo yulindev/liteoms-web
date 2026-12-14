@@ -11,7 +11,7 @@
 
 尺寸、两行折叠、offset、重置语义、字段关联及迁移约定见[查询与提交表单](forms.md)。SchemaForm 不再提供 actions/onReset；弹层保存按钮通过 submitFormId 关联原生表单。SearchTable 的查询扩展集中到 searchProps，旧 searchGrid/searchFormProps 已移除。
 
-表格数据、columns、rowKey、loading、page、pageSize、total 和 onPageChange 保持受控；tableProps、paginationOptions 保留原生扩展，不能覆盖已明确管理的数据和分页字段。搜索及重置回到第一页由业务 onSearch 统一处理；删除后页码回退仍属业务数据逻辑。
+表格数据、columns、rowKey、loading 和 pagination 保持受控；tableProps 保留其他原生扩展，不能覆盖已明确管理的数据、展示状态和分页字段。旧顶层分页属性及 paginationOptions 已合并为分页对象，toolbar 改为 header.actions。具体头部、列设置和事件约定见[查询表格](search-table.md)。搜索及重置回到第一页由业务 onSearch 统一处理；删除后页码回退仍属业务数据逻辑。
 
 ## 库存接入
 

@@ -82,5 +82,7 @@
   "导入项 #{{value0}}": "Import item #{{value0}}",
   "导入任务 #{{value0}} 已建立，后台将逐项处理。": "Import task #{{value0}} created. Items will be processed in the background.",
   "导入项 #{{value0}} 已进入第 {{value1}} 轮。": "Import item #{{value0}} entered round {{value1}}.",
-  "导入任务 #{{value0}}": "Import task #{{value0}}"
+  "导入任务 #{{value0}}": "Import task #{{value0}}",
+  "imports.import": "Import",
+  "imports.sample": "Sample"
 }

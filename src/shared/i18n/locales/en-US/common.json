@@ -139,5 +139,14 @@
   "overlay.closeError": "Unable to close right now. Please retry.",
   "query.expand": "Expand filters",
   "query.collapse": "Collapse filters",
-  "query.error": "Search failed. Please try again."
+  "query.error": "Search failed. Please try again.",
+  "table.columns": "Columns",
+  "table.required": "Required",
+  "table.density": "Density",
+  "table.large": "Comfortable",
+  "table.middle": "Default",
+  "table.small": "Compact",
+  "table.loadFailed": "Failed to load data",
+  "table.total": "{{total}} records",
+  "table.resetSettings": "Reset table settings"
 }

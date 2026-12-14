@@ -1,6 +1,7 @@
+import { SearchTable } from '../../../shared/ui/search-table/SearchTable'
 import { BaseOverlayActions } from '../../../shared/ui/base-overlay/base-overlay-context'
 import { useTranslation } from 'react-i18next'
-import { Alert, Button, Form, Input, InputNumber, Select, Space, Table } from 'antd'
+import { Alert, Button, Form, Input, InputNumber, Select, Space } from 'antd'
 import { useState } from 'react'
 
 import { t } from '../../../shared/i18n'
@@ -157,20 +158,29 @@ export function CreateOrderModal({
         <span>{t('最多 50 行；库存与成交金额以提交结果为准。')}</span>
       </Space>
       <div data-page-dirty={lines.length > 0 ? 'true' : undefined}>
-        <Table<DraftLine>
+        <SearchTable<DraftLine>
+          container="plain"
+          header={false}
+          options={false}
           scroll={{ x: 900 }}
           rowKey={(line) => line.stock.sku_id}
           dataSource={lines}
           pagination={false}
           columns={[
             {
+              key: 'column-0',
               title: t('商品 / 规格'),
               render: (_, line) => `${line.stock.product_name} / ${line.stock.sku_name}`,
             },
-            { title: 'SKU', render: (_, line) => line.stock.sku_code },
-            { title: t('查询时可用'), render: (_, line) => line.stock.available },
-            { title: t('单价（元）'), render: (_, line) => formatMoney(line.stock.price) },
+            { key: 'column-1', title: 'SKU', render: (_, line) => line.stock.sku_code },
+            { key: 'column-2', title: t('查询时可用'), render: (_, line) => line.stock.available },
             {
+              key: 'column-3',
+              title: t('单价（元）'),
+              render: (_, line) => formatMoney(line.stock.price),
+            },
+            {
+              key: 'column-4',
               title: t('数量'),
               render: (_, line) => (
                 <InputNumber
@@ -191,6 +201,7 @@ export function CreateOrderModal({
               ),
             },
             {
+              key: 'actions',
               fixed: 'right' as const,
               width: 88,
               className: 'whitespace-nowrap',

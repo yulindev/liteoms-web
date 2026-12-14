@@ -59,15 +59,20 @@ export function SKUPickerModal({
       onRequestClose={onClose}
     >
       <SearchTable<SKU, { keyword?: string }>
+        pagination={{
+          ...{ showSizeChanger: false },
+          current: query.page,
+          pageSize: 20,
+          total: total,
+          onChange: (page) => setQuery({ ...query, page }),
+        }}
+        container="plain"
         rowKey="id"
         dataSource={rows}
-        total={total}
+
         loading={loading}
         error={error}
-        page={query.page}
-        pageSize={20}
-        paginationOptions={{ showSizeChanger: false }}
-        onPageChange={(page) => setQuery({ ...query, page })}
+
         onRefresh={() => setRevision((value) => value + 1)}
         onSearch={(values) => setQuery({ page: 1, keyword: values.keyword ?? '' })}
         searchColumns={[
@@ -79,11 +84,16 @@ export function SKUPickerModal({
           },
         ]}
         columns={[
-          { title: t('商品'), dataIndex: 'product_name' },
-          { title: t('SKU 编码'), dataIndex: 'sku_code' },
-          { title: t('规格'), dataIndex: 'name' },
-          { title: t('单价（元）'), render: (_, row) => (row.price / 100).toFixed(2) },
+          { key: 'product_name', title: t('商品'), dataIndex: 'product_name' },
+          { key: 'sku_code', title: t('SKU 编码'), dataIndex: 'sku_code' },
+          { key: 'name', title: t('规格'), dataIndex: 'name' },
           {
+            key: 'column-3',
+            title: t('单价（元）'),
+            render: (_, row) => (row.price / 100).toFixed(2),
+          },
+          {
+            key: 'actions',
             title: t('操作'),
             render: (_, row) => (
               <Button

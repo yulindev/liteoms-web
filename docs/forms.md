@@ -40,7 +40,7 @@ Switch、Checkbox 通过 itemProps.valuePropName 绑定。动态明细可用 Sch
 
 ## SearchTable 接入
 
-SearchTable.columns 为表格列，searchColumns 为查询字段，onSearch/onReset 为唯一查询及重置通知入口；searchProps 配置其余 QueryForm 能力，例如初始值、Form 实例、grid 和折叠状态。searchProps 不允许重复声明 columns/onSearch/onReset。旧 searchGrid、searchFormProps 已移除。
+表格头部及分页见[查询表格](search-table.md)。SearchTable.columns 为表格列，searchColumns 为查询字段，onSearch/onReset 为唯一查询及重置通知入口；searchProps 配置其余 QueryForm 能力，例如初始值、Form 实例、grid 和折叠状态。searchProps 不允许重复声明 columns/onSearch/onReset。旧 searchGrid、searchFormProps 已移除。
 
 loading 默认同步查询按钮，可通过 searchProps.loading 独立设置。无查询字段时不渲染查询区。输入草稿归 QueryForm，已应用条件、数据、页码和每页数量归业务页面；刷新和翻页继续使用已应用条件。业务 onSearch 负责重置第一页、取消旧查询及旧结果保护。不要在 onReset 再次更新查询，否则会重复触发。
 

@@ -95,6 +95,22 @@ beforeEach(() => {
   })
 })
 
+it('标签栏右侧紧凑按钮在切换分组后仍可使用，导入入口沿用业务约束', async () => {
+  render(<ImportsPage username="admin" />)
+  const actions = within(document.querySelector('[data-import-actions]') as HTMLElement)
+  expect(document.querySelector('[data-import-actions]')?.closest('.ant-tabs-nav')).not.toBeNull()
+  expect(actions.getByRole('button', { name: '下载样例' })).toBeTruthy()
+  await waitFor(() =>
+    expect((actions.getByRole('button', { name: '导入 JSON' }) as HTMLButtonElement).disabled).toBe(
+      false,
+    ),
+  )
+  fireEvent.click(screen.getByRole('tab', { name: '全部导入项 / 异常定位' }))
+  fireEvent.click(actions.getByRole('button', { name: '导入 JSON' }))
+  expect(await screen.findByRole('dialog')).toBeTruthy()
+  expect(within(screen.getByRole('dialog')).getByLabelText('JSON 内容')).toBeTruthy()
+})
+
 it('未知导入结果恢复原请求，不产生第二个任务请求号', async () => {
   const input = {
     kind: 'submit',

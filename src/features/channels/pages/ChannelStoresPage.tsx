@@ -298,14 +298,21 @@ function MappingList({ store, onClose }: { store: Store; onClose: () => void }) 
         title={t('配置变更只影响新解析。历史任务需要先预览并明确重新解析，才使用新的映射和仓库。')}
       />
       <SearchTable<Mapping, { keyword?: string }>
+        pagination={{
+          current: query.page,
+          pageSize: query.pageSize,
+          total: total,
+          onChange: (page, pageSize) => setQuery({ ...query, page, pageSize }),
+        }}
+        container="plain"
+        options={{ columnSettings: true }}
+        tableKey="ChannelStoresPage-0"
         rowKey="id"
         dataSource={rows}
-        total={total}
+
         loading={loading}
         error={error}
-        page={query.page}
-        pageSize={query.pageSize}
-        onPageChange={(page, pageSize) => setQuery({ ...query, page, pageSize })}
+
         onRefresh={() => setRevision((value) => value + 1)}
         onSearch={(values) => setQuery({ ...query, keyword: values.keyword ?? '', page: 1 })}
         searchColumns={[
@@ -316,20 +323,23 @@ function MappingList({ store, onClose }: { store: Store; onClose: () => void }) 
             rules: [{ max: 128 }],
           },
         ]}
-        toolbar={
-          <Button
-            type="primary"
-            onClick={() => setEditor({})}
-          >
-            {t('新建映射')}
-          </Button>
-        }
+        header={{
+          actions: (
+            <Button
+              type="primary"
+              onClick={() => setEditor({})}
+            >
+              {t('新建映射')}
+            </Button>
+          ),
+        }}
         columns={[
-          { title: t('外部 SKU'), dataIndex: 'external_sku_code' },
-          { title: t('内部 SKU'), dataIndex: 'sku_code' },
-          { title: t('规格'), dataIndex: 'sku_name' },
-          { title: t('版本'), dataIndex: 'version' },
+          { key: 'external_sku_code', title: t('外部 SKU'), dataIndex: 'external_sku_code' },
+          { key: 'sku_code', title: t('内部 SKU'), dataIndex: 'sku_code' },
+          { key: 'sku_name', title: t('规格'), dataIndex: 'sku_name' },
+          { key: 'version', title: t('版本'), dataIndex: 'version' },
           {
+            key: 'actions',
             title: t('操作'),
             render: (_, row) => (
               <Button
@@ -412,15 +422,21 @@ export function ChannelStoresPage() {
   return (
     <>
       <SearchTable<Store, { keyword?: string }>
+        pagination={{
+          current: query.page,
+          pageSize: query.pageSize,
+          total: total,
+          onChange: (page, pageSize) => setQuery({ ...query, page, pageSize }),
+        }}
+        options={{ columnSettings: true }}
+        tableKey="ChannelStoresPage-1"
         scroll={{ x: 1100 }}
         rowKey="id"
         dataSource={rows}
-        total={total}
+
         loading={loading}
         error={error ?? optionsError}
-        page={query.page}
-        pageSize={query.pageSize}
-        onPageChange={(page, pageSize) => setQuery({ ...query, page, pageSize })}
+
         onRefresh={() => setRevision((value) => value + 1)}
         onSearch={(values) => setQuery({ ...query, keyword: values.keyword ?? '', page: 1 })}
         searchColumns={[
@@ -431,26 +447,30 @@ export function ChannelStoresPage() {
             rules: [{ max: 128 }],
           },
         ]}
-        toolbar={
-          <Button
-            type="primary"
-            disabled={!!optionsError}
-            onClick={() => setEditor({})}
-          >
-            {t('新建店铺')}
-          </Button>
-        }
+        header={{
+          actions: (
+            <Button
+              type="primary"
+              disabled={!!optionsError}
+              onClick={() => setEditor({})}
+            >
+              {t('新建店铺')}
+            </Button>
+          ),
+        }}
         columns={[
-          { title: t('编码'), dataIndex: 'code' },
-          { title: t('名称'), dataIndex: 'name' },
-          { title: t('渠道'), render: () => t('模拟渠道') },
-          { title: t('仓库'), dataIndex: 'warehouse_name' },
+          { key: 'code', title: t('编码'), dataIndex: 'code' },
+          { key: 'name', title: t('名称'), dataIndex: 'name' },
+          { key: 'column-2', title: t('渠道'), render: () => t('模拟渠道') },
+          { key: 'warehouse_name', title: t('仓库'), dataIndex: 'warehouse_name' },
           {
+            key: 'column-4',
             title: t('状态'),
             render: (_, row) => (row.status === 'active' ? t('启用') : t('停用')),
           },
-          { title: t('版本'), dataIndex: 'version' },
+          { key: 'version', title: t('版本'), dataIndex: 'version' },
           {
+            key: 'actions',
             fixed: 'right' as const,
             width: 168,
             className: 'whitespace-nowrap',

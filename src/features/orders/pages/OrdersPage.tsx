@@ -142,29 +142,38 @@ export function OrdersPage({ isAdmin, username }: { isAdmin: boolean; username: 
         />
       )}
       <SearchTable<Order, Omit<OrderQuery, 'page' | 'pageSize'>>
+        pagination={{
+          current: query.page,
+          pageSize: query.pageSize,
+          total: total,
+          onChange: (page, pageSize) => setQuery({ ...query, page, pageSize }),
+        }}
+        options={{ columnSettings: true }}
+        tableKey="OrdersPage-0"
         rowKey="id"
         dataSource={rows}
-        total={total}
+
         loading={loading}
-        page={query.page}
-        pageSize={query.pageSize}
+
         error={queryError ?? optionsError}
         scroll={{ x: 1500 }}
-        onPageChange={(page, pageSize) => setQuery({ ...query, page, pageSize })}
+
         onRefresh={() => setRevision((value) => value + 1)}
         onSearch={(values) => setQuery({ ...values, page: 1, pageSize: query.pageSize })}
-        toolbar={
-          <Button
-            type="primary"
-            disabled={mutation.busy || !!mutation.pending || !!optionsError}
-            onClick={() => {
-              mutation.setError(undefined)
-              setCreating(true)
-            }}
-          >
-            {t('创建订单')}
-          </Button>
-        }
+        header={{
+          actions: (
+            <Button
+              type="primary"
+              disabled={mutation.busy || !!mutation.pending || !!optionsError}
+              onClick={() => {
+                mutation.setError(undefined)
+                setCreating(true)
+              }}
+            >
+              {t('创建订单')}
+            </Button>
+          ),
+        }}
         searchColumns={[
           {
             key: 'order_no',
@@ -267,22 +276,37 @@ export function OrdersPage({ isAdmin, username }: { isAdmin: boolean; username: 
             : []),
         ]}
         columns={[
-          { title: t('订单号'), dataIndex: 'order_no' },
+          { key: 'order_no', title: t('订单号'), dataIndex: 'order_no' },
           {
+            key: 'column-1',
             title: t('来源'),
             render: (_, row) => (row.source_type === 'manual' ? t('手工') : t('渠道')),
           },
-          { title: t('仓库'), dataIndex: 'warehouse_name' },
-          { title: t('客户参考信息'), dataIndex: 'customer_reference' },
-          { title: t('总额（元）'), render: (_, row) => formatMoney(row.total_amount) },
+          { key: 'warehouse_name', title: t('仓库'), dataIndex: 'warehouse_name' },
+          { key: 'customer_reference', title: t('客户参考信息'), dataIndex: 'customer_reference' },
           {
+            key: 'column-4',
+            title: t('总额（元）'),
+            render: (_, row) => formatMoney(row.total_amount),
+          },
+          {
+            key: 'column-5',
             title: t('订购 / 待处理 / 出库 / 取消'),
             render: (_, row) =>
               `${row.ordered_quantity} / ${row.remaining_quantity} / ${row.shipped_quantity} / ${row.cancelled_quantity}`,
           },
-          { title: t('结果'), render: (_, row) => <Tag>{t(OUTCOMES[row.outcome])}</Tag> },
-          { title: t('创建时间'), render: (_, row) => formatDateTime(row.created_at) },
           {
+            key: 'column-6',
+            title: t('结果'),
+            render: (_, row) => <Tag>{t(OUTCOMES[row.outcome])}</Tag>,
+          },
+          {
+            key: 'column-7',
+            title: t('创建时间'),
+            render: (_, row) => formatDateTime(row.created_at),
+          },
+          {
+            key: 'actions',
             fixed: 'right' as const,
             width: isAdmin ? 232 : 160,
             className: 'whitespace-nowrap',

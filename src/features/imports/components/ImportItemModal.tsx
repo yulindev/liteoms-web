@@ -1,6 +1,6 @@
 import { useId, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Alert, Button, Descriptions, Form, Input, Space, Spin, Table, Tabs } from 'antd'
+import { Alert, Button, Descriptions, Form, Input, Space, Spin, Tabs } from 'antd'
 
 import { formatDateTime } from '../../../shared/i18n/format'
 import { t } from '../../../shared/i18n'
@@ -49,27 +49,33 @@ function ResolutionView({ resolution }: { resolution: Resolution | null }) {
           { key: 'reason', label: t('原因'), children: resolution.reason },
         ]}
       />
-      <Table
+      <SearchTable
+        container="plain"
+        header={false}
+        options={false}
         rowKey="sku_id"
-        size="small"
+        defaultSize="small"
         pagination={false}
         dataSource={resolution.plan.items}
         columns={[
-          { title: t('内部 SKU ID'), dataIndex: 'sku_id' },
-          { title: t('数量'), dataIndex: 'quantity' },
-          { title: t('成交价（元）'), render: (_, row) => formatMoney(row.price) },
+          { key: 'sku_id', title: t('内部 SKU ID'), dataIndex: 'sku_id' },
+          { key: 'quantity', title: t('数量'), dataIndex: 'quantity' },
+          { key: 'column-2', title: t('成交价（元）'), render: (_, row) => formatMoney(row.price) },
         ]}
       />
-      <Table
+      <SearchTable
+        container="plain"
+        header={false}
+        options={false}
         rowKey="external_sku_code"
-        size="small"
+        defaultSize="small"
         pagination={false}
         dataSource={resolution.mappings}
         columns={[
-          { title: t('外部 SKU'), dataIndex: 'external_sku_code' },
-          { title: t('映射 ID'), dataIndex: 'mapping_id' },
-          { title: t('映射版本'), dataIndex: 'mapping_version' },
-          { title: t('内部 SKU ID'), dataIndex: 'sku_id' },
+          { key: 'external_sku_code', title: t('外部 SKU'), dataIndex: 'external_sku_code' },
+          { key: 'mapping_id', title: t('映射 ID'), dataIndex: 'mapping_id' },
+          { key: 'mapping_version', title: t('映射版本'), dataIndex: 'mapping_version' },
+          { key: 'sku_id', title: t('内部 SKU ID'), dataIndex: 'sku_id' },
         ]}
       />
     </>
@@ -147,19 +153,25 @@ function ExternalFacts({ externalId }: { externalId: number }) {
         </>
       )}
       <SearchTable<Resolution, object>
+        container="plain"
         rowKey="id"
         loading={loading}
         dataSource={rows}
-        total={total}
-        {...query}
-        onPageChange={(page, pageSize) => setQuery({ page, pageSize })}
+
+        pagination={{
+          current: query.page,
+          pageSize: query.pageSize,
+          total: total,
+          onChange: (page, pageSize) => setQuery({ page, pageSize }),
+        }}
+
         columns={[
-          { title: t('解析 ID'), dataIndex: 'id' },
-          { title: t('版本'), dataIndex: 'version' },
-          { title: t('仓库 ID'), dataIndex: 'warehouse_id' },
-          { title: t('配置版本'), dataIndex: 'store_version' },
-          { title: t('原因'), dataIndex: 'reason' },
-          { title: t('身份'), dataIndex: 'actor_key' },
+          { key: 'id', title: t('解析 ID'), dataIndex: 'id' },
+          { key: 'version', title: t('版本'), dataIndex: 'version' },
+          { key: 'warehouse_id', title: t('仓库 ID'), dataIndex: 'warehouse_id' },
+          { key: 'store_version', title: t('配置版本'), dataIndex: 'store_version' },
+          { key: 'reason', title: t('原因'), dataIndex: 'reason' },
+          { key: 'actor_key', title: t('身份'), dataIndex: 'actor_key' },
         ]}
         tableProps={{
           expandable: { expandedRowRender: (row) => <ResolutionView resolution={row} /> },
@@ -230,26 +242,32 @@ function ExecutionHistory({ itemId, kind }: { itemId: number; kind: 'attempts' |
     rowKey: 'id',
     loading,
     error,
-    total,
-    ...query,
-    onPageChange: (page: number, pageSize: number) => setQuery({ page, pageSize }),
+    pagination: {
+      current: query.page,
+      pageSize: query.pageSize,
+      total,
+      onChange: (page: number, pageSize: number) => setQuery({ page, pageSize }),
+    },
     onRefresh: () => setRevision((value) => value + 1),
   }
   return kind === 'attempts' ? (
     <SearchTable<Attempt, object>
+      container="plain"
       {...common}
       dataSource={attempts}
       columns={[
-        { title: t('轮次'), dataIndex: 'round_number' },
-        { title: t('解析 ID'), dataIndex: 'resolution_id' },
-        { title: t('状态'), dataIndex: 'status' },
+        { key: 'round_number', title: t('轮次'), dataIndex: 'round_number' },
+        { key: 'resolution_id', title: t('解析 ID'), dataIndex: 'resolution_id' },
+        { key: 'status', title: t('状态'), dataIndex: 'status' },
         {
+          key: 'column-3',
           title: t('错误码 / 阶段'),
           render: (_, row) => `${row.failure.code} / ${row.failure.stage}`,
         },
-        { title: t('说明'), render: (_, row) => row.failure.message },
-        { title: t('开始'), render: (_, row) => formatDateTime(row.started_at) },
+        { key: 'column-4', title: t('说明'), render: (_, row) => row.failure.message },
+        { key: 'column-5', title: t('开始'), render: (_, row) => formatDateTime(row.started_at) },
         {
+          key: 'column-6',
           title: t('结束'),
           render: (_, row) => (row.finished_at ? formatDateTime(row.finished_at) : t('执行中')),
         },
@@ -257,22 +275,25 @@ function ExecutionHistory({ itemId, kind }: { itemId: number; kind: 'attempts' |
     />
   ) : (
     <SearchTable<ImportAction, object>
+      container="plain"
       {...common}
       dataSource={actions}
       columns={[
         {
+          key: 'actions',
           title: t('操作'),
           render: (_, row) => (row.type === 'retry' ? t('原解析重试') : t('重新解析')),
         },
-        { title: t('执行身份'), dataIndex: 'actor_key' },
-        { title: t('原因'), dataIndex: 'reason' },
+        { key: 'actor_key', title: t('执行身份'), dataIndex: 'actor_key' },
+        { key: 'reason', title: t('原因'), dataIndex: 'reason' },
         {
+          key: 'column-3',
           title: t('旧 / 新解析'),
           render: (_, row) =>
             `${row.old_resolution_id ?? t('无')} / ${row.new_resolution_id ?? t('无')}`,
         },
-        { title: t('请求标识'), dataIndex: 'request_id' },
-        { title: t('时间'), render: (_, row) => formatDateTime(row.created_at) },
+        { key: 'request_id', title: t('请求标识'), dataIndex: 'request_id' },
+        { key: 'column-5', title: t('时间'), render: (_, row) => formatDateTime(row.created_at) },
       ]}
     />
   )
