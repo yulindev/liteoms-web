@@ -1,5 +1,6 @@
+import { renderWithAccess as render } from '../../../tests/access-fixtures'
 import { beforeEach, expect, it, vi } from 'vitest'
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 
 import { getExternalOrder, getResolutionPreview } from '../channels/api/channel-api'
 import { HttpError } from '../../shared/api/http-client'

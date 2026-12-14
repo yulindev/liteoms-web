@@ -1,3 +1,4 @@
+import { PermissionGate } from '../../../shared/access/PermissionGate'
 import { useTranslation } from 'react-i18next'
 import { Alert, Button, Input, Select } from 'antd'
 import { useEffect, useState } from 'react'
@@ -121,7 +122,9 @@ export function InventoryPage({ canEdit, username }: { canEdit: boolean; usernam
         error={error ?? warehouseError}
         header={{
           actions: canEdit && (
-            <Button onClick={() => setAdmitting(true)}>{t('SKU 加入仓库')}</Button>
+            <PermissionGate permission="inventory:admit">
+              <Button onClick={() => setAdmitting(true)}>{t('SKU 加入仓库')}</Button>
+            </PermissionGate>
           ),
         }}
         scroll={{ x: 900 }}
@@ -177,34 +180,40 @@ export function InventoryPage({ canEdit, username }: { canEdit: boolean; usernam
                 >
                   {t('流水')}
                 </Button>
-                <Button
-                  variant="text"
-                  color="primary"
-                  size="small"
-                  onClick={() => setReservationStock(stock)}
-                >
-                  {t('占用')}
-                </Button>
+                <PermissionGate permission="order:read">
+                  <Button
+                    variant="text"
+                    color="primary"
+                    size="small"
+                    onClick={() => setReservationStock(stock)}
+                  >
+                    {t('占用')}
+                  </Button>
+                </PermissionGate>
                 {canEdit && (
                   <>
-                    <Button
-                      variant="text"
-                      color="primary"
-                      size="small"
-                      disabled={loading || !!pending}
-                      onClick={() => setWrite({ kind: 'receipts', stock })}
-                    >
-                      {t('补货')}
-                    </Button>
-                    <Button
-                      variant="text"
-                      color="primary"
-                      size="small"
-                      disabled={loading || !!pending}
-                      onClick={() => setWrite({ kind: 'adjustments', stock })}
-                    >
-                      {t('盘点')}
-                    </Button>
+                    <PermissionGate permission="inventory:receipt">
+                      <Button
+                        variant="text"
+                        color="primary"
+                        size="small"
+                        disabled={loading || !!pending}
+                        onClick={() => setWrite({ kind: 'receipts', stock })}
+                      >
+                        {t('补货')}
+                      </Button>
+                    </PermissionGate>
+                    <PermissionGate permission="inventory:adjust">
+                      <Button
+                        variant="text"
+                        color="primary"
+                        size="small"
+                        disabled={loading || !!pending}
+                        onClick={() => setWrite({ kind: 'adjustments', stock })}
+                      >
+                        {t('盘点')}
+                      </Button>
+                    </PermissionGate>
                   </>
                 )}
               </>

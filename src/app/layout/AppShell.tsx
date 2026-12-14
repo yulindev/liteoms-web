@@ -38,7 +38,8 @@ export function AppShell({ user, busy, error, navigateTo, logout, workspace }: A
   const mobile = screens.lg === false
   const compact = screens.xl === false
   const current = normalizePath(pathname)
-  const moduleId = allowedRoute(current, user)?.moduleId
+  const currentRoute = allowedRoute(current, user)
+  const moduleId = currentRoute?.moduleId
   const [drawer, setDrawer] = useState(false)
   // 会话存储不可用时仍保留本次页面生命周期内的模块最近访问。
   const recent = useRef(new Map<ModuleId, string>())
@@ -84,7 +85,7 @@ export function AppShell({ user, busy, error, navigateTo, logout, workspace }: A
         : moduleDestination(id, user),
     )
   }
-  const sidebar = moduleId && moduleId !== 'home'
+  const sidebar = moduleId && !currentRoute?.pinned
   return (
     <div className="flex h-dvh min-h-dvh overflow-hidden bg-[var(--app-bg)] text-[var(--app-text)]">
       {!mobile && (
@@ -165,7 +166,7 @@ export function AppShell({ user, busy, error, navigateTo, logout, workspace }: A
       >
         <AppSidebar
           user={user}
-          moduleId={moduleId ?? 'home'}
+          moduleId={moduleId ?? String(user.access.navigation[0]?.id ?? '')}
           selected={current}
           collapsed={false}
           onNavigate={(path) => {

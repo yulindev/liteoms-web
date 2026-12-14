@@ -1,3 +1,4 @@
+import { PermissionGate } from '../../../shared/access/PermissionGate'
 import { useTranslation } from 'react-i18next'
 import { Alert, Button, Input, Select, Tag } from 'antd'
 import type { TableColumnsType } from 'antd'
@@ -173,43 +174,47 @@ export function ProductsPage({ canEdit }: { canEdit: boolean }) {
             title: t('操作'),
             render: (_: unknown, p: Product) => (
               <>
-                <Button
-                  variant="text"
-                  color="primary"
-                  size="small"
-                  disabled={saving}
-                  onClick={() => openEditor(p)}
-                >
-                  {t('编辑')}
-                </Button>
-                <Popconfirm
-                  title={p.status === 'active' ? t('确认下架商品？') : t('确认上架商品？')}
-                  description={
-                    p.status === 'active'
-                      ? t('下架「{{value0}}」后禁止新销售，已有订单仍按业务规则处理。', {
-                          value0: p.name,
-                        })
-                      : t('确认允许销售「{{value0}}」？', { value0: p.name })
-                  }
-                  disabled={saving || loading}
-                  okButtonProps={{
-                    danger: p.status === 'active',
-                    loading: saving,
-                    disabled: saving || loading,
-                  }}
-                  cancelButtonProps={{ disabled: saving }}
-                  onConfirm={() => changeStatus(p, p.status === 'active' ? 'inactive' : 'active')}
-                >
+                <PermissionGate permission="product:update">
                   <Button
                     variant="text"
-                    color={p.status === 'active' ? 'danger' : 'primary'}
+                    color="primary"
                     size="small"
-                    loading={saving}
-                    disabled={saving || loading}
+                    disabled={saving}
+                    onClick={() => openEditor(p)}
                   >
-                    {p.status === 'active' ? t('下架') : t('上架')}
+                    {t('编辑')}
                   </Button>
-                </Popconfirm>
+                </PermissionGate>
+                <PermissionGate permission="product:status">
+                  <Popconfirm
+                    title={p.status === 'active' ? t('确认下架商品？') : t('确认上架商品？')}
+                    description={
+                      p.status === 'active'
+                        ? t('下架「{{value0}}」后禁止新销售，已有订单仍按业务规则处理。', {
+                            value0: p.name,
+                          })
+                        : t('确认允许销售「{{value0}}」？', { value0: p.name })
+                    }
+                    disabled={saving || loading}
+                    okButtonProps={{
+                      danger: p.status === 'active',
+                      loading: saving,
+                      disabled: saving || loading,
+                    }}
+                    cancelButtonProps={{ disabled: saving }}
+                    onConfirm={() => changeStatus(p, p.status === 'active' ? 'inactive' : 'active')}
+                  >
+                    <Button
+                      variant="text"
+                      color={p.status === 'active' ? 'danger' : 'primary'}
+                      size="small"
+                      loading={saving}
+                      disabled={saving || loading}
+                    >
+                      {p.status === 'active' ? t('下架') : t('上架')}
+                    </Button>
+                  </Popconfirm>
+                </PermissionGate>
               </>
             ),
           },
@@ -285,13 +290,15 @@ export function ProductsPage({ canEdit }: { canEdit: boolean }) {
         ]}
         header={{
           actions: canEdit && (
-            <Button
-              type="primary"
-              onClick={() => openEditor(null)}
-              disabled={saving}
-            >
-              {t('新建商品')}
-            </Button>
+            <PermissionGate permission="product:create">
+              <Button
+                type="primary"
+                onClick={() => openEditor(null)}
+                disabled={saving}
+              >
+                {t('新建商品')}
+              </Button>
+            </PermissionGate>
           ),
         }}
       />

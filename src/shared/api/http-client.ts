@@ -51,6 +51,8 @@ export function getRequestError(error: unknown, fallback: string): string {
       idempotency_conflict: t('请求标识已用于其他内容，请核对原操作。'),
       default_warehouse: t('请先切换默认仓库，再停用当前仓库。'),
       duplicate: t('编码或记录已存在，请检查输入。'),
+      version_conflict: t('记录已变化，请刷新后重新确认。'),
+      request_conflict: t('请求标识已用于其他内容，请核对原操作。'),
       dictionary_code_conflict: t('编码已存在，请更换编码。'),
       dictionary_version_conflict: t('字典记录已变化，请重新读取并核对。'),
       dictionary_capacity_exceeded: t('字典容量已达到上限。'),
@@ -126,6 +128,9 @@ export async function requestJson(
       return { notModified: true, etag: response.headers.get('ETag') ?? options.conditional.etag }
     }
     if (!response.ok) {
+      if (response.status === 403 && options.requiresSession) {
+        window.dispatchEvent(new Event('liteoms:access-changed'))
+      }
       if (response.status === 401 && options.requiresSession) {
         sessionEvents.dispatchEvent(new Event('expired'))
       }

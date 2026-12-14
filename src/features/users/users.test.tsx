@@ -1,131 +1,103 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
-import userEvent from '@testing-library/user-event'
-
-import { HttpError } from '../../shared/api/http-client'
-
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { renderWithAccess as render } from '../../../tests/access-fixtures'
+import { listUsers, roleOptions, writeAccess } from '../access/api/access-api'
+import type { ManagedUser } from '../access/api/access-api'
 import { UsersPage } from './pages/UsersPage'
-import { createOperator, deleteOperator, listUsers, setOperatorStatus } from './api/user-api'
-import type { ManagedUser } from './api/user-api'
-
-vi.mock('./api/user-api', () => ({
-  createOperator: vi.fn(),
-  deleteOperator: vi.fn(),
+vi.mock('../access/api/access-api', () => ({
   listUsers: vi.fn(),
-  setOperatorStatus: vi.fn(),
+  roleOptions: vi.fn(),
+  writeAccess: vi.fn(),
 }))
-/** 固定业务员验证表格筛选、校验及删除回退。 */
-const operator: ManagedUser = {
+/** 管理夹具包含安全版本，多角色和超级管理员保护信息。 */
+const user: ManagedUser = {
   id: 2,
   username: 'operator',
-  role: 'operator',
+  display_name: '业务用户',
+  is_super_admin: false,
   status: 'active',
-  created_at: '2026-12-08T00:00:00Z',
+  version: 3,
+  roles: [],
 }
 beforeEach(() => {
   vi.resetAllMocks()
-  vi.mocked(listUsers).mockResolvedValue({ items: [operator], total: 21 })
+  vi.mocked(listUsers).mockResolvedValue({
+    items: [user],
+    total: 21,
+  })
+  vi.mocked(writeAccess).mockResolvedValue({ id: 2, version: 4 })
+  vi.mocked(roleOptions).mockResolvedValue([])
 })
-
-describe('用户公共组件接入', () => {
-  it('搜索后回第一页，分页保留筛选，重置清空条件', async () => {
+describe('新版多角色用户管理', () => {
+  it('搜索与分页保留条件，重置清空条件', async () => {
     render(<UsersPage />)
     await screen.findByText('operator')
-    fireEvent.change(screen.getByLabelText('账号'), { target: { value: 'oper' } })
+    fireEvent.change(screen.getByLabelText('账号 / 姓名'), { target: { value: 'oper' } })
     fireEvent.click(screen.getByRole('button', { name: /查\s*询/ }))
     await waitFor(() =>
       expect(listUsers).toHaveBeenLastCalledWith(
-        expect.objectContaining({ username: 'oper', page: 1 }),
+        expect.objectContaining({ keyword: 'oper', page: 1 }),
         expect.any(AbortSignal),
       ),
     )
-    await userEvent.click(within(screen.getByTitle('2')).getByRole('button'))
+    fireEvent.click(within(screen.getByTitle('2')).getByRole('button'))
     await waitFor(() =>
       expect(listUsers).toHaveBeenLastCalledWith(
-        expect.objectContaining({ username: 'oper', page: 2 }),
+        expect.objectContaining({ keyword: 'oper', page: 2 }),
         expect.any(AbortSignal),
       ),
     )
-    fireEvent.click(screen.getByRole('button', { name: /重\s*置/ }))
-    await waitFor(() =>
-      expect(listUsers).toHaveBeenLastCalledWith(
-        { page: 1, pageSize: 20 },
-        expect.any(AbortSignal),
-      ),
-    )
+    fireEvent.click(screen.getByRole('button', { name: /^重\s*置$/ }))
+    await waitFor(() => expect(vi.mocked(listUsers).mock.lastCall?.[0]?.keyword).toBeUndefined())
   })
-  it('新建保留字节校验和冲突输入，关闭后清除密码', async () => {
-    vi.mocked(createOperator).mockRejectedValueOnce(new HttpError('http', 409))
+  it('状态变更二次确认，提交当前版本和幂等标识', async () => {
     render(<UsersPage />)
     await screen.findByText('operator')
-    fireEvent.click(screen.getByRole('button', { name: '新建业务员' }))
-    let dialog = within(await screen.findByRole('dialog'))
-    fireEvent.click(dialog.getByRole('button', { name: /创\s*建/ }))
-    await dialog.findByText('请输入账号')
-    expect(createOperator).not.toHaveBeenCalled()
-    fireEvent.change(dialog.getByLabelText('账号'), { target: { value: '中'.repeat(22) } })
-    fireEvent.change(dialog.getByLabelText('密码'), { target: { value: '123' } })
-    fireEvent.click(dialog.getByRole('button', { name: /创\s*建/ }))
-    await dialog.findByText('账号不能超过 64 字节')
-    await dialog.findByText('密码长度须为 8 至 72 字节')
-    expect(createOperator).not.toHaveBeenCalled()
-    fireEvent.change(dialog.getByLabelText('账号'), { target: { value: 'existing' } })
-    fireEvent.change(dialog.getByLabelText('密码'), { target: { value: 'password-123' } })
-    fireEvent.click(dialog.getByRole('button', { name: /创\s*建/ }))
-    await dialog.findByText('该账号已被使用，已删除账号的名称也会保留。')
-    expect(createOperator).toHaveBeenCalledWith({ username: 'existing', password: 'password-123' })
-    expect((dialog.getByLabelText('账号') as HTMLInputElement).value).toBe('existing')
-    fireEvent.click(dialog.getByRole('button', { name: '取消' }))
-    fireEvent.click(await screen.findByRole('button', { name: '放弃并继续' }))
-    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
-    fireEvent.click(screen.getByRole('button', { name: '新建业务员' }))
-    dialog = within(await screen.findByRole('dialog'))
-    expect((dialog.getByLabelText('密码') as HTMLInputElement).value).toBe('')
-    expect((dialog.getByLabelText('账号') as HTMLInputElement).value).toBe('')
+    fireEvent.click(screen.getByRole('button', { name: /停\s*用/ }))
+    expect(writeAccess).not.toHaveBeenCalled()
+    fireEvent.click(await screen.findByRole('button', { name: 'OK' }))
+    await waitFor(() =>
+      expect(writeAccess).toHaveBeenCalledWith({
+        path: '/users/2/status',
+        method: 'PUT',
+        body: { request_id: expect.any(String), version: 3, status: 'disabled' },
+      }),
+    )
   })
-  it('删除当前页最后一条后回退并重新请求有效页', async () => {
-    let deleted = false
-    vi.mocked(listUsers).mockImplementation(async (query) => ({
-      items: deleted && query.page === 2 ? [] : [operator],
-      total: deleted ? 20 : 21,
-    }))
-    vi.mocked(deleteOperator).mockImplementation(async () => {
-      deleted = true
+  it('超级管理员记录不提供编辑、分配、重置、停用和删除入口', async () => {
+    vi.mocked(listUsers).mockResolvedValue({
+      items: [{ ...user, is_super_admin: true }],
+      total: 1,
     })
     render(<UsersPage />)
     await screen.findByText('operator')
-    await userEvent.click(within(screen.getByTitle('2')).getByRole('button'))
-    await waitFor(() =>
-      expect(listUsers).toHaveBeenLastCalledWith(
-        { page: 2, pageSize: 20 },
-        expect.any(AbortSignal),
-      ),
-    )
-    await waitFor(() =>
-      expect((screen.getByRole('button', { name: /删\s*除/ }) as HTMLButtonElement).disabled).toBe(
-        false,
-      ),
-    )
-    fireEvent.click(screen.getByRole('button', { name: /删\s*除/ }))
-    await screen.findByText('删除后账号无法登录，账号名称仍会保留。')
-    expect(deleteOperator).not.toHaveBeenCalled()
-    fireEvent.click(screen.getByRole('button', { name: 'OK' }))
-    await waitFor(() => expect(deleteOperator).toHaveBeenCalledWith(2))
-    await waitFor(() =>
-      expect(listUsers).toHaveBeenLastCalledWith(
-        { page: 1, pageSize: 20 },
-        expect.any(AbortSignal),
-      ),
-    )
+    for (const name of ['编辑', '分配角色', '重置密码', '停用', '删除']) {
+      expect(
+        screen.queryByRole('button', { name: new RegExp(name.split('').join('\\s*')) }),
+      ).toBeNull()
+    }
   })
-  it('禁用先确认，再调用业务接口', async () => {
-    vi.mocked(setOperatorStatus).mockResolvedValue(undefined)
+  it('创建普通账号携带姓名和幂等键，角色分配使用独立入口', async () => {
     render(<UsersPage />)
     await screen.findByText('operator')
-    fireEvent.click(screen.getByRole('button', { name: /禁\s*用/ }))
-    await screen.findByText('禁用会撤销该账号的会话。')
-    expect(setOperatorStatus).not.toHaveBeenCalled()
-    fireEvent.click(screen.getByRole('button', { name: 'OK' }))
-    await waitFor(() => expect(setOperatorStatus).toHaveBeenCalledWith(2, 'disabled'))
+    fireEvent.click(screen.getByRole('button', { name: '新增用户' }))
+    const dialog = within(await screen.findByRole('dialog'))
+    fireEvent.change(dialog.getByLabelText('账号'), { target: { value: 'new-user' } })
+    fireEvent.change(dialog.getByLabelText('姓名'), { target: { value: '新用户' } })
+    fireEvent.change(dialog.getByLabelText('初始密码'), { target: { value: 'password-123' } })
+    fireEvent.click(dialog.getByRole('button', { name: '保存' }))
+    await waitFor(() =>
+      expect(writeAccess).toHaveBeenCalledWith({
+        path: '/users',
+        method: 'POST',
+        body: {
+          username: 'new-user',
+          display_name: '新用户',
+          password: 'password-123',
+          request_id: expect.any(String),
+          version: 0,
+        },
+      }),
+    )
   })
 })

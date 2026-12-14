@@ -1,3 +1,4 @@
+import { PermissionGate } from '../../../shared/access/PermissionGate'
 import { DownloadOutlined, UploadOutlined } from '@ant-design/icons'
 import { useId, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -455,19 +456,21 @@ export function ImportsPage({ username }: { username: string }) {
                   {t('imports.sample')}
                 </Button>
               </Tooltip>
-              <Button
-                type="primary"
-                size="small"
-                icon={<UploadOutlined />}
-                aria-label={t('导入 JSON')}
-                disabled={mutation.busy || !!mutation.pending || !!optionsError}
-                onClick={() => {
-                  mutation.setError(undefined)
-                  setCreating(true)
-                }}
-              >
-                {t('imports.import')}
-              </Button>
+              <PermissionGate permission="import:submit">
+                <Button
+                  type="primary"
+                  size="small"
+                  icon={<UploadOutlined />}
+                  aria-label={t('导入 JSON')}
+                  disabled={mutation.busy || !!mutation.pending || !!optionsError}
+                  onClick={() => {
+                    mutation.setError(undefined)
+                    setCreating(true)
+                  }}
+                >
+                  {t('imports.import')}
+                </Button>
+              </PermissionGate>
             </div>
           ),
         }}

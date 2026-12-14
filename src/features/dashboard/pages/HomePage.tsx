@@ -64,7 +64,9 @@ export function HomePage({ user, quickLinks, onNavigate }: HomePageProps) {
             {
               key: 'role',
               label: t('角色'),
-              children: user.role === 'admin' ? t('管理员') : t('业务员'),
+              children: user.is_super_admin
+                ? t('超级管理员')
+                : user.roles.map((role) => role.name).join(' / ') || t('access.unassignedRoles'),
             },
             {
               key: 'health',

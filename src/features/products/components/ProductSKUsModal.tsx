@@ -1,3 +1,4 @@
+import { PermissionGate } from '../../../shared/access/PermissionGate'
 import { useId, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Alert, Button, Input, InputNumber, Select } from 'antd'
@@ -103,7 +104,11 @@ export function ProductSKUsModal({ productId, canEdit, onClose }: ProductSKUsMod
 
         onRefresh={() => setRevision((value) => value + 1)}
         header={{
-          actions: canEdit && <Button onClick={() => setEditing(null)}>{t('新增 SKU')}</Button>,
+          actions: canEdit && (
+            <PermissionGate permission="sku:write">
+              <Button onClick={() => setEditing(null)}>{t('新增 SKU')}</Button>
+            </PermissionGate>
+          ),
         }}
         columns={[
           { key: 'sku_code', title: t('编码'), dataIndex: 'sku_code' },
@@ -123,14 +128,16 @@ export function ProductSKUsModal({ productId, canEdit, onClose }: ProductSKUsMod
             title: t('操作'),
             render: (_, row) =>
               canEdit && (
-                <Button
-                  size="small"
-                  variant="text"
-                  color="primary"
-                  onClick={() => setEditing(row)}
-                >
-                  {t('编辑规格')}
-                </Button>
+                <PermissionGate permission="sku:write">
+                  <Button
+                    size="small"
+                    variant="text"
+                    color="primary"
+                    onClick={() => setEditing(row)}
+                  >
+                    {t('编辑规格')}
+                  </Button>
+                </PermissionGate>
               ),
           },
         ]}

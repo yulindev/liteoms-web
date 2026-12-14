@@ -1,3 +1,5 @@
+import { useAccess } from '../../../shared/access/access'
+import { PermissionGate } from '../../../shared/access/PermissionGate'
 import { useId, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Alert, Button, Form, Input, Select } from 'antd'
@@ -325,12 +327,14 @@ function MappingList({ store, onClose }: { store: Store; onClose: () => void }) 
         ]}
         header={{
           actions: (
-            <Button
-              type="primary"
-              onClick={() => setEditor({})}
-            >
-              {t('新建映射')}
-            </Button>
+            <PermissionGate permission="channel:mapping-write">
+              <Button
+                type="primary"
+                onClick={() => setEditor({})}
+              >
+                {t('新建映射')}
+              </Button>
+            </PermissionGate>
           ),
         }}
         columns={[
@@ -342,14 +346,16 @@ function MappingList({ store, onClose }: { store: Store; onClose: () => void }) 
             key: 'actions',
             title: t('操作'),
             render: (_, row) => (
-              <Button
-                size="small"
-                variant="text"
-                color="primary"
-                onClick={() => setEditor({ mapping: row })}
-              >
-                {t('编辑映射')}
-              </Button>
+              <PermissionGate permission="channel:mapping-write">
+                <Button
+                  size="small"
+                  variant="text"
+                  color="primary"
+                  onClick={() => setEditor({ mapping: row })}
+                >
+                  {t('编辑映射')}
+                </Button>
+              </PermissionGate>
             ),
           },
         ]}
@@ -370,6 +376,8 @@ function MappingList({ store, onClose }: { store: Store; onClose: () => void }) 
 export function ChannelStoresPage() {
   // 订阅语言变化，更新界面文案但保留组件实例和草稿。
   useTranslation()
+  const { can } = useAccess()
+  const canMaintainStore = can('channel:store-write')
 
   const [query, setQuery] = useState({ page: 1, pageSize: 20, keyword: '' })
   const [rows, setRows] = useState<Store[]>([])
@@ -382,6 +390,9 @@ export function ChannelStoresPage() {
   const [editor, setEditor] = useState<{ store?: Store }>()
   const [mappingStore, setMappingStore] = useState<Store>()
   useEffect(() => {
+    if (!canMaintainStore) {
+      return
+    }
     const controller = new AbortController()
     void warehouseOptions(controller.signal)
       .then((result) => {
@@ -395,7 +406,7 @@ export function ChannelStoresPage() {
         }
       })
     return () => controller.abort()
-  }, [])
+  }, [canMaintainStore])
   useEffect(() => {
     const controller = new AbortController()
     setLoading(true)
@@ -449,13 +460,15 @@ export function ChannelStoresPage() {
         ]}
         header={{
           actions: (
-            <Button
-              type="primary"
-              disabled={!!optionsError}
-              onClick={() => setEditor({})}
-            >
-              {t('新建店铺')}
-            </Button>
+            <PermissionGate permission="channel:store-write">
+              <Button
+                type="primary"
+                disabled={!!optionsError}
+                onClick={() => setEditor({})}
+              >
+                {t('新建店铺')}
+              </Button>
+            </PermissionGate>
           ),
         }}
         columns={[
@@ -477,15 +490,17 @@ export function ChannelStoresPage() {
             title: t('操作'),
             render: (_, row) => (
               <>
-                <Button
-                  size="small"
-                  variant="text"
-                  color="primary"
-                  disabled={!!optionsError}
-                  onClick={() => setEditor({ store: row })}
-                >
-                  {t('编辑')}
-                </Button>
+                <PermissionGate permission="channel:store-write">
+                  <Button
+                    size="small"
+                    variant="text"
+                    color="primary"
+                    disabled={!!optionsError}
+                    onClick={() => setEditor({ store: row })}
+                  >
+                    {t('编辑')}
+                  </Button>
+                </PermissionGate>
                 <Button
                   size="small"
                   variant="text"

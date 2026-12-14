@@ -11,5 +11,7 @@
   "仓库编码": "Warehouse code",
   "仓库名称": "Warehouse name",
   "仓库：{{value0}}": "Warehouse: {{value0}}",
-  "后续默认使用「{{value0}}」，已有订单仓库不变。": "Use “{{value0}}” as the default for future operations. Existing orders keep their warehouse."
+  "后续默认使用「{{value0}}」，已有订单仓库不变。": "Use “{{value0}}” as the default for future operations. Existing orders keep their warehouse.",
+  "warehouse.keyword": "Warehouse name / code",
+  "仓库状态": "Warehouse status"
 }

@@ -1,6 +1,7 @@
+import { renderWithAccess as render } from './access-fixtures'
 import { StrictMode } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
 import { ProductSKUsModal } from '../src/features/products/components/ProductSKUsModal'

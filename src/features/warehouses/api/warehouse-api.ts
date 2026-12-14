@@ -25,11 +25,29 @@ function isWarehouse(value: unknown): value is Warehouse {
     typeof value.is_default === 'boolean'
   )
 }
-/** 分页读取仓库。 */
-export async function listWarehouses(page = 1, pageSize = 100, signal?: AbortSignal) {
+/** 仓库查询条件；空关键词和状态不发送。 */
+export interface WarehouseQuery {
+  page: number
+  pageSize: number
+  keyword?: string
+  status?: 'active' | 'inactive'
+}
+/** 分页读取仓库，筛选发生在服务端而非当前页。 */
+export async function listWarehouses(
+  input: WarehouseQuery = { page: 1, pageSize: 100 },
+  signal?: AbortSignal,
+  lookup = false,
+) {
+  const query = new URLSearchParams({ page: String(input.page), page_size: String(input.pageSize) })
+  if (input.keyword?.trim()) {
+    query.set('keyword', input.keyword.trim())
+  }
+  if (input.status) {
+    query.set('status', input.status)
+  }
   return parsePage(
-    await requestJson('/warehouses', {
-      query: new URLSearchParams({ page: String(page), page_size: String(pageSize) }),
+    await requestJson(lookup ? '/lookups/warehouses' : '/warehouses', {
+      query,
       signal,
       requiresSession: true,
     }),
@@ -40,7 +58,7 @@ export async function listWarehouses(page = 1, pageSize = 100, signal?: AbortSig
 export async function warehouseOptions(signal: AbortSignal) {
   const items: Warehouse[] = []
   for (let page = 1; ; page++) {
-    const result = await listWarehouses(page, 100, signal)
+    const result = await listWarehouses({ page, pageSize: 100 }, signal, true)
     items.push(...result.items)
     if (items.length >= result.total || result.items.length === 0) {
       return items

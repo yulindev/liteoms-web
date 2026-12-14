@@ -40,7 +40,7 @@ export async function listSKUs(
   productId?: number,
 ) {
   return parsePage(
-    await requestJson(productId ? `/products/${productId}/skus` : '/skus', {
+    await requestJson(productId ? `/products/${productId}/skus` : '/lookups/skus', {
       query: new URLSearchParams({ page: String(page), page_size: '20', keyword }),
       signal,
       requiresSession: true,

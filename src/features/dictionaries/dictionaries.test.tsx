@@ -1,5 +1,6 @@
+import { renderWithAccess as render } from '../../../tests/access-fixtures'
 import { beforeEach, expect, it, vi } from 'vitest'
-import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { ConfigProvider } from 'antd'
 

@@ -1,4 +1,5 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { renderWithAccess as render } from '../../../tests/access-fixtures'
+import { fireEvent, screen, waitFor } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 
 import { DictionaryFixture } from '../../../tests/fixtures/dictionaries'

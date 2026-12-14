@@ -59,12 +59,19 @@ export function useWorkspaceController({
   const tabsRef = useRef(tabs)
   tabsRef.current = tabs
   const commandPending = useRef(false)
+  // 撤权立即移除缓存实例；重命名和移动保留组件与草稿，未知写入恢复记录不在此清理。
+  useEffect(() => {
+    setTabs((previous) => {
+      const next = previous.filter((tab) => !!allowedRoute(tab.path, user))
+      return next.length === previous.length ? previous : next
+    })
+  }, [user])
   /** 账号、角色、路径及刷新版本共同标识请求所属实例。 */
   const owner = useCallback(
     (path: string, version: number) => {
-      return JSON.stringify([user.username, user.role, path, version])
+      return JSON.stringify([user.id, path, version])
     },
-    [user.username, user.role],
+    [user.id],
   )
   const { permit, modalContext, messageContext } = useNavigationGuard(tabsRef, owner)
   useLayoutEffect(() => {

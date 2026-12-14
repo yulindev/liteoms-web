@@ -1,3 +1,6 @@
+import type { AccessSnapshot } from '../../../shared/access/access'
+import { isAccessSnapshot } from '../../../shared/access/validation'
+import { record, id } from '../../../shared/api/validation'
 import { t } from '../../../shared/i18n'
 import { HttpError, requestJson } from '../../../shared/api/http-client'
 
@@ -10,7 +13,11 @@ export interface LoginCredentials {
 /** 当前会话用户。角色用于展示，权限由 API 判定。 */
 export interface SessionUser {
   username: string
-  role: 'admin' | 'operator'
+  id: number
+  display_name: string
+  is_super_admin: boolean
+  roles: { id: number; code: string; name: string }[]
+  access: AccessSnapshot
 }
 
 /** 提交凭据，成功时由浏览器接收服务端设置的会话 Cookie。 */
@@ -28,17 +35,34 @@ export async function getSessionUser(signal?: AbortSignal): Promise<SessionUser 
     const user = await requestJson('/auth/me', { signal })
 
     if (
-      typeof user !== 'object' ||
-      user === null ||
-      !('username' in user) ||
+      !record(user) ||
+      !id(user.id) ||
       typeof user.username !== 'string' ||
-      !('role' in user) ||
-      (user.role !== 'admin' && user.role !== 'operator')
+      typeof user.display_name !== 'string' ||
+      typeof user.is_super_admin !== 'boolean' ||
+      !Array.isArray(user.roles) ||
+      !user.roles.every(
+        (role) =>
+          record(role) &&
+          id(role.id) &&
+          typeof role.code === 'string' &&
+          typeof role.name === 'string',
+      )
     ) {
       throw new Error(t('当前用户响应格式无效'))
     }
-
-    return { username: user.username, role: user.role }
+    const access = await requestJson('/auth/access', { signal, requiresSession: true })
+    if (!isAccessSnapshot(access)) {
+      throw new Error(t('当前用户响应格式无效'))
+    }
+    return {
+      id: user.id,
+      username: user.username,
+      display_name: user.display_name,
+      is_super_admin: user.is_super_admin,
+      roles: user.roles as SessionUser['roles'],
+      access,
+    }
   } catch (error) {
     if (error instanceof HttpError && error.status === 401) {
       return null

@@ -1,3 +1,5 @@
+import { useAccess } from '../../../shared/access/access'
+import { PermissionGate } from '../../../shared/access/PermissionGate'
 import { useTranslation } from 'react-i18next'
 import { Alert, Button, DatePicker, Input, InputNumber, Select, Tag } from 'antd'
 import { useEffect, useState } from 'react'
@@ -26,7 +28,10 @@ const OUTCOMES: Record<Outcome, string> = {
   mixed: '混合完成',
 }
 /** 查询由页面持有；公共表格与持久化操作只接收配置和回调。 */
-export function OrdersPage({ isAdmin, username }: { isAdmin: boolean; username: string }) {
+export function OrdersPage({ canReadAll, username }: { canReadAll: boolean; username: string }) {
+  const { can } = useAccess()
+  const canShip = can('order:ship')
+  const canLookupStores = can('channel:read')
   // 订阅语言变化，更新界面文案但保留组件实例和草稿。
   useTranslation()
 
@@ -62,7 +67,7 @@ export function OrdersPage({ isAdmin, username }: { isAdmin: boolean; username: 
     const controller = new AbortController()
     void Promise.all([
       warehouseOptions(controller.signal),
-      isAdmin ? storeOptions(controller.signal) : Promise.resolve([]),
+      canLookupStores ? storeOptions(controller.signal) : Promise.resolve([]),
     ])
       .then(([warehouseRows, storeRows]) => {
         if (!controller.signal.aborted) {
@@ -77,7 +82,7 @@ export function OrdersPage({ isAdmin, username }: { isAdmin: boolean; username: 
         }
       })
     return () => controller.abort()
-  }, [isAdmin])
+  }, [canLookupStores])
   useEffect(() => {
     const controller = new AbortController()
     setLoading(true)
@@ -103,7 +108,7 @@ export function OrdersPage({ isAdmin, username }: { isAdmin: boolean; username: 
   }, [query, revision])
   return (
     <>
-      {!isAdmin && (
+      {!canReadAll && (
         <Alert
           type="info"
           title={t('可以创建订单、查询和取消自己的订单；发货由管理员处理。')}
@@ -162,16 +167,18 @@ export function OrdersPage({ isAdmin, username }: { isAdmin: boolean; username: 
         onSearch={(values) => setQuery({ ...values, page: 1, pageSize: query.pageSize })}
         header={{
           actions: (
-            <Button
-              type="primary"
-              disabled={mutation.busy || !!mutation.pending || !!optionsError}
-              onClick={() => {
-                mutation.setError(undefined)
-                setCreating(true)
-              }}
-            >
-              {t('创建订单')}
-            </Button>
+            <PermissionGate permission="order:create">
+              <Button
+                type="primary"
+                disabled={mutation.busy || !!mutation.pending || !!optionsError}
+                onClick={() => {
+                  mutation.setError(undefined)
+                  setCreating(true)
+                }}
+              >
+                {t('创建订单')}
+              </Button>
+            </PermissionGate>
           ),
         }}
         searchColumns={[
@@ -248,19 +255,23 @@ export function OrdersPage({ isAdmin, username }: { isAdmin: boolean; username: 
               />
             ),
           },
-          ...(isAdmin
+          ...(canReadAll
             ? [
-                {
-                  key: 'store_id' as const,
-                  label: t('店铺'),
-                  element: (
-                    <Select
-                      allowClear
-                      className="w-full min-w-0"
-                      options={stores.map((item) => ({ value: item.id, label: item.name }))}
-                    />
-                  ),
-                },
+                ...(canLookupStores
+                  ? [
+                      {
+                        key: 'store_id' as const,
+                        label: t('店铺'),
+                        element: (
+                          <Select
+                            allowClear
+                            className="w-full min-w-0"
+                            options={stores.map((item) => ({ value: item.id, label: item.name }))}
+                          />
+                        ),
+                      },
+                    ]
+                  : []),
                 {
                   key: 'created_by' as const,
                   label: t('创建人 ID'),
@@ -308,7 +319,7 @@ export function OrdersPage({ isAdmin, username }: { isAdmin: boolean; username: 
           {
             key: 'actions',
             fixed: 'right' as const,
-            width: isAdmin ? 232 : 160,
+            width: canReadAll ? 232 : 160,
             className: 'whitespace-nowrap',
             title: t('操作'),
             render: (_, row) => (
@@ -323,31 +334,35 @@ export function OrdersPage({ isAdmin, username }: { isAdmin: boolean; username: 
                 </Button>
                 {row.lifecycle === 'open' && (
                   <>
-                    <Button
-                      size="small"
-                      variant="text"
-                      color="danger"
-                      disabled={mutation.busy || !!mutation.pending}
-                      onClick={() => {
-                        mutation.setError(undefined)
-                        setFulfillment({ orderId: row.id, kind: 'cancel' })
-                      }}
-                    >
-                      {t('部分取消')}
-                    </Button>
-                    {isAdmin && (
+                    <PermissionGate permission="order:cancel">
                       <Button
                         size="small"
                         variant="text"
-                        color="primary"
+                        color="danger"
                         disabled={mutation.busy || !!mutation.pending}
                         onClick={() => {
                           mutation.setError(undefined)
-                          setFulfillment({ orderId: row.id, kind: 'ship' })
+                          setFulfillment({ orderId: row.id, kind: 'cancel' })
                         }}
                       >
-                        {t('分批发货')}
+                        {t('部分取消')}
                       </Button>
+                    </PermissionGate>
+                    {canShip && (
+                      <PermissionGate permission="order:ship">
+                        <Button
+                          size="small"
+                          variant="text"
+                          color="primary"
+                          disabled={mutation.busy || !!mutation.pending}
+                          onClick={() => {
+                            mutation.setError(undefined)
+                            setFulfillment({ orderId: row.id, kind: 'ship' })
+                          }}
+                        >
+                          {t('分批发货')}
+                        </Button>
+                      </PermissionGate>
                     )}
                   </>
                 )}

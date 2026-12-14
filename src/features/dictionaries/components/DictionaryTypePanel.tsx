@@ -1,3 +1,4 @@
+import { PermissionGate } from '../../../shared/access/PermissionGate'
 import { useTranslation } from 'react-i18next'
 import { PlusOutlined, SyncOutlined } from '@ant-design/icons'
 import { Button, Card, Form, Input, List, Pagination, Select, Tag, Alert, Tooltip } from 'antd'
@@ -67,16 +68,18 @@ export function DictionaryTypePanel({
               {t('dictionary.sync')}
             </Button>
           </Tooltip>
-          <Button
-            size="small"
-            type="primary"
-            icon={<PlusOutlined />}
-            disabled={disabled}
-            onClick={onCreate}
-            aria-label={t('新建类型')}
-          >
-            {t('dictionary.create')}
-          </Button>
+          <PermissionGate permission="dictionary:write">
+            <Button
+              size="small"
+              type="primary"
+              icon={<PlusOutlined />}
+              disabled={disabled}
+              onClick={onCreate}
+              aria-label={t('新建类型')}
+            >
+              {t('dictionary.create')}
+            </Button>
+          </PermissionGate>
         </div>
       }
     >

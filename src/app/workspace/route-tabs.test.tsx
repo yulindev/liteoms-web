@@ -1,3 +1,4 @@
+import { sessionFixture } from '../../../tests/access-fixtures'
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router'
@@ -29,7 +30,7 @@ vi.mock('../router/route-registry', async (importOriginal) => {
     ),
   }
 })
-const user = { username: 'tabs-demo', role: 'admin' as const }
+const user = sessionFixture('tabs-demo', true)
 const onLogout = vi.fn(async () => {})
 const reads = vi.fn()
 /** 可观测页面路由上下文、表单草稿、弹层及隐藏时查询清理。 */
@@ -109,13 +110,13 @@ beforeEach(() => {
 describe('标签记录与关闭规则', () => {
   it('过滤越权、未知、重复和损坏记录，并按账号隔离', () => {
     sessionStorage.setItem(
-      tabStorageKey({ ...user, role: 'operator' }),
+      tabStorageKey(sessionFixture(user.username, false)),
       JSON.stringify({
         version: 2,
         paths: ['/users', '/products/', '/products', '/unknown', 99, '/'],
       }),
     )
-    expect(readTabPaths({ ...user, role: 'operator' })).toEqual(['/', '/products'])
+    expect(readTabPaths(sessionFixture(user.username, false))).toEqual(['/', '/products'])
     expect(readTabPaths({ ...user, username: 'another' })).toEqual(['/'])
     sessionStorage.setItem(tabStorageKey(user), '{bad')
     expect(readTabPaths(user)).toEqual(['/'])

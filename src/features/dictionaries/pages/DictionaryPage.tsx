@@ -1,3 +1,4 @@
+import { PermissionGate } from '../../../shared/access/PermissionGate'
 import { BaseDrawer } from '../../../shared/ui/base-drawer/BaseDrawer'
 import { useTranslation } from 'react-i18next'
 import { Alert, Button, Empty, Input, Modal, Result, Select, Spin, Tag, Typography } from 'antd'
@@ -267,44 +268,46 @@ export function DictionaryPage({ username }: { username: string }) {
   function statusAction(record: DictionaryRecord, kind: 'type' | 'item') {
     const disabling = record.status === 'active'
     return (
-      <PagePopconfirm
-        title={t(disabling ? 'dictionary.deactivate' : 'dictionary.activate', {
-          name: record.name ?? record.label,
-        })}
-        description={
-          kind === 'type'
-            ? disabling
-              ? t('新业务不能使用该类型，历史记录不受影响。')
-              : t('只恢复自身启用的选项，不会启用已停用的子项。')
-            : t('仅影响新业务选择，不改写历史单据。')
-        }
-        disabled={blocked}
-        okButtonProps={{ danger: disabling, loading: mutation.busy, disabled: blocked }}
-        cancelButtonProps={{ disabled: mutation.busy }}
-        onConfirm={async () => {
-          await mutation.submit({
-            kind,
-            id: record.id,
-            typeId: kind === 'item' ? selected : undefined,
-            statusOnly: true,
-            body: {
-              request_id: crypto.randomUUID(),
-              status: disabling ? 'inactive' : 'active',
-              expected_version: record.version,
-            },
-          })
-        }}
-      >
-        <Button
-          variant="text"
-          size="small"
-          autoInsertSpace={false}
-          color={disabling ? 'danger' : 'primary'}
-          disabled={blocked || !record.capabilities.can_change_status}
+      <PermissionGate permission="dictionary:status">
+        <PagePopconfirm
+          title={t(disabling ? 'dictionary.deactivate' : 'dictionary.activate', {
+            name: record.name ?? record.label,
+          })}
+          description={
+            kind === 'type'
+              ? disabling
+                ? t('新业务不能使用该类型，历史记录不受影响。')
+                : t('只恢复自身启用的选项，不会启用已停用的子项。')
+              : t('仅影响新业务选择，不改写历史单据。')
+          }
+          disabled={blocked}
+          okButtonProps={{ danger: disabling, loading: mutation.busy, disabled: blocked }}
+          cancelButtonProps={{ disabled: mutation.busy }}
+          onConfirm={async () => {
+            await mutation.submit({
+              kind,
+              id: record.id,
+              typeId: kind === 'item' ? selected : undefined,
+              statusOnly: true,
+              body: {
+                request_id: crypto.randomUUID(),
+                status: disabling ? 'inactive' : 'active',
+                expected_version: record.version,
+              },
+            })
+          }}
         >
-          {disabling ? t(kind === 'type' ? '禁用' : '停用') : t('启用')}
-        </Button>
-      </PagePopconfirm>
+          <Button
+            variant="text"
+            size="small"
+            autoInsertSpace={false}
+            color={disabling ? 'danger' : 'primary'}
+            disabled={blocked || !record.capabilities.can_change_status}
+          >
+            {disabling ? t(kind === 'type' ? '禁用' : '停用') : t('启用')}
+          </Button>
+        </PagePopconfirm>
+      </PermissionGate>
     )
   }
   const panel = (
@@ -327,19 +330,21 @@ export function DictionaryPage({ username }: { username: string }) {
       syncing={syncing}
       renderActions={(record) => (
         <>
-          <Button
-            variant="text"
-            size="small"
-            color="primary"
-            disabled={blocked || !record.capabilities.can_edit}
-            onClick={() => {
-              mutation.setError(undefined)
-              setDrawer(false)
-              setEditor({ kind: 'type', id: record.id })
-            }}
-          >
-            {t('编辑类型')}
-          </Button>
+          <PermissionGate permission="dictionary:write">
+            <Button
+              variant="text"
+              size="small"
+              color="primary"
+              disabled={blocked || !record.capabilities.can_edit}
+              onClick={() => {
+                mutation.setError(undefined)
+                setDrawer(false)
+                setEditor({ kind: 'type', id: record.id })
+              }}
+            >
+              {t('编辑类型')}
+            </Button>
+          </PermissionGate>
           {statusAction(record, 'type')}
         </>
       )}
@@ -470,16 +475,18 @@ export function DictionaryPage({ username }: { username: string }) {
                         </div>
                       ),
                       actions: (
-                        <Button
-                          type="primary"
-                          disabled={blocked}
-                          onClick={() => {
-                            mutation.setError(undefined)
-                            setEditor({ kind: 'item', typeId: selected })
-                          }}
-                        >
-                          {t('新建字典项')}
-                        </Button>
+                        <PermissionGate permission="dictionary:write">
+                          <Button
+                            type="primary"
+                            disabled={blocked}
+                            onClick={() => {
+                              mutation.setError(undefined)
+                              setEditor({ kind: 'item', typeId: selected })
+                            }}
+                          >
+                            {t('新建字典项')}
+                          </Button>
+                        </PermissionGate>
                       ),
                     }}
                     notice={
@@ -572,18 +579,20 @@ export function DictionaryPage({ username }: { username: string }) {
                         className: 'whitespace-nowrap',
                         render: (_, row) => (
                           <>
-                            <Button
-                              variant="text"
-                              size="small"
-                              color="primary"
-                              disabled={blocked || !row.capabilities.can_edit}
-                              onClick={() => {
-                                mutation.setError(undefined)
-                                setEditor({ kind: 'item', id: row.id, typeId: selected })
-                              }}
-                            >
-                              {t('编辑')}
-                            </Button>
+                            <PermissionGate permission="dictionary:write">
+                              <Button
+                                variant="text"
+                                size="small"
+                                color="primary"
+                                disabled={blocked || !row.capabilities.can_edit}
+                                onClick={() => {
+                                  mutation.setError(undefined)
+                                  setEditor({ kind: 'item', id: row.id, typeId: selected })
+                                }}
+                              >
+                                {t('编辑')}
+                              </Button>
+                            </PermissionGate>
                             {statusAction(row, 'item')}
                           </>
                         ),

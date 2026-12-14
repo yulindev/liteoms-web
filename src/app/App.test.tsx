@@ -1,10 +1,11 @@
+import { sessionFixture } from '../../tests/access-fixtures'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { StrictMode } from 'react'
-import { ConfigProvider } from 'antd'
+import { ConfigProvider, Input } from 'antd'
 
-import { CreateOperatorModal } from '../features/users/components/CreateOperatorModal'
+import { AccessEditorModal } from '../features/access/components/AccessEditorModal'
 
 import { App } from './App'
 import { tabStorageKey } from './workspace/tab-storage'
@@ -15,8 +16,11 @@ function mockServer(role: 'admin' | 'operator' = 'admin') {
   vi.stubGlobal(
     'fetch',
     vi.fn(async (url: string) => {
+      if (url === '/api/auth/access') {
+        return Response.json(sessionFixture('fixture', role === 'admin').access)
+      }
       if (url === '/api/auth/me') {
-        return Response.json({ username: 'app-demo', role })
+        return Response.json(sessionFixture('app-demo', role === 'admin'))
       }
       if (url === '/api/auth/logout') {
         return new Response(null, { status: 204 })
@@ -72,15 +76,13 @@ describe('真实应用页签接入', () => {
     fireEvent.click(screen.getByRole('button', { name: '账号菜单' }))
     fireEvent.click(await screen.findByText('退出登录'))
     await screen.findByRole('button', { name: /登\s*录/ })
-    expect(
-      sessionStorage.getItem(tabStorageKey({ username: 'app-demo', role: 'admin' })),
-    ).toBeNull()
+    expect(sessionStorage.getItem(tabStorageKey(sessionFixture('app-demo', true)))).toBeNull()
     expect(sessionStorage.getItem('liteoms.pending-demo')).toBe('original-request')
   })
   it('越权地址不加入标签，也不恢复管理员历史菜单', async () => {
     mockServer('operator')
     sessionStorage.setItem(
-      tabStorageKey({ username: 'app-demo', role: 'operator' }),
+      tabStorageKey(sessionFixture('app-demo', false)),
       JSON.stringify({ version: 2, paths: ['/', '/users', '/products'] }),
     )
     render(
@@ -102,11 +104,14 @@ describe('真实应用页签接入', () => {
           active={active}
           owner="sensitive"
         >
-          <CreateOperatorModal
-            open
-            pending={false}
+          <AccessEditorModal<{ password: string }>
+            title="新增用户"
+            initialValues={{ password: '' }}
+            sensitiveFields={['password']}
+            columns={[{ key: 'password', label: '密码', element: <Input.Password /> }]}
+            busy={false}
             onClose={() => {}}
-            onCreate={async () => {}}
+            onSubmit={async () => {}}
           />
         </CachedPage>
       </ConfigProvider>

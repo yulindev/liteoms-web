@@ -1,3 +1,4 @@
+import { AccessContext } from '../shared/access/access'
 import { UserScopeContext } from '../shared/hooks/user-scope'
 import { useTranslation } from 'react-i18next'
 import { Button, Result, Space, Spin } from 'antd'
@@ -47,9 +48,53 @@ export function App() {
   const [checkAttempt, setCheckAttempt] = useState(0)
   // 同步拦截同一次渲染内连续触发的写请求。
   const mutationPending = useRef(false)
+  const [accessLoading, setAccessLoading] = useState(false)
 
   const sessionUserRef = useRef<SessionUser | undefined>(undefined)
   sessionUserRef.current = session.status === 'authenticated' ? session.user : undefined
+  useEffect(() => {
+    let controller: AbortController | undefined
+    let disposed = false
+    function refreshAccess() {
+      if (!sessionUserRef.current) {
+        return
+      }
+      controller?.abort()
+      controller = new AbortController()
+      const current = controller
+      setAccessLoading(true)
+      void getSessionUser(current.signal)
+        .then((value) => {
+          if (!disposed && !current.signal.aborted) {
+            setSession((prior) =>
+              prior.status === 'authenticated'
+                ? value
+                  ? { status: 'authenticated', user: value }
+                  : { status: 'guest' }
+                : prior,
+            )
+          }
+        })
+        .catch(() => {
+          if (!disposed && !current.signal.aborted) {
+            setSession({ status: 'unavailable' })
+          }
+        })
+        .finally(() => {
+          if (!disposed && !current.signal.aborted) {
+            setAccessLoading(false)
+          }
+        })
+    }
+    window.addEventListener('liteoms:access-changed', refreshAccess)
+    window.addEventListener('focus', refreshAccess)
+    return () => {
+      disposed = true
+      controller?.abort()
+      window.removeEventListener('liteoms:access-changed', refreshAccess)
+      window.removeEventListener('focus', refreshAccess)
+    }
+  }, [])
   useEffect(() => {
     /** 已登录业务请求返回 401 时，移除受保护页面并提示重新登录。 */
     function handleExpired() {
@@ -201,26 +246,38 @@ export function App() {
         path="/*"
         element={
           session.status === 'authenticated' ? (
-            <UserScopeContext value={session.user.username + ':' + session.user.role}>
-              <DictionaryProvider
-                key={session.user.username + ':' + session.user.role}
-                scope={session.user.username + ':' + session.user.role}
-              >
-                <AdminLayout
-                  key={session.user.username + ':' + session.user.role}
-                  user={session.user}
-                  isLoggingOut={isSubmitting}
-                  errorMessage={errorMessage}
-                  onLogout={handleLogout}
-                  onPasswordChanged={() => {
-                    clearCurrentDictionaryCache()
-                    clearTabPaths(session.user)
-                    clearNavigation(session.user)
-                    setErrorMessage(t('密码修改成功，请重新登录。'))
-                    setSession({ status: 'guest' })
-                  }}
-                />
-              </DictionaryProvider>
+            <UserScopeContext value={String(session.user.id)}>
+              <AccessContext value={session.user.access}>
+                <div inert={accessLoading}>
+                  <DictionaryProvider
+                    key={String(session.user.id)}
+                    scope={String(session.user.id)}
+                  >
+                    <AdminLayout
+                      key={String(session.user.id)}
+                      user={session.user}
+                      isLoggingOut={isSubmitting}
+                      errorMessage={errorMessage}
+                      onLogout={handleLogout}
+                      onPasswordChanged={() => {
+                        clearCurrentDictionaryCache()
+                        clearTabPaths(session.user)
+                        clearNavigation(session.user)
+                        setErrorMessage(t('密码修改成功，请重新登录。'))
+                        setSession({ status: 'guest' })
+                      }}
+                    />
+                  </DictionaryProvider>
+                </div>
+                {accessLoading && (
+                  <div
+                    className="fixed inset-0 z-50 grid place-items-center bg-black/10"
+                    role="status"
+                  >
+                    <Spin />
+                  </div>
+                )}
+              </AccessContext>
             </UserScopeContext>
           ) : (
             <Navigate

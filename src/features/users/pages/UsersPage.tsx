@@ -1,289 +1,94 @@
 import { useTranslation } from 'react-i18next'
-import { Alert, Button, Input, Select, Tag } from 'antd'
-import type { TableColumnsType } from 'antd'
-import { useEffect, useRef, useState } from 'react'
-
-import { formatDateTime } from '../../../shared/i18n/format'
 import { t } from '../../../shared/i18n'
-import { PagePopconfirm as Popconfirm } from '../../../shared/ui/page-popconfirm/PagePopconfirm'
-import type { LoginCredentials } from '../../auth/api/auth-api'
-import { getRequestError, HttpError } from '../../../shared/api/http-client'
+import { Button, Input, Select, Tag } from 'antd'
 import { measureUtf8Bytes } from '../../../shared/utils/utf8'
-import { createOperator, deleteOperator, listUsers, setOperatorStatus } from '../api/user-api'
-import type { ManagedUser, UserQuery } from '../api/user-api'
+import { useEffect, useState } from 'react'
+import { useAccess } from '../../../shared/access/access'
 import { SearchTable } from '../../../shared/ui/search-table/SearchTable'
-import { CreateOperatorModal } from '../components/CreateOperatorModal'
+import { PagePopconfirm } from '../../../shared/ui/page-popconfirm/PagePopconfirm'
+import { getRequestError } from '../../../shared/api/http-client'
+import { listUsers, roleOptions } from '../../access/api/access-api'
+import type { ManagedUser, Role, AccessQuery } from '../../access/api/access-api'
+import { AccessEditorModal } from '../../access/components/AccessEditorModal'
+import { useAccessMutation } from '../../access/hooks/use-access-mutation'
 
-/** 搜索表单只管理已定义的筛选字段。 */
-type UserFilters = Pick<UserQuery, 'username' | 'status'>
-
-// 首次进入和重置时使用 API 的默认分页。
-const INITIAL_QUERY: UserQuery = { page: 1, pageSize: 20 }
-
-/** 管理员查询用户及维护业务员状态。 */
+/** 用户基本资料、角色分配、密码重置分别提交，不把授权能力隐式放入普通编辑。 */
 export function UsersPage() {
-  // 订阅语言变化，更新界面文案但保留组件实例和草稿。
+  // 语言改变时更新界面配置，保留当前业务草稿。
   useTranslation()
-
-  // 已提交的查询与表单当前输入分别管理，分页继续使用已提交条件。
-  const [query, setQuery] = useState(INITIAL_QUERY)
-  const [revision, setRevision] = useState(0)
-  // 列表、加载及读请求反馈。
+  const { can, access } = useAccess()
+  const [query, setQuery] = useState<AccessQuery>({ page: 1, pageSize: 20 })
   const [rows, setRows] = useState<ManagedUser[]>([])
   const [total, setTotal] = useState(0)
-  const [loading, setLoading] = useState(true)
-  const [loadError, setLoadError] = useState<string>()
-  // 写操作互斥，新建错误显示在对话框内。
-  const mutationLock = useRef(false)
-  const [pending, setPending] = useState(false)
-  const [createOpen, setCreateOpen] = useState(false)
-  const [createError, setCreateError] = useState<string>()
-  const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; text: string }>()
-
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState<string>()
+  const [revision, setRevision] = useState(0)
+  const [editing, setEditing] = useState<ManagedUser | null>()
+  const [assigning, setAssigning] = useState<ManagedUser>()
+  const [resetting, setResetting] = useState<ManagedUser>()
+  const [roles, setRoles] = useState<Role[]>([])
+  const mutation = useAccessMutation(() => {
+    setEditing(undefined)
+    setAssigning(undefined)
+    setResetting(undefined)
+    setRevision((v) => v + 1)
+  }, 'users')
   useEffect(() => {
-    // 切换页码、筛选或离开页面时，取消旧请求并忽略其结果。
     const controller = new AbortController()
     setLoading(true)
-    setLoadError(undefined)
+    setError(undefined)
     void listUsers(query, controller.signal)
-      .then(({ items, total }) => {
-        if (controller.signal.aborted) {
-          return
+      .then((result) => {
+        if (!controller.signal.aborted) {
+          setRows(result.items)
+          setTotal(result.total)
         }
-        // 删除当前页最后一条记录时回退到仍有数据的页码。
-        const lastPage = Math.max(1, Math.ceil(total / query.pageSize))
-        if (query.page > lastPage) {
-          setQuery({ ...query, page: lastPage })
-          return
-        }
-        setRows(items)
-        setTotal(total)
-        setLoading(false)
       })
-      .catch((error: unknown) => {
-        if (controller.signal.aborted) {
-          return
+      .catch((failure) => {
+        if (!controller.signal.aborted) {
+          setError(getRequestError(failure, t('用户加载失败')))
         }
-        setLoadError(getRequestError(error, t('暂时无法加载用户，请重试。')))
-        setLoading(false)
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) {
+          setLoading(false)
+        }
       })
     return () => controller.abort()
   }, [query, revision])
-
-  /** 重新获取当前筛选下的数据。 */
-  function reloadUsers() {
-    setLoading(true)
-    setRevision((value) => value + 1)
-  }
-
-  /** 校验通过后将搜索条件应用到首页。 */
-  function applyFilters(filters: UserFilters) {
-    setLoading(true)
-    setQuery({ ...filters, page: 1, pageSize: query.pageSize })
-  }
-
-  /** 执行一次写请求，成功后刷新，失败交给触发该操作的页面组件。 */
-  async function mutate(
-    action: () => Promise<void>,
-    success: string,
-    onError: (error: unknown) => void,
-  ) {
-    if (mutationLock.current) {
+  useEffect(() => {
+    if (!assigning) {
       return
     }
-    mutationLock.current = true
-    setPending(true)
-    setFeedback(undefined)
-    try {
-      await action()
-      setFeedback({ type: 'success', text: success })
-      reloadUsers()
-    } catch (error) {
-      onError(error)
-    } finally {
-      mutationLock.current = false
-      setPending(false)
-    }
-  }
-
-  /** 创建账号，冲突时保留输入并提示更换账号。 */
-  async function handleCreate(credentials: LoginCredentials) {
-    setCreateError(undefined)
-    await mutate(
-      async () => {
-        await createOperator(credentials)
-        setCreateOpen(false)
-      },
-      t('业务员已创建。'),
-      (error) => {
-        if (error instanceof HttpError && error.status === 409) {
-          setCreateError(t('该账号已被使用，已删除账号的名称也会保留。'))
-          return
+    const controller = new AbortController()
+    void roleOptions(controller.signal)
+      .then((items) => {
+        if (!controller.signal.aborted) {
+          setRoles(items)
         }
-        setCreateError(getRequestError(error, t('创建未成功确认，请检查输入或刷新列表确认结果。')))
-      },
-    )
-  }
-
-  /** 对业务员执行已确认操作，并在记录失效时刷新列表。 */
-  function handleRowAction(action: () => Promise<void>, success: string) {
-    return mutate(action, success, (error) => {
-      if (error instanceof HttpError && error.status === 404) {
-        setFeedback({ type: 'error', text: t('该业务员已不存在，列表已重新加载。') })
-        reloadUsers()
-        return
-      }
-      setFeedback({
-        type: 'error',
-        text: getRequestError(error, t('操作未成功确认，请刷新列表检查结果。')),
       })
-    })
-  }
-
-  // 业务员才有可操作的状态与删除入口。
-  const columns: TableColumnsType<ManagedUser> = [
-    { title: t('账号'), dataIndex: 'username', key: 'username' },
-    {
-      title: t('角色'),
-      key: 'role',
-      render: (_, user) => (user.role === 'admin' ? t('管理员') : t('业务员')),
-    },
-    {
-      title: t('状态'),
-      key: 'status',
-      render: (_, user) =>
-        user.status === 'active' ? (
-          <Tag color="success">{t('已启用')}</Tag>
-        ) : (
-          <Tag>{t('已禁用')}</Tag>
-        ),
-    },
-    {
-      title: t('创建时间'),
-      key: 'createdAt',
-      render: (_, user) => formatDateTime(user.created_at),
-    },
-    {
-      fixed: 'right' as const,
-      width: 144,
-      className: 'whitespace-nowrap',
-      title: t('操作'),
-      key: 'actions',
-      render: (_, user) => {
-        if (user.role !== 'operator') {
-          return '—'
+      .catch((failure) => {
+        if (!controller.signal.aborted) {
+          setError(getRequestError(failure, t('角色选项加载失败')))
         }
-        // 根据当前状态选择启用或禁用。
-        const willDisable = user.status === 'active'
-        const statusAction = willDisable ? t('禁用') : t('启用')
-        return (
-          <>
-            <Popconfirm
-              title={t('确认{{value0}} {{value1}}？', {
-                value0: statusAction,
-                value1: user.username,
-              })}
-              description={willDisable ? t('禁用会撤销该账号的会话。') : undefined}
-              disabled={pending || loading}
-              okButtonProps={{
-                danger: willDisable,
-                loading: pending,
-                disabled: pending || loading,
-              }}
-              cancelButtonProps={{ disabled: pending }}
-              onConfirm={() =>
-                handleRowAction(
-                  () => setOperatorStatus(user.id, willDisable ? 'disabled' : 'active'),
-                  t('业务员已{{value0}}。', { value0: statusAction }),
-                )
-              }
-            >
-              <Button
-                variant="text"
-                color={willDisable ? 'danger' : 'primary'}
-                size="small"
-                loading={pending}
-                disabled={pending || loading}
-              >
-                {statusAction}
-              </Button>
-            </Popconfirm>
-            <Popconfirm
-              title={t('确认删除 {{value0}}？', { value0: user.username })}
-              description={t('删除后账号无法登录，账号名称仍会保留。')}
-              disabled={pending || loading}
-              okButtonProps={{ danger: true, loading: pending, disabled: pending || loading }}
-              cancelButtonProps={{ disabled: pending }}
-              onConfirm={() => handleRowAction(() => deleteOperator(user.id), t('业务员已删除。'))}
-            >
-              <Button
-                variant="text"
-                color="danger"
-                size="small"
-                loading={pending}
-                disabled={pending || loading}
-              >
-                {t('删除')}
-              </Button>
-            </Popconfirm>
-          </>
-        )
-      },
-    },
-  ]
-
+      })
+    return () => controller.abort()
+  }, [assigning])
   return (
     <>
-      <SearchTable<ManagedUser, UserFilters>
-        pagination={{
-          current: query.page,
-          pageSize: query.pageSize,
-          total: total,
-          onChange: (page, pageSize) => {
-            setLoading(true)
-            setQuery({ ...query, page, pageSize })
-          },
-        }}
-        options={{ columnSettings: true }}
-        tableKey="UsersPage-0"
+      {mutation.notice}
+      <SearchTable<ManagedUser, Pick<AccessQuery, 'keyword' | 'status'>>
         rowKey="id"
-        columns={columns}
         dataSource={rows}
         loading={loading}
-
-        scroll={{ x: 680 }}
-        error={loadError}
-        notice={
-          feedback && (
-            <Alert
-              type={feedback.type}
-              showIcon
-              title={feedback.text}
-            />
-          )
-        }
-        onSearch={applyFilters}
-        onRefresh={reloadUsers}
-        searchProps={{ formProps: { name: 'user-filters' } }}
-
+        error={error}
+        tableKey="users"
         searchColumns={[
           {
-            key: 'username',
-            label: t('账号'),
-            element: (
-              <Input
-                allowClear
-                placeholder={t('输入账号关键词')}
-              />
-            ),
-            rules: [
-              {
-                transform: measureUtf8Bytes,
-                type: 'number',
-                max: 64,
-                message: t('账号关键词不能超过 64 字节'),
-              },
-            ],
+            key: 'keyword',
+            label: t('账号 / 姓名'),
+            element: <Input allowClear />,
+            rules: [{ max: 100 }],
           },
           {
             key: 'status',
@@ -291,38 +96,295 @@ export function UsersPage() {
             element: (
               <Select
                 allowClear
-                placeholder={t('全部状态')}
-                className="w-full min-w-0"
                 options={[
-                  { value: 'active', label: t('已启用') },
-                  { value: 'disabled', label: t('已禁用') },
+                  { value: 'active', label: t('启用') },
+                  { value: 'disabled', label: t('停用') },
                 ]}
               />
             ),
           },
         ]}
+        onSearch={(filters) => setQuery({ ...filters, page: 1, pageSize: query.pageSize })}
+        pagination={{
+          current: query.page,
+          pageSize: query.pageSize,
+          total,
+          onChange: (page, pageSize) => setQuery({ ...query, page, pageSize }),
+        }}
+        onRefresh={() => setRevision((v) => v + 1)}
         header={{
-          actions: (
+          actions: can('user:create') && (
             <Button
               type="primary"
-              disabled={pending}
-              onClick={() => {
-                setCreateError(undefined)
-                setCreateOpen(true)
-              }}
+              disabled={mutation.blocked}
+              onClick={() => setEditing(null)}
             >
-              {t('新建业务员')}
+              {t('新增用户')}
             </Button>
           ),
         }}
+        scroll={{ x: 1050 }}
+        columns={[
+          { key: 'username', title: t('账号'), dataIndex: 'username' },
+          { key: 'display_name', title: t('姓名'), dataIndex: 'display_name' },
+          {
+            key: 'roles',
+            title: t('角色'),
+            render: (_, row) =>
+              row.is_super_admin ? (
+                <Tag color="gold">{t('超级管理员')}</Tag>
+              ) : (
+                row.roles.map((role) => <Tag key={role.id}>{role.name}</Tag>)
+              ),
+          },
+          {
+            key: 'status',
+            title: t('状态'),
+            render: (_, row) => <Tag>{row.status === 'active' ? t('启用') : t('停用')}</Tag>,
+          },
+          {
+            key: 'actions',
+            title: t('操作'),
+            fixed: 'right',
+            width: 340,
+            render: (_, row) =>
+              !row.is_super_admin && (
+                <>
+                  {can('user:update') && (
+                    <Button
+                      size="small"
+                      variant="text"
+                      color="primary"
+                      disabled={mutation.blocked}
+                      onClick={() => setEditing(row)}
+                    >
+                      {t('编辑')}
+                    </Button>
+                  )}
+                  {access?.is_super_admin && (
+                    <Button
+                      size="small"
+                      variant="text"
+                      color="primary"
+                      disabled={mutation.blocked}
+                      onClick={() => setAssigning(row)}
+                    >
+                      {t('分配角色')}
+                    </Button>
+                  )}
+                  {can('user:reset-password') && (
+                    <Button
+                      size="small"
+                      variant="text"
+                      color="primary"
+                      disabled={mutation.blocked}
+                      onClick={() => setResetting(row)}
+                    >
+                      {t('重置密码')}
+                    </Button>
+                  )}
+                  {can('user:status') && (
+                    <PagePopconfirm
+                      title={
+                        t('确认') + (row.status === 'active' ? t('停用') : t('启用')) + t('用户？')
+                      }
+                      description={t('停用后撤销该账号全部会话。')}
+                      onConfirm={() =>
+                        mutation.submit({
+                          path: '/users/' + row.id + '/status',
+                          method: 'PUT',
+                          body: {
+                            request_id: crypto.randomUUID(),
+                            version: row.version,
+                            status: row.status === 'active' ? 'disabled' : 'active',
+                          },
+                        })
+                      }
+                    >
+                      <Button
+                        size="small"
+                        variant="text"
+                        color={row.status === 'active' ? 'danger' : 'primary'}
+                        disabled={mutation.blocked}
+                      >
+                        {row.status === 'active' ? t('停用') : t('启用')}
+                      </Button>
+                    </PagePopconfirm>
+                  )}
+                  {can('user:delete') && (
+                    <PagePopconfirm
+                      title={t('确认删除用户？')}
+                      description={t('账号逻辑删除，保留订单及操作历史引用。')}
+                      onConfirm={() =>
+                        mutation.submit({
+                          path: '/users/' + row.id,
+                          method: 'DELETE',
+                          body: { request_id: crypto.randomUUID(), version: row.version },
+                        })
+                      }
+                    >
+                      <Button
+                        size="small"
+                        variant="text"
+                        color="danger"
+                        disabled={mutation.blocked}
+                      >
+                        {t('删除')}
+                      </Button>
+                    </PagePopconfirm>
+                  )}
+                </>
+              ),
+          },
+        ]}
       />
-      {createOpen && (
-        <CreateOperatorModal
-          open={createOpen}
-          pending={pending}
-          error={createError}
-          onClose={() => setCreateOpen(false)}
-          onCreate={handleCreate}
+      {editing !== undefined && (
+        <AccessEditorModal<{ username: string; display_name: string; password?: string }>
+          title={editing ? t('编辑用户') : t('新增用户')}
+          initialValues={editing ?? { username: '', display_name: '', password: '' }}
+          busy={mutation.busy}
+          sensitiveFields={['password']}
+          error={mutation.notice}
+          onClose={() => setEditing(undefined)}
+          columns={[
+            {
+              key: 'username',
+              label: t('账号'),
+              element: <Input disabled={!!editing} />,
+              rules: [
+                { required: true, whitespace: true },
+                {
+                  transform: measureUtf8Bytes,
+                  type: 'number' as const,
+                  max: 64,
+                  message: t('账号不能超过 64 字节'),
+                },
+              ],
+            },
+            {
+              key: 'display_name',
+              label: t('姓名'),
+              element: <Input />,
+              rules: [{ required: true, whitespace: true, max: 100 }],
+            },
+            ...(!editing
+              ? [
+                  {
+                    key: 'password',
+                    label: t('初始密码'),
+                    element: <Input.Password autoComplete="new-password" />,
+                    rules: [
+                      {
+                        required: true,
+                        transform: measureUtf8Bytes,
+                        type: 'number' as const,
+                        min: 8,
+                        max: 72,
+                        message: t('密码须为 8 至 72 字节'),
+                      },
+                    ],
+                  },
+                ]
+              : []),
+          ]}
+          onSubmit={async (values) => {
+            if (!mutation.blocked) {
+              await mutation.submit({
+                path: editing ? '/users/' + editing.id : '/users',
+                method: editing ? 'PUT' : 'POST',
+                body: {
+                  ...values,
+                  request_id: crypto.randomUUID(),
+                  version: editing?.version ?? 0,
+                },
+              })
+            }
+          }}
+        />
+      )}
+      {assigning && (
+        <AccessEditorModal<{ role_ids: number[] }>
+          title={t('分配角色：') + assigning.username}
+          initialValues={{ role_ids: assigning.roles.map((role) => role.id) }}
+          busy={mutation.busy}
+          error={mutation.notice}
+          onClose={() => setAssigning(undefined)}
+          columns={[
+            {
+              key: 'role_ids',
+              label: t('角色'),
+              element: (
+                <Select
+                  mode="multiple"
+                  options={[
+                    ...roles.map((role) => ({ value: role.id, label: role.name })),
+                    ...assigning.roles
+                      .filter((assigned) => !roles.some((role) => role.id === assigned.id))
+                      .map((role) => ({
+                        value: role.id,
+                        label: role.name + t('（停用）'),
+                        disabled: true,
+                      })),
+                  ]}
+                />
+              ),
+              extra: t('多个角色的权限取并集，清空即撤销所有角色。'),
+            },
+          ]}
+          onSubmit={async (values) => {
+            if (!mutation.blocked) {
+              await mutation.submit({
+                path: '/users/' + assigning.id + '/roles',
+                method: 'PUT',
+                body: {
+                  role_ids: values.role_ids ?? [],
+                  request_id: crypto.randomUUID(),
+                  version: assigning.version,
+                },
+              })
+            }
+          }}
+        />
+      )}
+      {resetting && (
+        <AccessEditorModal<{ password: string }>
+          title={t('重置密码：') + resetting.username}
+          initialValues={{ password: '' }}
+          busy={mutation.busy}
+          sensitiveFields={['password']}
+          error={mutation.notice}
+          onClose={() => setResetting(undefined)}
+          columns={[
+            {
+              key: 'password',
+              label: t('新密码'),
+              element: <Input.Password autoComplete="new-password" />,
+              rules: [
+                {
+                  required: true,
+                  transform: measureUtf8Bytes,
+                  type: 'number' as const,
+                  min: 8,
+                  max: 72,
+                  message: t('密码须为 8 至 72 字节'),
+                },
+              ],
+              extra: t('保存后该账号全部会话失效。'),
+            },
+          ]}
+          onSubmit={async (values) => {
+            if (!mutation.blocked) {
+              await mutation.submit({
+                path: '/users/' + resetting.id + '/password-resets',
+                method: 'POST',
+                body: {
+                  password: values.password,
+                  request_id: crypto.randomUUID(),
+                  version: resetting.version,
+                },
+              })
+            }
+          }}
         />
       )}
     </>

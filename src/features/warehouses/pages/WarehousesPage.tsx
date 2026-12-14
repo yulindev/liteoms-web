@@ -1,6 +1,7 @@
+import { PermissionGate } from '../../../shared/access/PermissionGate'
 import { useId, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Alert, Button, Input, Space, Tag } from 'antd'
+import { Alert, Button, Input, Select, Space, Tag } from 'antd'
 
 import { t } from '../../../shared/i18n'
 import { PagePopconfirm as Popconfirm } from '../../../shared/ui/page-popconfirm/PagePopconfirm'
@@ -14,7 +15,7 @@ import {
   setDefaultWarehouse,
   setWarehouseStatus,
 } from '../api/warehouse-api'
-import type { Warehouse, WarehouseInput } from '../api/warehouse-api'
+import type { Warehouse, WarehouseInput, WarehouseQuery } from '../api/warehouse-api'
 
 /** 仓库页面保留请求与状态管理，公共组件只接收配置和回调。 */
 export function WarehousesPage({ canEdit }: { canEdit: boolean }) {
@@ -25,7 +26,7 @@ export function WarehousesPage({ canEdit }: { canEdit: boolean }) {
   useTranslation()
 
   // 查询、编辑、错误和写入互斥状态。
-  const [query, setQuery] = useState({ page: 1, pageSize: 20 })
+  const [query, setQuery] = useState<WarehouseQuery>({ page: 1, pageSize: 20 })
   const [revision, setRevision] = useState(0)
   const [rows, setRows] = useState<Warehouse[]>([])
   const [total, setTotal] = useState(0)
@@ -38,7 +39,7 @@ export function WarehousesPage({ canEdit }: { canEdit: boolean }) {
     const controller = new AbortController()
     setLoading(true)
     setError(undefined)
-    void listWarehouses(query.page, query.pageSize, controller.signal)
+    void listWarehouses(query, controller.signal)
       .then((result) => {
         if (!controller.signal.aborted) {
           setRows(result.items)
@@ -80,7 +81,30 @@ export function WarehousesPage({ canEdit }: { canEdit: boolean }) {
   }
   return (
     <>
-      <SearchTable<Warehouse, object>
+      <SearchTable<Warehouse, Pick<WarehouseQuery, 'keyword' | 'status'>>
+        searchColumns={[
+          {
+            key: 'keyword',
+            label: t('warehouse.keyword'),
+            element: <Input allowClear />,
+            rules: [{ max: 200 }],
+          },
+          {
+            key: 'status',
+            label: t('仓库状态'),
+            element: (
+              <Select
+                className="w-full"
+                allowClear
+                options={[
+                  { value: 'active', label: t('启用') },
+                  { value: 'inactive', label: t('停用') },
+                ]}
+              />
+            ),
+          },
+        ]}
+        onSearch={(filters) => setQuery({ ...filters, page: 1, pageSize: query.pageSize })}
         options={{ columnSettings: true }}
         tableKey="WarehousesPage-0"
         rowKey="id"
@@ -91,19 +115,21 @@ export function WarehousesPage({ canEdit }: { canEdit: boolean }) {
           current: query.page,
           pageSize: query.pageSize,
           total: total,
-          onChange: (page, pageSize) => setQuery({ page, pageSize }),
+          onChange: (page, pageSize) => setQuery({ ...query, page, pageSize }),
         }}
         error={error}
 
         onRefresh={() => setRevision((value) => value + 1)}
         header={{
           actions: canEdit && (
-            <Button
-              type="primary"
-              onClick={() => setEditing(null)}
-            >
-              {t('新增仓库')}
-            </Button>
+            <PermissionGate permission="warehouse:write">
+              <Button
+                type="primary"
+                onClick={() => setEditing(null)}
+              >
+                {t('新增仓库')}
+              </Button>
+            </PermissionGate>
           ),
         }}
         columns={[
@@ -128,62 +154,68 @@ export function WarehousesPage({ canEdit }: { canEdit: boolean }) {
             render: (_, row) =>
               canEdit && (
                 <>
-                  <Button
-                    size="small"
-                    variant="text"
-                    color="primary"
-                    disabled={busy}
-                    onClick={() => setEditing(row)}
-                  >
-                    {t('编辑')}
-                  </Button>
-                  <Popconfirm
-                    disabled={busy || loading || row.is_default}
-                    okButtonProps={{
-                      danger: row.status === 'active',
-                      loading: busy,
-                      disabled: busy || loading || row.is_default,
-                    }}
-                    cancelButtonProps={{ disabled: busy }}
-                    description={t('仓库：{{value0}}', { value0: row.name })}
-                    title={
-                      row.status === 'active'
-                        ? t('停用后禁止新业务，已有订单仍可处理，确认停用？')
-                        : t('确认启用仓库？')
-                    }
-                    onConfirm={() => mutate(() => setWarehouseStatus(row))}
-                  >
+                  <PermissionGate permission="warehouse:write">
                     <Button
                       size="small"
                       variant="text"
-                      color={row.status === 'active' ? 'danger' : 'primary'}
-                      loading={busy}
-                      disabled={busy || loading || row.is_default}
+                      color="primary"
+                      disabled={busy}
+                      onClick={() => setEditing(row)}
                     >
-                      {row.status === 'active' ? t('停用') : t('启用')}
+                      {t('编辑')}
                     </Button>
-                  </Popconfirm>
-                  {!row.is_default && row.status === 'active' && (
+                  </PermissionGate>
+                  <PermissionGate permission="warehouse:status">
                     <Popconfirm
-                      disabled={busy || loading}
-                      description={t('后续默认使用「{{value0}}」，已有订单仓库不变。', {
-                        value0: row.name,
-                      })}
-                      okButtonProps={{ loading: busy, disabled: busy || loading }}
+                      disabled={busy || loading || row.is_default}
+                      okButtonProps={{
+                        danger: row.status === 'active',
+                        loading: busy,
+                        disabled: busy || loading || row.is_default,
+                      }}
                       cancelButtonProps={{ disabled: busy }}
-                      title={t('确认设为默认仓库？')}
-                      onConfirm={() => mutate(() => setDefaultWarehouse(row.id))}
+                      description={t('仓库：{{value0}}', { value0: row.name })}
+                      title={
+                        row.status === 'active'
+                          ? t('停用后禁止新业务，已有订单仍可处理，确认停用？')
+                          : t('确认启用仓库？')
+                      }
+                      onConfirm={() => mutate(() => setWarehouseStatus(row))}
                     >
                       <Button
                         size="small"
                         variant="text"
-                        color="primary"
+                        color={row.status === 'active' ? 'danger' : 'primary'}
                         loading={busy}
-                        disabled={busy || loading}
+                        disabled={busy || loading || row.is_default}
                       >
-                        {t('设为默认')}
+                        {row.status === 'active' ? t('停用') : t('启用')}
                       </Button>
                     </Popconfirm>
+                  </PermissionGate>
+                  {!row.is_default && row.status === 'active' && (
+                    <PermissionGate permission="warehouse:default">
+                      <Popconfirm
+                        disabled={busy || loading}
+                        description={t('后续默认使用「{{value0}}」，已有订单仓库不变。', {
+                          value0: row.name,
+                        })}
+                        okButtonProps={{ loading: busy, disabled: busy || loading }}
+                        cancelButtonProps={{ disabled: busy }}
+                        title={t('确认设为默认仓库？')}
+                        onConfirm={() => mutate(() => setDefaultWarehouse(row.id))}
+                      >
+                        <Button
+                          size="small"
+                          variant="text"
+                          color="primary"
+                          loading={busy}
+                          disabled={busy || loading}
+                        >
+                          {t('设为默认')}
+                        </Button>
+                      </Popconfirm>
+                    </PermissionGate>
                   )}
                 </>
               ),

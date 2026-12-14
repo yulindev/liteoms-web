@@ -1,3 +1,4 @@
+import { sessionFixture } from '../../../tests/access-fixtures'
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 import { MemoryRouter } from 'react-router'
@@ -23,8 +24,11 @@ function mount(path = '/products', role: 'admin' | 'operator' = 'admin') {
   vi.stubGlobal(
     'fetch',
     vi.fn(async (url: string) => {
+      if (url === '/api/auth/access') {
+        return Response.json(sessionFixture('fixture', role === 'admin').access)
+      }
       if (url === '/api/auth/me') {
-        return Response.json({ username: 'layout-test', role })
+        return Response.json(sessionFixture('layout-test', role === 'admin'))
       }
       if (url.startsWith('/api/products?')) {
         return Response.json({
@@ -90,19 +94,39 @@ it('主题和语言切换保留实际编辑草稿、业务原文和页签实例'
 })
 
 it('模块按权限过滤，最近菜单与侧栏偏好按账号角色隔离', () => {
-  const admin = { username: 'a', role: 'admin' as const },
-    operator = { username: 'a', role: 'operator' as const }
-  expect(visibleModules(operator).map((module) => module.id)).toEqual([
+  const admin = sessionFixture('a', true),
+    operator = sessionFixture('a', false)
+  expect(visibleModules(operator).map((module) => module.code)).toEqual([
     'home',
-    'orders',
-    'inventory',
     'catalog',
+    'inventory',
+    'orders',
   ])
   rememberRoute('/dictionaries', admin)
-  expect(moduleDestination('system', admin)).toBe('/dictionaries')
-  expect(moduleDestination('system', operator)).toBe('/')
-  sessionStorage.setItem(navigationStorageKey(operator), JSON.stringify({ catalog: '/users' }))
-  expect(moduleDestination('catalog', operator)).toBe('/products')
+  expect(
+    moduleDestination(
+      String(admin.access.navigation.find((node) => node.code === 'system')?.id),
+      admin,
+    ),
+  ).toBe('/dictionaries')
+  expect(
+    moduleDestination(
+      String(operator.access.navigation.find((node) => node.code === 'system')?.id),
+      operator,
+    ),
+  ).toBe('/')
+  sessionStorage.setItem(
+    navigationStorageKey(operator),
+    JSON.stringify({
+      [String(operator.access.navigation.find((node) => node.code === 'catalog')?.id)]: '/users',
+    }),
+  )
+  expect(
+    moduleDestination(
+      String(operator.access.navigation.find((node) => node.code === 'catalog')?.id),
+      operator,
+    ),
+  ).toBe('/products')
   sessionStorage.setItem(sidebarStorageKey(admin), 'true')
   expect(sessionStorage.getItem(sidebarStorageKey(operator))).toBeNull()
   sessionStorage.setItem('pending-business', 'keep')
@@ -111,7 +135,7 @@ it('模块按权限过滤，最近菜单与侧栏偏好按账号角色隔离', (
 })
 
 it('桌面折叠写会话存储，退出清导航但保留长期偏好与待确认业务请求', async () => {
-  const user = { username: 'layout-test', role: 'admin' as const }
+  const user = sessionFixture('layout-test', true)
   mount()
   await screen.findByText('保留商品原文', {}, { timeout: 10000 })
   fireEvent.click(screen.getByRole('button', { name: '收起菜单' }))
@@ -130,13 +154,13 @@ it('桌面折叠写会话存储，退出清导航但保留长期偏好与待确�
 })
 
 it('页签恢复过滤越权和任意参数，保留合法字典类型，角色记录互不读取', () => {
-  const admin = { username: 'a', role: 'admin' as const }
+  const admin = sessionFixture('a', true)
   saveTabPaths(admin, ['/', '/dictionaries'])
   const value = JSON.parse(sessionStorage.getItem(tabStorageKey(admin))!)
   value.searches = { '/dictionaries': '?type_id=12&token=unsafe' }
   sessionStorage.setItem(tabStorageKey(admin), JSON.stringify(value))
   expect(readTabRecords(admin)).toContainEqual({ path: '/dictionaries', search: '?type_id=12' })
-  expect(readTabRecords({ ...admin, role: 'operator' })).toEqual([{ path: '/', search: '' }])
+  expect(readTabRecords(sessionFixture(admin.username, false))).toEqual([{ path: '/', search: '' }])
   value.searches['/dictionaries'] = '?type_id=9007199254740992'
   sessionStorage.setItem(tabStorageKey(admin), JSON.stringify(value))
   expect(readTabRecords(admin)[1].search).toBe('')
@@ -162,7 +186,7 @@ it('跨标签页主题和语言同步，并使用固定业务时区展示时间'
 
 it('窄屏收纳模块与工具，菜单抽屉不覆盖桌面折叠偏好', async () => {
   vi.spyOn(Grid, 'useBreakpoint').mockReturnValue({ lg: false, xl: false })
-  const user = { username: 'layout-test', role: 'admin' as const }
+  const user = sessionFixture('layout-test', true)
   sessionStorage.setItem(sidebarStorageKey(user), 'true')
   mount()
   await screen.findByText('保留商品原文')

@@ -121,7 +121,7 @@ function page<T>(value: unknown, guard: (item: unknown) => item is T): Page<T> {
   return { items: value.items, total: value.total }
 }
 /** 查询库存；支持取消过期请求。 */
-export async function listInventory(query: InventoryQuery, signal: AbortSignal) {
+export async function listInventory(query: InventoryQuery, signal: AbortSignal, lookup = false) {
   const params = new URLSearchParams({
     page: String(query.page),
     page_size: String(query.pageSize),
@@ -136,7 +136,11 @@ export async function listInventory(query: InventoryQuery, signal: AbortSignal) 
     params.set('sku_code', query.sku_code)
   }
   return page(
-    await requestJson('/inventory', { query: params, signal, requiresSession: true }),
+    await requestJson(lookup ? '/lookups/inventory' : '/inventory', {
+      query: params,
+      signal,
+      requiresSession: true,
+    }),
     isStock,
   )
 }

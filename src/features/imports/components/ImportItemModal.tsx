@@ -1,3 +1,4 @@
+import { PermissionGate } from '../../../shared/access/PermissionGate'
 import { useId, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Alert, Button, Descriptions, Form, Input, Space, Spin, Tabs } from 'antd'
@@ -536,23 +537,29 @@ export function ImportItemModal({ itemId, busy, error, onClose, onSubmit }: Impo
           <Space>
             {(['blocked', 'failed'].includes(detail.status) || expired) && !detail.order_id && (
               <>
-                <Button
-                  disabled={
-                    busy ||
-                    (!detail.failure.retryable && !expired) ||
-                    detail.failure.needs_resolution ||
-                    !detail.resolution_id
-                  }
-                  onClick={() => setRecovery('retry')}
-                >
-                  {t('原解析重试')}
-                </Button>
-                <Button
-                  disabled={busy || !detail.external_order_id || detail.failure.category === 'data'}
-                  onClick={() => setRecovery('reparse')}
-                >
-                  {t('预览并重新解析')}
-                </Button>
+                <PermissionGate permission="import:retry">
+                  <Button
+                    disabled={
+                      busy ||
+                      (!detail.failure.retryable && !expired) ||
+                      detail.failure.needs_resolution ||
+                      !detail.resolution_id
+                    }
+                    onClick={() => setRecovery('retry')}
+                  >
+                    {t('原解析重试')}
+                  </Button>
+                </PermissionGate>
+                <PermissionGate permission="import:reparse">
+                  <Button
+                    disabled={
+                      busy || !detail.external_order_id || detail.failure.category === 'data'
+                    }
+                    onClick={() => setRecovery('reparse')}
+                  >
+                    {t('预览并重新解析')}
+                  </Button>
+                </PermissionGate>
               </>
             )}
           </Space>

@@ -32,7 +32,7 @@ export function StockPickerModal({ warehouseId, onSelect, onClose }: StockPicker
     const controller = new AbortController()
     setLoading(true)
     setError(undefined)
-    void listInventory({ ...query, warehouse_id: warehouseId }, controller.signal)
+    void listInventory({ ...query, warehouse_id: warehouseId }, controller.signal, true)
       .then((result) => {
         if (!controller.signal.aborted) {
           setRows(result.items)

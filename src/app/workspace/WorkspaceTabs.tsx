@@ -2,7 +2,7 @@ import { Dropdown, Tabs } from 'antd'
 import { useTranslation } from 'react-i18next'
 
 import type { SessionUser } from '../../features/auth/api/auth-api'
-import { ROUTES } from '../router/route-metadata'
+import { authorizedRoutes, menuLabel } from '../navigation/authorized-navigation'
 import { allowedRoute } from '../router/route-access'
 
 import type { useWorkspaceController } from './use-workspace-controller'
@@ -15,7 +15,7 @@ export function WorkspaceTabs({
   user: SessionUser
   controller: ReturnType<typeof useWorkspaceController>
 }) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   return (
     <div className="shrink-0 border-0 border-b border-solid border-[var(--app-border)] bg-[var(--app-surface)] max-[576px]:px-3">
       <Tabs
@@ -52,7 +52,10 @@ export function WorkspaceTabs({
                 data-route-tab-label="true"
                 className="inline-block px-1 py-0.5"
               >
-                {t(ROUTES.find((route) => route.path === tab.path)?.titleKey ?? '')}
+                {(() => {
+                  const entry = authorizedRoutes(user).find((item) => item.route.path === tab.path)
+                  return entry ? menuLabel(entry.menu, i18n.language) : ''
+                })()}
               </span>
             </Dropdown>
           ),

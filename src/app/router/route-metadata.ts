@@ -1,12 +1,10 @@
-/** 稳定路由标识与页面策略；标题只保存翻译键，角色扩展使用具名访问规则。 */
-export type AccessKey = 'authenticated' | 'administrator'
-export type ModuleId = 'home' | 'orders' | 'inventory' | 'catalog' | 'system'
+/** 稳定路由标识与本地组件策略；导航归属和展示名称由授权菜单树提供。 */
+export type AccessKey = string
+export type ModuleId = string
 export interface RouteMetadata {
   id: string
   path: string
   titleKey: string
-  moduleId: ModuleId
-  groupId: string
   iconKey:
     | 'home'
     | 'product'
@@ -17,6 +15,8 @@ export interface RouteMetadata {
     | 'import'
     | 'dictionary'
     | 'user'
+    | 'role'
+    | 'menu'
   access: AccessKey
   pinned: boolean
 }
@@ -25,90 +25,88 @@ export const ROUTES = [
     id: 'home',
     path: '/',
     titleKey: 'route.home',
-    moduleId: 'home',
-    groupId: 'home',
     iconKey: 'home',
-    access: 'authenticated',
+    access: 'home',
     pinned: true,
   },
   {
     id: 'products',
     path: '/products',
     titleKey: 'route.products',
-    moduleId: 'catalog',
-    groupId: 'products',
     iconKey: 'product',
-    access: 'authenticated',
+    access: 'products',
     pinned: false,
   },
   {
     id: 'inventory',
     path: '/inventory',
     titleKey: 'route.inventory',
-    moduleId: 'inventory',
-    groupId: 'stock',
     iconKey: 'stock',
-    access: 'authenticated',
+    access: 'inventory',
     pinned: false,
   },
   {
     id: 'warehouses',
     path: '/warehouses',
     titleKey: 'route.warehouses',
-    moduleId: 'inventory',
-    groupId: 'warehouse',
     iconKey: 'warehouse',
-    access: 'authenticated',
+    access: 'warehouses',
     pinned: false,
   },
   {
     id: 'orders',
     path: '/orders',
     titleKey: 'route.orders',
-    moduleId: 'orders',
-    groupId: 'orders',
     iconKey: 'order',
-    access: 'authenticated',
+    access: 'orders',
     pinned: false,
   },
   {
     id: 'channels',
     path: '/channels',
     titleKey: 'route.channels',
-    moduleId: 'catalog',
-    groupId: 'channels',
     iconKey: 'channel',
-    access: 'administrator',
+    access: 'channels',
     pinned: false,
   },
   {
     id: 'imports',
     path: '/imports',
     titleKey: 'route.imports',
-    moduleId: 'orders',
-    groupId: 'imports',
     iconKey: 'import',
-    access: 'administrator',
+    access: 'imports',
     pinned: false,
   },
   {
     id: 'dictionaries',
     path: '/dictionaries',
     titleKey: 'route.dictionaries',
-    moduleId: 'system',
-    groupId: 'config',
     iconKey: 'dictionary',
-    access: 'administrator',
+    access: 'dictionaries',
     pinned: false,
   },
   {
     id: 'users',
     path: '/users',
     titleKey: 'route.users',
-    moduleId: 'system',
-    groupId: 'access',
     iconKey: 'user',
-    access: 'administrator',
+    access: 'users',
+    pinned: false,
+  },
+  {
+    id: 'roles',
+    path: '/roles',
+    titleKey: 'route.roles',
+    iconKey: 'role',
+    access: 'roles',
+    pinned: false,
+  },
+  {
+    id: 'menus',
+    path: '/menus',
+    titleKey: 'route.menus',
+    iconKey: 'menu',
+    access: 'menus',
     pinned: false,
   },
 ] as const satisfies readonly RouteMetadata[]

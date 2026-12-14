@@ -148,9 +148,10 @@ export async function listStores(
   pageSize: number,
   keyword: string,
   signal: AbortSignal,
+  lookup = false,
 ) {
   return parsePage(
-    await requestJson('/channel-stores', {
+    await requestJson(lookup ? '/lookups/channel-stores' : '/channel-stores', {
       query: new URLSearchParams({ page: String(page), page_size: String(pageSize), keyword }),
       signal,
       requiresSession: true,
@@ -162,7 +163,7 @@ export async function listStores(
 export async function storeOptions(signal: AbortSignal) {
   const items: Store[] = []
   for (let page = 1; ; page++) {
-    const result = await listStores(page, 100, '', signal)
+    const result = await listStores(page, 100, '', signal, true)
     items.push(...result.items)
     if (items.length >= result.total || result.items.length === 0) {
       return items

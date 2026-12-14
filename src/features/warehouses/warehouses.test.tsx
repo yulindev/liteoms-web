@@ -1,4 +1,5 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { renderWithAccess as render } from '../../../tests/access-fixtures'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { WarehousesPage } from './pages/WarehousesPage'
@@ -18,6 +19,28 @@ beforeEach(() => {
   })
 })
 describe('仓库管理', () => {
+  it('提交关键词后刷新保留筛选，重置恢复默认条件', async () => {
+    render(<WarehousesPage canEdit={false} />)
+    await screen.findByText('一仓')
+    fireEvent.change(screen.getByLabelText('仓库名称 / 编码'), { target: { value: '上海' } })
+    fireEvent.click(screen.getByRole('button', { name: /查\s*询/ }))
+    await waitFor(() =>
+      expect(listWarehouses).toHaveBeenLastCalledWith(
+        { keyword: '上海', status: undefined, page: 1, pageSize: 20 },
+        expect.any(AbortSignal),
+      ),
+    )
+    fireEvent.click(screen.getByRole('button', { name: /重\s*置/ }))
+    await waitFor(() =>
+      expect(listWarehouses).toHaveBeenLastCalledWith(
+        expect.objectContaining({ page: 1, pageSize: 20 }),
+        expect.any(AbortSignal),
+      ),
+    )
+    await waitFor(() =>
+      expect(vi.mocked(listWarehouses).mock.lastCall?.[0]?.keyword).toBeUndefined(),
+    )
+  })
   it('只读账号可查询仓库，没有维护按钮', async () => {
     render(<WarehousesPage canEdit={false} />)
     await screen.findByText('一仓')

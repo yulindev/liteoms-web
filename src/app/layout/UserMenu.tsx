@@ -26,8 +26,17 @@ export function UserMenu({ user, busy, onPassword, onLogout }: UserMenuProps) {
             disabled: true,
             label: (
               <div className="max-w-64">
-                <div className="truncate">{user.username}</div>
-                <small>{t(user.role === 'admin' ? 'shell.admin' : 'shell.operator')}</small>
+                <div className="truncate">
+                  {user.display_name === user.username
+                    ? user.username
+                    : `${user.display_name} (${user.username})`}
+                </div>
+                <small>
+                  {user.is_super_admin
+                    ? t('超级管理员')
+                    : user.roles.map((role) => role.name).join(' / ') ||
+                      t('access.unassignedRoles')}
+                </small>
               </div>
             ),
           },

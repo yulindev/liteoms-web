@@ -1,3 +1,5 @@
+import { authorizedRoutes, menuLabel } from '../navigation/authorized-navigation'
+import { useAccess } from '../../shared/access/access'
 import { useTranslation } from 'react-i18next'
 import { Result, Spin } from 'antd'
 import { lazy, Suspense } from 'react'
@@ -55,6 +57,12 @@ const Users = lazy(() =>
   import('../../features/users/pages/UsersPage').then(({ UsersPage }) => ({ default: UsersPage })),
 )
 
+const Roles = lazy(() =>
+  import('../../features/roles/pages/RolesPage').then(({ RolesPage }) => ({ default: RolesPage })),
+)
+const Menus = lazy(() =>
+  import('../../features/menus/pages/MenusPage').then(({ MenusPage }) => ({ default: MenusPage })),
+)
 /** RouteView 的展示数据与交互回调，请求仍由所属业务管理。 */
 interface RouteViewProps {
   location: Location
@@ -66,35 +74,43 @@ interface RouteViewProps {
 /** 每个缓存实例用自己的 Routes location，防止隐藏页面读取其他标签的匹配上下文。 */
 export function RouteView({ location, user, onPasswordChanged, navigateTo }: RouteViewProps) {
   // 订阅语言变化，更新界面文案但保留组件实例和草稿。
-  useTranslation()
+  const { i18n } = useTranslation()
 
-  const admin = user.role === 'admin'
+  const { can, all } = useAccess()
   // 页面注册与展示分开，访问规则统一取自元数据，防止菜单可见性与路由守卫漂移。
   const pages: Record<RouteId, ReactNode> = {
     home: (
       <HomePage
         user={user}
         onNavigate={navigateTo}
-        quickLinks={ROUTES.filter((route) => !route.pinned && canAccess(route.access, user)).map(
-          (route) => ({
-            path: route.path,
-            titleKey: route.titleKey,
-            icon: navigationIcon(route.iconKey),
-          }),
-        )}
+        quickLinks={authorizedRoutes(user)
+          .filter((entry) => !entry.route.pinned)
+          .map((entry) => ({
+            path: entry.route.path,
+            titleKey: menuLabel(entry.menu, i18n.language),
+            icon: navigationIcon(entry.menu.icon_key),
+          }))}
       />
     ),
-    products: <Products canEdit={admin} />,
+    products: (
+      <Products
+        canEdit={['product:create', 'product:update', 'product:status', 'sku:write'].some(can)}
+      />
+    ),
     inventory: (
       <Inventory
-        canEdit={admin}
+        canEdit={['inventory:admit', 'inventory:receipt', 'inventory:adjust'].some(can)}
         username={user.username}
       />
     ),
-    warehouses: <Warehouses canEdit={admin} />,
+    warehouses: (
+      <Warehouses
+        canEdit={['warehouse:write', 'warehouse:status', 'warehouse:default'].some(can)}
+      />
+    ),
     orders: (
       <Orders
-        isAdmin={admin}
+        canReadAll={all('order:read')}
         username={user.username}
       />
     ),
@@ -102,6 +118,8 @@ export function RouteView({ location, user, onPasswordChanged, navigateTo }: Rou
     imports: <Imports username={user.username} />,
     dictionaries: <Dictionaries username={user.username} />,
     users: <Users />,
+    roles: <Roles />,
+    menus: <Menus />,
   }
   const denied: Record<string, string> = {
     channels: '没有渠道管理权限',

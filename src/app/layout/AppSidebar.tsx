@@ -1,52 +1,64 @@
 import { Menu } from 'antd'
+import type { MenuProps } from 'antd'
 import { useTranslation } from 'react-i18next'
-
+import { useEffect, useMemo, useState } from 'react'
 import type { SessionUser } from '../../features/auth/api/auth-api'
-import type { ModuleId } from '../router/route-metadata'
-import { MODULES } from '../navigation/navigation-config'
-import { moduleRoutes } from '../navigation/navigation-selectors'
-
+import type { NavigationNode } from '../../shared/access/access'
+import { ROUTES } from '../router/route-metadata'
+import { menuLabel } from '../navigation/authorized-navigation'
 import { navigationIcon } from './navigation-icons'
-
-/** AppSidebar 的展示数据与交互回调，请求仍由所属业务管理。 */
-interface AppSidebarProps {
+/** 递归目录由原生 Menu.SubMenu 渲染，折叠提示和键盘导航沿用 Ant Design。 */
+export function AppSidebar({
+  user,
+  moduleId,
+  selected,
+  collapsed,
+  onNavigate,
+}: {
   user: SessionUser
-  moduleId: ModuleId
+  moduleId: string
   selected: string
   collapsed: boolean
   onNavigate: (path: string) => void
-}
-
-/** 左侧组标题只用于视觉分区；折叠后移除组标题，保留图标及原生文字提示。 */
-export function AppSidebar({ user, moduleId, selected, collapsed, onNavigate }: AppSidebarProps) {
-  const { t } = useTranslation()
-  const routes = moduleRoutes(moduleId, user)
-  const groups = MODULES.find((module) => module.id === moduleId)?.groups ?? []
-  const children = (group: string) =>
-    routes
-      .filter((route) => route.groupId === group)
-      .map((route) => ({
-        key: route.path,
-        icon: navigationIcon(route.iconKey),
-        label: t(route.titleKey),
-        title: t(route.titleKey),
-      }))
-  const items =
-    collapsed || moduleId === 'home'
-      ? routes.map((route) => ({
-          key: route.path,
-          icon: navigationIcon(route.iconKey),
-          label: t(route.titleKey),
-          title: t(route.titleKey),
-        }))
-      : groups
-          .filter((group) => children(group).length)
-          .map((group) => ({
-            key: group,
-            type: 'group' as const,
-            label: t('group.' + group),
-            children: children(group),
-          }))
+}) {
+  const { t, i18n } = useTranslation()
+  function items(nodes: NavigationNode[]): MenuProps['items'] {
+    return nodes.flatMap((node) => {
+      const route = ROUTES.find((item) => item.id === node.route_id)
+      if (node.type === 'page' && !route) {
+        return []
+      }
+      return [
+        {
+          key: route?.path ?? 'menu:' + node.id,
+          icon: navigationIcon(node.icon_key),
+          label: menuLabel(node, i18n.language),
+          title: menuLabel(node, i18n.language),
+          ...(node.type === 'page' ? {} : { children: items(node.children) }),
+        },
+      ]
+    })
+  }
+  const module = user.access.navigation.find((item) => String(item.id) === moduleId)
+  // 深层地址自动展开祖先，用户仍可主动展开或收起其他目录。
+  const ancestors = useMemo(() => {
+    function find(nodes: NavigationNode[], parents: string[]): string[] | undefined {
+      for (const node of nodes) {
+        if (ROUTES.find((route) => route.id === node.route_id)?.path === selected) {
+          return parents
+        }
+        const match = find(node.children, [...parents, 'menu:' + node.id])
+        if (match) {
+          return match
+        }
+      }
+    }
+    return find(module?.children ?? [], []) ?? []
+  }, [module, selected])
+  const [openKeys, setOpenKeys] = useState<string[]>(ancestors)
+  useEffect(() => {
+    setOpenKeys(ancestors)
+  }, [ancestors])
   return (
     <nav
       aria-label={t('shell.menu')}
@@ -56,9 +68,15 @@ export function AppSidebar({ user, moduleId, selected, collapsed, onNavigate }: 
         mode="inline"
         inlineCollapsed={collapsed}
         selectedKeys={[selected]}
-        items={items}
+        openKeys={openKeys}
+        onOpenChange={setOpenKeys}
+        items={items(module?.children ?? [])}
         className="border-e-0 bg-transparent"
-        onClick={({ key }) => onNavigate(key)}
+        onClick={({ key }) => {
+          if (key.startsWith('/')) {
+            onNavigate(key)
+          }
+        }}
       />
     </nav>
   )

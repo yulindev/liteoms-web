@@ -4,8 +4,7 @@ import { allowedRoute } from '../router/route-access'
 import type { RouteTab } from './tab-state'
 
 /** 路由记录按账号、角色隔离；只保存位置，不保存业务草稿和敏感路由状态。 */
-export const tabStorageKey = (user: SessionUser) =>
-  'liteoms.route-tabs.v2:' + user.username + ':' + user.role
+export const tabStorageKey = (user: SessionUser) => 'liteoms.route-tabs.v2:' + String(user.id)
 /** 仅允许明确支持的查询参数恢复，拒绝任意存储内容作为导航目标。 */
 export function safeSearch(path: string, search: unknown): string {
   if (path !== '/dictionaries' || typeof search !== 'string' || search.length > 200) {

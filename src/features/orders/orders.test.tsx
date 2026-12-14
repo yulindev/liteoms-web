@@ -1,6 +1,9 @@
+import { AccessContext } from '../../shared/access/access'
+import { sessionFixture } from '../../../tests/access-fixtures'
+import { renderWithAccess as render } from '../../../tests/access-fixtures'
 import { ConfigProvider } from 'antd'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 
 import { DictionaryFixture } from '../../../tests/fixtures/dictionaries'
 import { HttpError } from '../../shared/api/http-client'
@@ -60,10 +63,12 @@ describe('订单履约页面', () => {
     vi.mocked(writeOrder).mockResolvedValue({ order: ORDER_DETAIL, document: null })
     render(
       <DictionaryFixture>
-        <OrdersPage
-          isAdmin={false}
-          username="operator"
-        />
+        <AccessContext value={sessionFixture('operator', false).access}>
+          <OrdersPage
+            canReadAll={false}
+            username="operator"
+          />
+        </AccessContext>
       </DictionaryFixture>,
     )
     await screen.findByText('MO-test')
@@ -112,7 +117,7 @@ describe('订单履约页面', () => {
     const view = render(
       <DictionaryFixture>
         <OrdersPage
-          isAdmin
+          canReadAll
           username="admin"
         />
       </DictionaryFixture>,
@@ -132,7 +137,7 @@ describe('订单履约页面', () => {
     render(
       <DictionaryFixture>
         <OrdersPage
-          isAdmin
+          canReadAll
           username="admin"
         />
       </DictionaryFixture>,
@@ -149,7 +154,7 @@ describe('订单履约页面', () => {
     render(
       <DictionaryFixture>
         <OrdersPage
-          isAdmin
+          canReadAll
           username="admin"
         />
       </DictionaryFixture>,
