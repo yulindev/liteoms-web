@@ -29,8 +29,9 @@ export function AdminLayout({
       onLogout={onLogout}
       onPasswordChanged={onPasswordChanged}
     >
-      {({ requestLogout, navigateTo, workspace }) => (
+      {({ requestLogout, openPassword, navigateTo, workspace }) => (
         <AppShell
+          onPassword={openPassword}
           user={user}
           busy={isLoggingOut}
           error={errorMessage}

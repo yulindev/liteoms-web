@@ -118,9 +118,6 @@ export function useWorkspaceController({
       const paths = tabsRef.current.map((tab) => tab.path)
       const startedCurrent = currentRef.current
       const affected = affectedPaths(paths, target, action)
-      if (action === 'all' && startedCurrent === '/change-password') {
-        affected.push('/change-password')
-      }
       if (!(await permit(affected))) {
         return
       }
@@ -156,7 +153,7 @@ export function useWorkspaceController({
       search: tabsRef.current.find((tab) => tab.path === path)?.location.search ?? '',
     })
   }
-  /** 密码页不缓存；离开时也执行草稿及提交保护。 */
+  /** 导航到目标业务页签。 */
   async function navigateTo(path: string) {
     // 原生 Select、RangePicker 接收 Escape 后关闭临时浮层，值仍由表单保存。
     const focused = document.activeElement
@@ -168,30 +165,25 @@ export function useWorkspaceController({
       }
       focused.blur()
     }
-    if (currentRef.current === '/change-password' && path !== currentRef.current) {
-      if (commandPending.current) {
-        return
-      }
-      commandPending.current = true
-      try {
-        if (await permit(['/change-password'])) {
-          visit(path)
-        }
-      } finally {
-        commandPending.current = false
-      }
-    } else {
-      visit(path)
-    }
+    visit(path)
   }
-  /** 退出检查所有已挂载页，包括隐藏页面和密码页。 */
+  /** 修改密码会结束全部会话，提交前检查所有业务页的写入及草稿。 */
+  async function confirmSessionEnd() {
+    return permit(tabsRef.current.map((tab) => tab.path))
+  }
+  /** 退出检查所有已挂载业务页，包括隐藏页面。 */
   async function requestLogout() {
     if (commandPending.current) {
       return
     }
     commandPending.current = true
     try {
-      if (await permit([...tabsRef.current.map((tab) => tab.path), '/change-password'])) {
+      if (
+        await permit(
+          tabsRef.current.map((tab) => tab.path),
+          'logout',
+        )
+      ) {
         await onLogout()
       }
     } finally {
@@ -206,6 +198,7 @@ export function useWorkspaceController({
     owner,
     perform,
     navigateTo,
+    confirmSessionEnd,
     requestLogout,
     modalContext,
     messageContext,

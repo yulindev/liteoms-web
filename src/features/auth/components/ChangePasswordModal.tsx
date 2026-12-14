@@ -1,11 +1,12 @@
 import { SchemaForm } from '../../../shared/ui/schema-form/SchemaForm'
 import { useTranslation } from 'react-i18next'
-import { Alert, Button, Card, Input, Typography } from 'antd'
-import { useRef, useState } from 'react'
+import { Alert, Button, Form, Input } from 'antd'
+import { BaseModal } from '../../../shared/ui/base-modal/BaseModal'
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 
 import { t } from '../../../shared/i18n'
 import { changePassword } from '../api/auth-api'
-import { getRequestError, HttpError } from '../../../shared/api/http-client'
+import { HttpError } from '../../../shared/api/http-client'
 import { measureUtf8Bytes } from '../../../shared/utils/utf8'
 
 /** 修改密码表单字段。 */
@@ -16,7 +17,22 @@ interface PasswordValues {
 }
 
 /** 修改密码后通知应用清除登录状态。 */
-export function ChangePasswordPage({ onSuccess }: { onSuccess: () => void }) {
+export function ChangePasswordModal({
+  onSuccess,
+  onClose,
+  beforeSubmit,
+  onSignIn,
+}: {
+  onSuccess: () => void
+  onClose: () => void
+  beforeSubmit: () => Promise<boolean>
+  onSignIn: () => Promise<void>
+}) {
+  // 独立弹框实例不进入 Activity；关闭或隐藏生命周期清理密码。
+  const formId = useId()
+  const [form] = Form.useForm<PasswordValues>()
+  const [unknown, setUnknown] = useState(false)
+  useLayoutEffect(() => () => form.resetFields(), [form])
   // 订阅语言变化，更新界面文案但保留组件实例和草稿。
   useTranslation()
 
@@ -24,24 +40,49 @@ export function ChangePasswordPage({ onSuccess }: { onSuccess: () => void }) {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string>()
   const pending = useRef(false)
+  // 全局弹框不依赖页面缓存；离开浏览器时保护提交，隐藏标签时清理闲置密码。
+  useEffect(() => {
+    function beforeUnload(event: BeforeUnloadEvent) {
+      if (pending.current || form.isFieldsTouched()) {
+        event.preventDefault()
+        event.returnValue = ''
+      }
+    }
+    function visibilityChanged() {
+      if (document.hidden && !pending.current) {
+        form.resetFields()
+      }
+    }
+    window.addEventListener('beforeunload', beforeUnload)
+    document.addEventListener('visibilitychange', visibilityChanged)
+    return () => {
+      window.removeEventListener('beforeunload', beforeUnload)
+      document.removeEventListener('visibilitychange', visibilityChanged)
+    }
+  }, [form])
 
   /** 提交密码修改，成功时返回登录页。 */
   async function handleSubmit(values: PasswordValues) {
-    if (pending.current) {
+    if (pending.current || unknown) {
       return
     }
     pending.current = true
     setLoading(true)
     setError(undefined)
     try {
+      if (!(await beforeSubmit())) {
+        return
+      }
       await changePassword(values.currentPassword, values.newPassword)
       onSuccess()
     } catch (failure) {
-      setError(
-        failure instanceof HttpError && failure.status === 400
-          ? t('当前密码错误或新密码格式无效。')
-          : getRequestError(failure, t('暂时无法确认修改结果，请重新登录后检查。')),
-      )
+      if (failure instanceof HttpError && failure.status === 400) {
+        setError(t('当前密码错误或新密码格式无效。'))
+      } else {
+        form.resetFields()
+        setUnknown(true)
+        setError(t('暂时无法确认修改结果，请重新登录后检查。'))
+      }
     } finally {
       pending.current = false
       setLoading(false)
@@ -49,13 +90,18 @@ export function ChangePasswordPage({ onSuccess }: { onSuccess: () => void }) {
   }
 
   return (
-    <Card
+    <BaseModal
+      open
+      mode="edit"
+      size="small"
       title={t('修改密码')}
-      className="w-full max-w-[520px]"
+      description={t('修改后所有会话将退出，请使用新密码重新登录。')}
+      submitFormId={formId}
+      submitText={t('确认修改')}
+      submitting={loading}
+      submitDisabled={unknown}
+      onRequestClose={onClose}
     >
-      <Typography.Paragraph>
-        {t('修改后所有会话将退出，请使用新密码重新登录。')}
-      </Typography.Paragraph>
       {error && (
         <Alert
           type="error"
@@ -64,11 +110,14 @@ export function ChangePasswordPage({ onSuccess }: { onSuccess: () => void }) {
           className="mb-4"
         />
       )}
+      {unknown && <Button onClick={() => void onSignIn()}>{t('重新登录')}</Button>}
       <SchemaForm<PasswordValues>
-        trackDraft={true}
+        form={form}
+        disabled={unknown}
+        trackDraft={false}
         submitting={loading}
         formProps={{
-          id: 'change-password-form',
+          id: formId,
           name: 'change-password',
           autoComplete: 'off',
           preserve: false,
@@ -116,15 +165,6 @@ export function ChangePasswordPage({ onSuccess }: { onSuccess: () => void }) {
           },
         ]}
       />
-      <Button
-        form="change-password-form"
-        className="mt-4"
-        type="primary"
-        htmlType="submit"
-        loading={loading}
-      >
-        {t('保存密码')}
-      </Button>
-    </Card>
+    </BaseModal>
   )
 }

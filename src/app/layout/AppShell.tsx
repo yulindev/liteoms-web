@@ -26,12 +26,21 @@ interface AppShellProps {
   busy: boolean
   error?: string
   navigateTo: (path: string) => void
+  onPassword: () => void
   logout: () => void
   workspace: ReactNode
 }
 
 /** 外壳只管理布局和导航偏好，业务查询及页签销毁保护由调用方负责。 */
-export function AppShell({ user, busy, error, navigateTo, logout, workspace }: AppShellProps) {
+export function AppShell({
+  user,
+  busy,
+  error,
+  navigateTo,
+  onPassword,
+  logout,
+  workspace,
+}: AppShellProps) {
   const { t } = useTranslation()
   const { pathname } = useLocation()
   const screens = Grid.useBreakpoint()
@@ -141,7 +150,7 @@ export function AppShell({ user, busy, error, navigateTo, logout, workspace }: A
             user={user}
             busy={busy}
             compact={mobile}
-            onPassword={() => navigateTo('/change-password')}
+            onPassword={onPassword}
             onLogout={logout}
           />
         </header>

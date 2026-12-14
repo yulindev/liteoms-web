@@ -25,6 +25,9 @@ function mockServer(role: 'admin' | 'operator' = 'admin') {
       if (url === '/api/auth/logout') {
         return new Response(null, { status: 204 })
       }
+      if (url === '/api/auth/change-password') {
+        return Response.json({ message: '密码修改成功' })
+      }
       if (url.startsWith('/api/products?')) {
         return Response.json({
           items: [
@@ -47,6 +50,31 @@ function mockServer(role: 'admin' | 'operator' = 'admin') {
 }
 afterEach(() => vi.unstubAllGlobals())
 describe('真实应用页签接入', () => {
+  it('账号菜单打开独立密码弹框，不新增页签，修改成功后退出并清理缓存', async () => {
+    mockServer()
+    render(
+      <MemoryRouter initialEntries={['/products']}>
+        <App />
+      </MemoryRouter>,
+    )
+    await screen.findByText('演示商品', {}, { timeout: 10000 })
+    fireEvent.click(screen.getByRole('button', { name: '账号菜单' }))
+    fireEvent.click(await screen.findByText('修改密码'))
+    const dialog = within(await screen.findByRole('dialog'))
+    expect(screen.getAllByRole('tab')).toHaveLength(2)
+    expect(screen.queryByRole('tab', { name: '修改密码' })).toBeNull()
+    for (const [name, value] of [
+      ['当前密码', 'old-password'],
+      ['新密码', 'new-password'],
+      ['确认新密码', 'new-password'],
+    ]) {
+      fireEvent.change(dialog.getByLabelText(name), { target: { value } })
+    }
+    fireEvent.click(dialog.getByRole('button', { name: '确认修改' }))
+    await screen.findByRole('button', { name: /登\s*录/ })
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(sessionStorage.getItem(tabStorageKey(sessionFixture('app-demo')))).toBeNull()
+  })
   it('严格模式下编辑切页恢复、去除主标题，退出清理页签但保留未知请求', async () => {
     mockServer()
     sessionStorage.setItem('liteoms.pending-demo', 'original-request')
@@ -75,6 +103,7 @@ describe('真实应用页签接入', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
     fireEvent.click(screen.getByRole('button', { name: '账号菜单' }))
     fireEvent.click(await screen.findByText('退出登录'))
+    fireEvent.click(await screen.findByRole('button', { name: '确认退出' }))
     await screen.findByRole('button', { name: /登\s*录/ })
     expect(sessionStorage.getItem(tabStorageKey(sessionFixture('app-demo', true)))).toBeNull()
     expect(sessionStorage.getItem('liteoms.pending-demo')).toBe('original-request')

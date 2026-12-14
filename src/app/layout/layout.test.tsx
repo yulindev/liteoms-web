@@ -145,6 +145,7 @@ it('桌面折叠写会话存储，退出清导航但保留长期偏好与待确�
   sessionStorage.setItem('pending-business', 'keep')
   fireEvent.click(screen.getByRole('button', { name: '账号菜单' }))
   fireEvent.click(await screen.findByRole('menuitem', { name: /退出登录/ }))
+  fireEvent.click(await screen.findByRole('button', { name: '确认退出' }))
   await screen.findByRole('button', { name: /登\s*录/ })
   expect(sessionStorage.getItem(sidebarStorageKey(user))).toBeNull()
   expect(sessionStorage.getItem(tabStorageKey(user))).toBeNull()

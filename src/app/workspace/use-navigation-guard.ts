@@ -34,23 +34,34 @@ export function useNavigationGuard(
     )
   }
   /** 确认之后再次检查提交状态，避免等待期间新发起的写请求被销毁。 */
-  async function permit(paths: string[]) {
-    if (busy(paths)) {
+  async function permit(paths: string[], intent?: 'logout') {
+    // 退出覆盖整个工作区，确认结束时重新读取页签，防止遗漏新进入的页面。
+    const affected = () => (intent === 'logout' ? tabsRef.current.map((tab) => tab.path) : paths)
+    if (busy(affected())) {
       void feedback.warning(t('有操作正在提交，请等待完成后重试。'))
       return false
     }
+    const hasDrafts = dirty(affected())
     if (
-      dirty(paths) &&
+      (intent === 'logout' || hasDrafts) &&
       !(await modal.confirm({
-        title: t('放弃未保存的编辑？'),
-        content: t('此操作会清除受影响页面的编辑草稿。'),
-        okText: t('放弃并继续'),
-        cancelText: t('保留编辑'),
+        title: t(intent === 'logout' ? 'logout.confirmTitle' : '放弃未保存的编辑？'),
+        content: t(
+          intent === 'logout'
+            ? hasDrafts
+              ? 'logout.dirtyDescription'
+              : 'logout.description'
+            : '此操作会清除受影响页面的编辑草稿。',
+        ),
+        okText: t(intent === 'logout' ? 'logout.confirmAction' : '放弃并继续'),
+        cancelText: t(intent === 'logout' ? '取消' : '保留编辑'),
+        okButtonProps: { danger: intent === 'logout' },
+        focusable: { autoFocusButton: intent === 'logout' ? 'cancel' : 'ok' },
       }))
     ) {
       return false
     }
-    if (busy(paths)) {
+    if (busy(affected())) {
       void feedback.warning(t('有操作正在提交，请等待完成后重试。'))
       return false
     }
@@ -59,7 +70,7 @@ export function useNavigationGuard(
   useEffect(() => {
     /** 浏览器刷新/关闭无法使用异步确认，交给原生离开提示保护未完成操作。 */
     function beforeUnload(event: BeforeUnloadEvent) {
-      const paths = [...tabsRef.current.map((tab) => tab.path), '/change-password']
+      const paths = tabsRef.current.map((tab) => tab.path)
       if (busy(paths) || dirty(paths)) {
         event.preventDefault()
         event.returnValue = ''

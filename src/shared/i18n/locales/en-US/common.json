@@ -1,4 +1,8 @@
 {
+  "logout.confirmTitle": "Sign out?",
+  "logout.description": "You will need to sign in again.",
+  "logout.dirtyDescription": "You will need to sign in again. Unsaved edits will be discarded.",
+  "logout.confirmAction": "Confirm sign out",
   "登录请求无效，请检查输入后重试。": "Invalid sign-in request. Check your input and try again.",
   "账号或密码错误。": "Incorrect account or password.",
   "暂时无法登录，请稍后重试。": "Unable to sign in. Please try again later.",

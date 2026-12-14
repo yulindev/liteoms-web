@@ -144,6 +144,59 @@ describe('标签记录与关闭规则', () => {
 })
 
 describe('Activity 页签行为', () => {
+  it('退出始终二次确认，取消保留草稿，连续点击不重复弹框或退出', async () => {
+    let finish!: () => void
+    onLogout.mockImplementationOnce(
+      () =>
+        new Promise<void>((resolve) => {
+          finish = resolve
+        }),
+    )
+    mount('/products')
+    fireEvent.click(screen.getByText('退出'))
+    fireEvent.click(screen.getByText('退出'))
+    await screen.findByRole('dialog')
+    expect(screen.getAllByRole('dialog')).toHaveLength(1)
+    expect(onLogout).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('button', { name: /取\s*消/ }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    fireEvent.change(active().getByLabelText('编辑名称'), { target: { value: '保留的草稿' } })
+    fireEvent.click(screen.getByText('退出'))
+    await screen.findByText('退出后需要重新登录，未保存的编辑将被丢弃。')
+    expect(screen.queryByText('放弃未保存的编辑？')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: /取\s*消/ }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect((active().getByLabelText('编辑名称') as HTMLInputElement).value).toBe('保留的草稿')
+    fireEvent.click(screen.getByText('退出'))
+    fireEvent.click(await screen.findByRole('button', { name: '确认退出' }))
+    await waitFor(() => expect(onLogout).toHaveBeenCalledTimes(1))
+    fireEvent.click(screen.getByText('退出'))
+    expect(onLogout).toHaveBeenCalledTimes(1)
+    await act(async () => {
+      finish()
+    })
+  })
+  it('提交期间禁止退出，确认期间新增提交也会再次拦截', async () => {
+    mount('/products')
+    const finish = trackMutation('POST', '/orders')
+    try {
+      fireEvent.click(screen.getByText('退出'))
+      await screen.findByText('有操作正在提交，请等待完成后重试。')
+      expect(screen.queryByText('确认退出登录？')).toBeNull()
+    } finally {
+      finish()
+    }
+    fireEvent.click(screen.getByText('退出'))
+    await screen.findByRole('dialog')
+    const finishNew = trackMutation('POST', '/orders')
+    try {
+      fireEvent.click(screen.getByRole('button', { name: '确认退出' }))
+      await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+      expect(onLogout).not.toHaveBeenCalled()
+    } finally {
+      finishNew()
+    }
+  })
   it('跨页签导航恢复合法查询上下文，并保存供刷新恢复', async () => {
     mount('/dictionaries?type_id=12')
     expect(active().getByTestId('page-query').textContent).toBe('?type_id=12')

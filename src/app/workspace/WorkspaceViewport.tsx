@@ -11,15 +11,10 @@ import type { useWorkspaceController } from './use-workspace-controller'
 interface WorkspaceViewportProps {
   user: SessionUser
   controller: ReturnType<typeof useWorkspaceController>
-  onPasswordChanged: () => void
 }
 
 /** 页面实例按路由和刷新版本标识，不随主题、语言、模块导航改变。 */
-export function WorkspaceViewport({
-  user,
-  controller: c,
-  onPasswordChanged,
-}: WorkspaceViewportProps) {
+export function WorkspaceViewport({ user, controller: c }: WorkspaceViewportProps) {
   // 订阅语言变化，更新界面文案但保留组件实例和草稿。
   useTranslation()
 
@@ -36,7 +31,6 @@ export function WorkspaceViewport({
             <RouteView
               location={tab.location}
               user={user}
-              onPasswordChanged={onPasswordChanged}
               navigateTo={(path) => void c.navigateTo(path)}
             />
           </CachedPage>
@@ -50,7 +44,6 @@ export function WorkspaceViewport({
           <RouteView
             location={c.location}
             user={user}
-            onPasswordChanged={onPasswordChanged}
             navigateTo={(path) => void c.navigateTo(path)}
           />
         </CachedPage>

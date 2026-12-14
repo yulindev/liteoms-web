@@ -10,7 +10,6 @@ import type { Location } from 'react-router'
 import { navigationIcon } from '../layout/navigation-icons'
 import { t } from '../../shared/i18n'
 import type { SessionUser } from '../../features/auth/api/auth-api'
-import { ChangePasswordPage } from '../../features/auth/pages/ChangePasswordPage'
 import { HomePage } from '../../features/dashboard/pages/HomePage'
 
 import { ROUTES } from './route-metadata'
@@ -67,12 +66,11 @@ const Menus = lazy(() =>
 interface RouteViewProps {
   location: Location
   user: SessionUser
-  onPasswordChanged: () => void
   navigateTo: (path: string) => void
 }
 
 /** 每个缓存实例用自己的 Routes location，防止隐藏页面读取其他标签的匹配上下文。 */
-export function RouteView({ location, user, onPasswordChanged, navigateTo }: RouteViewProps) {
+export function RouteView({ location, user, navigateTo }: RouteViewProps) {
   // 订阅语言变化，更新界面文案但保留组件实例和草稿。
   const { i18n } = useTranslation()
 
@@ -146,10 +144,6 @@ export function RouteView({ location, user, onPasswordChanged, navigateTo }: Rou
             }
           />
         ))}
-        <Route
-          path="/change-password"
-          element={<ChangePasswordPage onSuccess={onPasswordChanged} />}
-        />
         <Route
           path="*"
           element={
