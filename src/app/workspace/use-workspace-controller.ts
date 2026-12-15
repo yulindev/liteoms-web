@@ -9,7 +9,7 @@ import { allowedRoute, normalizePath } from '../router/route-access'
 import { useNavigationGuard } from './use-navigation-guard'
 import { affectedPaths, nextPath } from './tab-state'
 import type { RouteTab, TabAction } from './tab-state'
-import { readTabRecords, saveTabPaths } from './tab-storage'
+import { readTabRecords, saveTabPaths, safeSearch } from './tab-storage'
 
 /** 恢复标签只创建位置记录，访问后再挂载对应页面。 */
 function createTab(path: string, location?: Location): RouteTab {
@@ -148,9 +148,13 @@ export function useWorkspaceController({
   }
   /** 导航恢复该页签允许的查询上下文，例如字典类型，避免切页丢失定位。 */
   function visit(path: string) {
+    const [pathname, explicit] = path.split('?')
     navigate({
-      pathname: path,
-      search: tabsRef.current.find((tab) => tab.path === path)?.location.search ?? '',
+      pathname,
+      search:
+        explicit === undefined
+          ? (tabsRef.current.find((tab) => tab.path === pathname)?.location.search ?? '')
+          : safeSearch(pathname, '?' + explicit),
     })
   }
   /** 导航到目标业务页签。 */

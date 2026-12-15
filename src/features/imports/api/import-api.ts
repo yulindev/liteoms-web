@@ -69,6 +69,8 @@ export interface ItemDetail extends ImportItem {
   actions: ImportAction[]
 }
 export interface ImportQuery {
+  warehouse_id?: number
+  attention?: 'true'
   page: number
   pageSize: number
   store_id?: number
@@ -222,6 +224,12 @@ export async function listImportItems(query: ImportQuery, signal: AbortSignal) {
   }
   if (query.store_id) {
     params.set('store_id', String(query.store_id))
+  }
+  if (query.warehouse_id) {
+    params.set('warehouse_id', String(query.warehouse_id))
+  }
+  if (query.attention) {
+    params.set('attention', 'true')
   }
   if (query.external_order_no) {
     params.set('external_order_no', query.external_order_no)

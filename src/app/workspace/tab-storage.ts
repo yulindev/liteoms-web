@@ -7,14 +7,40 @@ import type { RouteTab } from './tab-state'
 export const tabStorageKey = (user: SessionUser) => 'liteoms.route-tabs.v2:' + String(user.id)
 /** 仅允许明确支持的查询参数恢复，拒绝任意存储内容作为导航目标。 */
 export function safeSearch(path: string, search: unknown): string {
-  if (path !== '/dictionaries' || typeof search !== 'string' || search.length > 200) {
+  if (typeof search !== 'string' || search.length > 600) {
     return ''
   }
-  const value = new URLSearchParams(search).get('type_id')
-  if (!value || !/^[1-9][0-9]*$/.test(value) || !Number.isSafeInteger(Number(value))) {
-    return ''
+  const input = new URLSearchParams(search)
+  const output = new URLSearchParams()
+  const allowed: Record<string, string[]> = {
+    '/dictionaries': ['type_id'],
+    '/orders': ['warehouse_id', 'work_view', 'order_no', 'detail_id', 'created_from', 'created_to'],
+    '/imports': ['warehouse_id', 'attention', 'external_order_no', 'item_id'],
+    '/inventory': ['warehouse_id'],
   }
-  return '?type_id=' + value
+  for (const key of allowed[path] ?? []) {
+    const value = input.get(key)
+    if (!value) {
+      continue
+    }
+    if (
+      key.endsWith('_id') &&
+      (!/^[1-9][0-9]*$/.test(value) || !Number.isSafeInteger(Number(value)))
+    ) {
+      continue
+    }
+    if (key === 'work_view' && !['first', 'continue', 'pending'].includes(value)) {
+      continue
+    }
+    if (key === 'attention' && value !== 'true') {
+      continue
+    }
+    if (key.startsWith('created_') && !Number.isFinite(Date.parse(value))) {
+      continue
+    }
+    output.set(key, value)
+  }
+  return output.size ? '?' + output.toString() : ''
 }
 export function readTabRecords(user: SessionUser): { path: string; search: string }[] {
   const records = new Map<string, { path: string; search: string }>([

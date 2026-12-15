@@ -1,6 +1,7 @@
+import { WarehouseSelect } from '../../warehouses/components/WarehouseSelect'
 import { PermissionGate } from '../../../shared/access/PermissionGate'
 import { DownloadOutlined, UploadOutlined } from '@ant-design/icons'
-import { useId, useEffect, useState } from 'react'
+import { useId, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Alert, Button, Form, Input, Select, Tabs, Tooltip } from 'antd'
 
@@ -165,6 +166,7 @@ function SubmitImportModal({ stores, busy, error, onClose, onSubmit }: SubmitImp
 
 /** ImportItemsTable 的展示数据与交互回调，请求仍由所属业务管理。 */
 interface ImportItemsTableProps {
+  search?: string
   stores: Store[]
   jobId?: number
   revision: number
@@ -172,10 +174,39 @@ interface ImportItemsTableProps {
 }
 
 /** 任务项列表可用于指定任务和跨任务定位，活跃项每三秒刷新，页面卸载即停止。 */
-function ImportItemsTable({ stores, jobId, revision, onSelect }: ImportItemsTableProps) {
+function ImportItemsTable({
+  stores,
+  jobId,
+  revision,
+  onSelect,
+  search = '',
+}: ImportItemsTableProps) {
   // 订阅语言变化，更新界面文案但保留组件实例和草稿。
   useTranslation()
 
+  const [searchForm] = Form.useForm<Omit<ImportQuery, 'page' | 'pageSize' | 'job_id'>>()
+  const appliedSearch = useRef<string | undefined>(undefined)
+  useEffect(() => {
+    if (jobId || appliedSearch.current === search) {
+      return
+    }
+    appliedSearch.current = search
+    if (!search) {
+      return
+    }
+    const params = new URLSearchParams(search)
+    const warehouse = Number(params.get('warehouse_id'))
+    const filter: ImportQuery = {
+      page: 1,
+      pageSize: 20,
+      attention: params.get('attention') === 'true' ? 'true' : undefined,
+      warehouse_id: warehouse > 0 && Number.isSafeInteger(warehouse) ? warehouse : undefined,
+      external_order_no: params.get('external_order_no') ?? undefined,
+    }
+    setQuery(filter)
+    searchForm.resetFields()
+    searchForm.setFieldsValue(filter)
+  }, [search, searchForm, jobId])
   const [query, setQuery] = useState<ImportQuery>({ page: 1, pageSize: 20 })
   const [rows, setRows] = useState<ImportItem[]>([])
   const [total, setTotal] = useState(0)
@@ -233,7 +264,23 @@ function ImportItemsTable({ stores, jobId, revision, onSelect }: ImportItemsTabl
 
       onRefresh={() => setTick((value) => value + 1)}
       onSearch={(values) => setQuery({ ...values, page: 1, pageSize: query.pageSize })}
+      searchProps={{ form: searchForm }}
       searchColumns={[
+        {
+          key: 'attention',
+          label: t('dash.attention'),
+          element: (
+            <Select
+              allowClear
+              options={[{ value: 'true', label: t('dash.attention') }]}
+            />
+          ),
+        },
+        {
+          key: 'warehouse_id',
+          label: t('dash.warehouse'),
+          element: <WarehouseSelect />,
+        },
         {
           key: 'status',
           label: t('执行状态'),
@@ -310,7 +357,18 @@ function ImportItemsTable({ stores, jobId, revision, onSelect }: ImportItemsTabl
 }
 
 /** 导入任务和异常恢复共用同账号的持久化请求，未知结果只能确认原操作。 */
-export function ImportsPage({ username }: { username: string }) {
+export function ImportsPage({ username, search = '' }: { username: string; search?: string }) {
+  const [activeTab, setActiveTab] = useState(search ? 'items' : 'jobs')
+  useEffect(() => {
+    if (!search) {
+      return
+    }
+    setActiveTab('items')
+    const item = Number(new URLSearchParams(search).get('item_id'))
+    if (Number.isSafeInteger(item) && item > 0) {
+      setItemId(item)
+    }
+  }, [search])
   // 订阅语言变化，更新界面文案但保留组件实例和草稿。
   useTranslation()
 
@@ -439,6 +497,8 @@ export function ImportsPage({ username }: { username: string }) {
         />
       )}
       <Tabs
+        activeKey={activeTab}
+        onChange={setActiveTab}
         styles={{ header: { flexWrap: 'wrap', rowGap: 8 } }}
         tabBarExtraContent={{
           right: (
@@ -560,6 +620,7 @@ export function ImportsPage({ username }: { username: string }) {
             label: t('全部导入项 / 异常定位'),
             children: (
               <ImportItemsTable
+                search={search}
                 stores={stores}
                 revision={revision}
                 onSelect={setItemId}

@@ -1,8 +1,9 @@
 import { useAccess } from '../../../shared/access/access'
 import { PermissionGate } from '../../../shared/access/PermissionGate'
 import { useTranslation } from 'react-i18next'
-import { Alert, Button, DatePicker, Input, InputNumber, Select, Tag } from 'antd'
-import { useEffect, useState } from 'react'
+import dayjs from 'dayjs'
+import { Alert, Button, Form, DatePicker, Input, InputNumber, Select, Tag } from 'antd'
+import { useEffect, useRef, useState } from 'react'
 
 import { formatDateTime } from '../../../shared/i18n/format'
 import { t } from '../../../shared/i18n'
@@ -28,8 +29,18 @@ const OUTCOMES: Record<Outcome, string> = {
   mixed: '混合完成',
 }
 /** 查询由页面持有；公共表格与持久化操作只接收配置和回调。 */
-export function OrdersPage({ canReadAll, username }: { canReadAll: boolean; username: string }) {
+export function OrdersPage({
+  canReadAll,
+  username,
+  search = '',
+}: {
+  canReadAll: boolean
+  username: string
+  search?: string
+}) {
   const { can } = useAccess()
+  const [searchForm] = Form.useForm<Omit<OrderQuery, 'page' | 'pageSize'>>()
+  const appliedSearch = useRef<string | undefined>(undefined)
   const canShip = can('order:ship')
   const canLookupStores = can('channel:read')
   // 订阅语言变化，更新界面文案但保留组件实例和草稿。
@@ -49,6 +60,38 @@ export function OrdersPage({ canReadAll, username }: { canReadAll: boolean; user
   const [creating, setCreating] = useState(false)
   const [fulfillment, setFulfillment] = useState<{ orderId: number; kind: 'cancel' | 'ship' }>()
   const [detailId, setDetailId] = useState<number>()
+  useEffect(() => {
+    if (appliedSearch.current === search) {
+      return
+    }
+    appliedSearch.current = search
+    if (!search) {
+      return
+    }
+    const params = new URLSearchParams(search)
+    const next: OrderQuery = { page: 1, pageSize: 20 }
+    const warehouse = Number(params.get('warehouse_id'))
+    if (Number.isSafeInteger(warehouse) && warehouse > 0) {
+      next.warehouse_id = warehouse
+    }
+    const view = params.get('work_view')
+    if (view === 'first' || view === 'continue' || view === 'pending') {
+      next.work_view = view
+    }
+    next.order_no = params.get('order_no') ?? undefined
+    const from = params.get('created_from'),
+      to = params.get('created_to')
+    if (from && to && dayjs(from).isValid() && dayjs(to).isValid()) {
+      next.created_range = [dayjs(from), dayjs(to)]
+    }
+    setQuery(next)
+    searchForm.resetFields()
+    searchForm.setFieldsValue(next)
+    const detail = Number(params.get('detail_id'))
+    if (Number.isSafeInteger(detail) && detail > 0) {
+      setDetailId(detail)
+    }
+  }, [search, searchForm])
   const mutation = useDurableMutation<OrderWrite, MutationResult>({
     storageKey: `liteoms.orders.fulfillment.v1:${username}`,
     parse: parsePendingOrder,
@@ -181,7 +224,21 @@ export function OrdersPage({ canReadAll, username }: { canReadAll: boolean; user
             </PermissionGate>
           ),
         }}
+        searchProps={{ form: searchForm }}
         searchColumns={[
+          {
+            key: 'work_view',
+            label: t('dash.orderWork'),
+            element: (
+              <Select
+                allowClear
+                options={['first', 'continue', 'pending'].map((value) => ({
+                  value,
+                  label: t('dash.' + value),
+                }))}
+              />
+            ),
+          },
           {
             key: 'order_no',
             label: t('订单号'),

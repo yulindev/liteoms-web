@@ -1,7 +1,7 @@
 import { PermissionGate } from '../../../shared/access/PermissionGate'
 import { useTranslation } from 'react-i18next'
-import { Alert, Button, Input, Select } from 'antd'
-import { useEffect, useState } from 'react'
+import { Alert, Button, Form, Input, Select } from 'antd'
+import { useEffect, useRef, useState } from 'react'
 
 import { t } from '../../../shared/i18n'
 import { warehouseOptions } from '../../warehouses/api/warehouse-api'
@@ -24,7 +24,15 @@ interface Filters {
 }
 
 /** 库存功能页负责请求和业务状态，公共表格只负责展示与回调。 */
-export function InventoryPage({ canEdit, username }: { canEdit: boolean; username: string }) {
+export function InventoryPage({
+  canEdit,
+  username,
+  search = '',
+}: {
+  canEdit: boolean
+  username: string
+  search?: string
+}) {
   // 订阅语言变化，更新界面文案但保留组件实例和草稿。
   useTranslation()
 
@@ -44,6 +52,24 @@ export function InventoryPage({ canEdit, username }: { canEdit: boolean; usernam
       })
     return () => controller.abort()
   }, [])
+  const [searchForm] = Form.useForm<Filters>()
+  const appliedSearch = useRef<string | undefined>(undefined)
+  useEffect(() => {
+    if (appliedSearch.current === search) {
+      return
+    }
+    appliedSearch.current = search
+    if (!search) {
+      return
+    }
+    const warehouse = Number(new URLSearchParams(search).get('warehouse_id'))
+    const filter = {
+      warehouse_id: Number.isSafeInteger(warehouse) && warehouse > 0 ? warehouse : undefined,
+    }
+    setQuery({ ...filter, page: 1, pageSize: 20 })
+    searchForm.resetFields()
+    searchForm.setFieldsValue(filter)
+  }, [search, searchForm])
   const [query, setQuery] = useState<InventoryQuery>({ page: 1, pageSize: 20 })
   const [rows, setRows] = useState<Stock[]>([])
   const [total, setTotal] = useState(0)
@@ -131,6 +157,7 @@ export function InventoryPage({ canEdit, username }: { canEdit: boolean; usernam
         onRefresh={() => setRevision((value) => value + 1)}
 
         onSearch={(filters) => setQuery({ ...filters, page: 1, pageSize: query.pageSize })}
+        searchProps={{ form: searchForm }}
         searchColumns={[
           {
             key: 'warehouse_id',

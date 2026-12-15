@@ -16,6 +16,7 @@
 
 ## 业务交互与接口接入
 
+- [业务工作台](features/dashboard.md)
 - [动态菜单与多角色授权](features/access.md)
 - [字典页面与缓存](features/dictionaries.md)
 

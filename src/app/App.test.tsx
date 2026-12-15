@@ -93,7 +93,7 @@ describe('真实应用页签接入', () => {
     const dialog = within(await screen.findByRole('dialog'))
     fireEvent.change(dialog.getByLabelText('商品名称'), { target: { value: '保留的商品编辑' } })
     fireEvent.click(screen.getByRole('menuitem', { name: '工作台' }))
-    await screen.findByText('当前账号')
+    await screen.findByText('快捷入口')
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
     fireEvent.click(screen.getByRole('menuitem', { name: '基础资料' }))
     const restored = within(await screen.findByRole('dialog'))

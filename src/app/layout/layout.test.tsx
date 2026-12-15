@@ -169,7 +169,7 @@ it('页签恢复过滤越权和任意参数，保留合法字典类型，角色�
 
 it('跨标签页主题和语言同步，并使用固定业务时区展示时间', async () => {
   mount('/')
-  await screen.findByText('当前账号')
+  await screen.findByText('快捷入口')
   act(() => {
     localStorage.setItem(THEME_KEY, 'dark')
     window.dispatchEvent(new StorageEvent('storage', { key: THEME_KEY }))
@@ -180,7 +180,7 @@ it('跨标签页主题和语言同步，并使用固定业务时区展示时间'
     window.dispatchEvent(new StorageEvent('storage', { key: LANGUAGE_KEY }))
     await Promise.resolve()
   })
-  expect(await screen.findByText('Current account')).toBeTruthy()
+  expect(await screen.findByText('Quick access')).toBeTruthy()
   expect(formatDateTime('2026-12-11T00:00:00Z')).toContain('08:00:00')
   expect(formatDateTime('invalid')).toBe('—')
 })

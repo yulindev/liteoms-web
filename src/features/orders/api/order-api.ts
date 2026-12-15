@@ -130,6 +130,7 @@ export interface MutationResult {
 }
 /** 查询状态保留原生时间区间，仅请求适配器将其拆分为接口端点。 */
 export interface OrderQuery {
+  work_view?: 'first' | 'continue' | 'pending'
   page: number
   pageSize: number
   lifecycle?: Lifecycle
@@ -284,6 +285,7 @@ export async function listOrders(query: OrderQuery, signal: AbortSignal) {
     page_size: String(query.pageSize),
   })
   for (const key of [
+    'work_view',
     'lifecycle',
     'source_type',
     'order_no',

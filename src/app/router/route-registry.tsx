@@ -79,7 +79,6 @@ export function RouteView({ location, user, navigateTo }: RouteViewProps) {
   const pages: Record<RouteId, ReactNode> = {
     home: (
       <HomePage
-        user={user}
         onNavigate={navigateTo}
         quickLinks={authorizedRoutes(user)
           .filter((entry) => !entry.route.pinned)
@@ -97,6 +96,7 @@ export function RouteView({ location, user, navigateTo }: RouteViewProps) {
     ),
     inventory: (
       <Inventory
+        search={location.search}
         canEdit={['inventory:admit', 'inventory:receipt', 'inventory:adjust'].some(can)}
         username={user.username}
       />
@@ -108,12 +108,18 @@ export function RouteView({ location, user, navigateTo }: RouteViewProps) {
     ),
     orders: (
       <Orders
+        search={location.search}
         canReadAll={all('order:read')}
         username={user.username}
       />
     ),
     channels: <Channels />,
-    imports: <Imports username={user.username} />,
+    imports: (
+      <Imports
+        search={location.search}
+        username={user.username}
+      />
+    ),
     dictionaries: <Dictionaries username={user.username} />,
     users: <Users />,
     roles: <Roles />,
