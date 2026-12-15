@@ -20,7 +20,7 @@ const STATUS_LABELS: Record<ProductStatus, string> = {
   inactive: '已下架',
 }
 
-/** 商品查询和管理员维护页面。 */
+/** 按具体能力展示商品查询及维护操作。 */
 export function ProductsPage({ canEdit }: { canEdit: boolean }) {
   // 订阅语言变化，更新界面文案但保留组件实例和草稿。
   useTranslation()

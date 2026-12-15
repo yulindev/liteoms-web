@@ -393,7 +393,7 @@ function MappingList({ store, onClose }: { store: Store; onClose: () => void }) 
   )
 }
 
-/** 渠道配置入口仅管理员可见，服务端逐接口重复鉴权。 */
+/** 渠道配置入口按具体能力展示，服务端逐接口鉴权。 */
 export function ChannelStoresPage() {
   // 订阅语言变化，更新界面文案但保留组件实例和草稿。
   useTranslation()
