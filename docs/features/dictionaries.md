@@ -19,4 +19,4 @@ shared/dictionaries负责可用数据：
 
 管理列表包含停用数据，与可用快照分离。订单取消及库存盘点接入必填原因分类，提交编码和自由说明；历史记录展示后端保存的名称快照。订单生命周期、角色等稳定规则仍由业务代码定义，不转为可随意修改的字典。
 
-接口及事务规则见相邻后端docs/dictionary-design.md与docs/dictionary.yaml。先迁移数据库至7，再运行新版API；前端npm run build、npm test。
+接口与业务约束见 [后端字典设计](../../../liteoms-api/docs/design/dictionary-design.md) 和 [接口契约](../../../liteoms-api/docs/api/dictionary.yaml)。后端环境准备统一见 [API README](../../../liteoms-api/README.md)。

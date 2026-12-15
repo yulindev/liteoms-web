@@ -9,7 +9,7 @@
 
 查询使用 query-form/QueryForm，提交使用无按钮的 schema-form/SchemaForm，字段配置由 form-fields 共享。search-table/SearchTable 组合查询区、工具栏、反馈和分页表格，请求归业务页面。
 
-尺寸、两行折叠、offset、重置语义、字段关联及迁移约定见[查询与提交表单](forms.md)。SchemaForm 不再提供 actions/onReset；弹层保存按钮通过 submitFormId 关联原生表单。SearchTable 的查询扩展集中到 searchProps，旧 searchGrid/searchFormProps 已移除。
+尺寸、两行折叠、offset、重置语义、字段关联及接入约定见[查询与提交表单](forms.md)。SchemaForm 不再提供 actions/onReset；弹层保存按钮通过 submitFormId 关联原生表单。SearchTable 的查询扩展集中到 searchProps。
 
 表格数据、columns、rowKey、loading 和 pagination 保持受控；tableProps 保留其他原生扩展，不能覆盖已明确管理的数据、展示状态和分页字段。旧顶层分页属性及 paginationOptions 已合并为分页对象，toolbar 改为 header.actions。具体头部、列设置和事件约定见[查询表格](search-table.md)。搜索及重置回到第一页由业务 onSearch 统一处理；删除后页码回退仍属业务数据逻辑。
 
@@ -45,7 +45,7 @@ SchemaForm 在未传 formProps.name 时为每个实例生成稳定的独立名�
 
 SchemaForm 编辑默认跟踪草稿，trackDraft=false 可用于查询等无保存语义的表单，SearchTable 组合的 QueryForm 不产生草稿标记。程序赋值、表格数量和文件读取需额外标记草稿。SearchTable 在已有数据时使用轻量更新提示，失败保留旧数据并给出说明。
 
-BaseModal、BaseDrawer 统一编辑和详情弹层，PagePopconfirm 处理临时确认关闭。尺寸、固定底部、提交及草稿关闭保护见[公共弹框与抽屉](base-overlays.md)。页面可见性由共享 PageLifecycleContext 提供，不依赖 app 路由层。完整约定见 [路由页签设计](route-tabs.md)。
+BaseModal、BaseDrawer 统一编辑和详情弹层，PagePopconfirm 处理临时确认关闭。尺寸、固定底部、提交及草稿关闭保护见[公共弹框与抽屉](base-overlays.md)。页面可见性由共享 PageLifecycleContext 提供，不依赖 app 路由层。完整约定见 [路由页签设计](../architecture/route-tabs.md)。
 
 ## Tailwind 样式约定
 
