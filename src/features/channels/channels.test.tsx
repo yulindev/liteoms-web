@@ -15,6 +15,17 @@ vi.mock('./api/channel-api', () => ({
   saveMapping: vi.fn(),
 }))
 vi.mock('../warehouses/api/warehouse-api', () => ({
+  getWarehouseOption: vi.fn().mockImplementation(async (id: number) => ({
+    id,
+    code: 'W' + id,
+    name: '一仓',
+    status: 'active',
+    is_default: true,
+  })),
+  listWarehouses: vi.fn().mockResolvedValue({
+    items: [{ id: 1, code: 'W1', name: '一仓', status: 'active', is_default: true }],
+    total: 1,
+  }),
   warehouseOptions: vi
     .fn()
     .mockResolvedValue([{ id: 7, code: 'W7', name: '测试仓', status: 'active', is_default: true }]),

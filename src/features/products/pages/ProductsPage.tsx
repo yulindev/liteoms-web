@@ -130,15 +130,17 @@ export function ProductsPage({ canEdit }: { canEdit: boolean }) {
 
   // 表格显示商品、默认规格及管理员操作。
   const columns: TableColumnsType<Product> = [
-    { key: 'product_code', title: t('商品编号'), dataIndex: 'product_code' },
-    { key: 'name', title: t('商品名称'), dataIndex: 'name' },
-    { key: 'sku_code', title: t('SKU 编号'), dataIndex: 'sku_code' },
+    { width: 170, key: 'product_code', title: t('商品编号'), dataIndex: 'product_code' },
+    { width: 180, key: 'name', title: t('商品名称'), dataIndex: 'name' },
+    { width: 170, key: 'sku_code', title: t('SKU 编号'), dataIndex: 'sku_code' },
     {
+      width: 140,
       key: 'column-3',
       title: t('价格'),
       render: (_, p) => `¥${Math.floor(p.price / 100)}.${String(p.price % 100).padStart(2, '0')}`,
     },
     {
+      width: 130,
       key: 'column-4',
       title: t('状态'),
       render: (_, p) => (
@@ -147,7 +149,7 @@ export function ProductsPage({ canEdit }: { canEdit: boolean }) {
         </Tag>
       ),
     },
-    { key: 'description', title: t('描述'), dataIndex: 'description', ellipsis: true },
+    { width: 240, key: 'description', title: t('描述'), dataIndex: 'description', ellipsis: true },
     {
       key: 'column-6',
       fixed: 'right' as const,
@@ -249,7 +251,7 @@ export function ProductsPage({ canEdit }: { canEdit: boolean }) {
         loading={loading}
 
         error={error}
-        scroll={{ x: 900 }}
+        scroll={{ x: 1254 }}
         notice={
           feedback && (
             <Alert
@@ -301,6 +303,7 @@ export function ProductsPage({ canEdit }: { canEdit: boolean }) {
             </PermissionGate>
           ),
         }}
+        tableProps={{ tableLayout: 'fixed' }}
       />
       {open && (
         <ProductEditorModal

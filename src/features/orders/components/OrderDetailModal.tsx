@@ -1,6 +1,6 @@
 import { SearchTable } from '../../../shared/ui/search-table/SearchTable'
 import { useTranslation } from 'react-i18next'
-import { Alert, Descriptions, Spin, Tabs } from 'antd'
+import { Alert, Descriptions, Spin, Tabs, Tooltip } from 'antd'
 import { useEffect, useState } from 'react'
 
 import { t } from '../../../shared/i18n'
@@ -127,33 +127,79 @@ export function OrderDetailModal({ orderId, onClose }: { orderId: number; onClos
                     rowKey="id"
                     dataSource={detail.items}
                     pagination={false}
-                    scroll={{ x: 900 }}
+                    scroll={{ x: 'max-content' }}
                     columns={[
-                      { key: 'product_name', title: t('商品快照'), dataIndex: 'product_name' },
-                      { key: 'sku_code', title: 'SKU', dataIndex: 'sku_code' },
-                      { key: 'sku_name', title: t('规格快照'), dataIndex: 'sku_name' },
                       {
+                        render: (value: string) => (
+                          <Tooltip title={value}>
+                            <span className="block max-w-80 truncate">{value || '—'}</span>
+                          </Tooltip>
+                        ),
+                        minWidth: 220,
+                        className: 'whitespace-nowrap',
+                        key: 'product_name',
+                        title: t('商品快照'),
+                        dataIndex: 'product_name',
+                      },
+                      {
+                        minWidth: 200,
+                        className: 'whitespace-nowrap',
+                        key: 'sku_code',
+                        title: 'SKU',
+                        dataIndex: 'sku_code',
+                      },
+                      {
+                        render: (value: string) => (
+                          <Tooltip title={value}>
+                            <span className="block max-w-80 truncate">{value || '—'}</span>
+                          </Tooltip>
+                        ),
+                        minWidth: 220,
+                        className: 'whitespace-nowrap',
+                        key: 'sku_name',
+                        title: t('规格快照'),
+                        dataIndex: 'sku_name',
+                      },
+                      {
+                        className: 'whitespace-nowrap',
+                        minWidth: 200,
                         key: 'column-3',
                         title: t('成交单价（元）'),
                         render: (_, item) => formatMoney(item.price),
                       },
-                      { key: 'quantity', title: t('订购'), dataIndex: 'quantity' },
                       {
+                        className: 'whitespace-nowrap',
+                        minWidth: 140,
+                        key: 'quantity',
+                        title: t('订购'),
+                        dataIndex: 'quantity',
+                      },
+                      {
+                        className: 'whitespace-nowrap',
+                        minWidth: 240,
                         key: 'remaining_reserved',
                         title: t('待履约 / 剩余预留'),
                         dataIndex: 'remaining_reserved',
                       },
                       {
+                        className: 'whitespace-nowrap',
+                        minWidth: 140,
                         key: 'released_quantity',
                         title: t('已取消'),
                         dataIndex: 'released_quantity',
                       },
                       {
+                        className: 'whitespace-nowrap',
+                        minWidth: 140,
                         key: 'consumed_quantity',
                         title: t('已出库'),
                         dataIndex: 'consumed_quantity',
                       },
                     ]}
+                    tableProps={{
+                      tableLayout: 'auto',
+                      onHeaderRow: () => ({ className: 'whitespace-nowrap' }),
+                    }}
                   />
                 ),
               },

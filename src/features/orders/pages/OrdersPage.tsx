@@ -1,8 +1,21 @@
+import { encodeQuery } from '../../../shared/utils/query-search'
+import { WarehouseSelect } from '../../warehouses/components/WarehouseSelect'
 import { useAccess } from '../../../shared/access/access'
 import { PermissionGate } from '../../../shared/access/PermissionGate'
 import { useTranslation } from 'react-i18next'
 import dayjs from 'dayjs'
-import { Alert, Button, Form, DatePicker, Input, InputNumber, Select, Tag } from 'antd'
+import {
+  Alert,
+  Button,
+  Form,
+  DatePicker,
+  Input,
+  InputNumber,
+  Select,
+  Tag,
+  Tooltip,
+  Typography,
+} from 'antd'
 import { useEffect, useRef, useState } from 'react'
 
 import { formatDateTime } from '../../../shared/i18n/format'
@@ -33,15 +46,18 @@ export function OrdersPage({
   canReadAll,
   username,
   search = '',
+  onQueryChange,
 }: {
   canReadAll: boolean
   username: string
   search?: string
+  onQueryChange?: (search: string) => void
 }) {
   const { can } = useAccess()
   const [searchForm] = Form.useForm<Omit<OrderQuery, 'page' | 'pageSize'>>()
   const appliedSearch = useRef<string | undefined>(undefined)
   const canShip = can('order:ship')
+  const canCreate = can('order:create')
   const canLookupStores = can('channel:read')
   // 订阅语言变化，更新界面文案但保留组件实例和草稿。
   useTranslation()
@@ -64,8 +80,9 @@ export function OrdersPage({
     if (appliedSearch.current === search) {
       return
     }
+    const initial = appliedSearch.current === undefined
     appliedSearch.current = search
-    if (!search) {
+    if (initial && !search) {
       return
     }
     const params = new URLSearchParams(search)
@@ -79,6 +96,21 @@ export function OrdersPage({
       next.work_view = view
     }
     next.order_no = params.get('order_no') ?? undefined
+    next.customer_reference = params.get('customer_reference') ?? undefined
+    const lifecycle = params.get('lifecycle'),
+      source = params.get('source_type')
+    if (lifecycle === 'open' || lifecycle === 'closed') {
+      next.lifecycle = lifecycle
+    }
+    if (source === 'manual' || source === 'channel') {
+      next.source_type = source
+    }
+    for (const key of ['store_id', 'created_by'] as const) {
+      const value = Number(params.get(key))
+      if (Number.isSafeInteger(value) && value > 0) {
+        next[key] = value
+      }
+    }
     const from = params.get('created_from'),
       to = params.get('created_to')
     if (from && to && dayjs(from).isValid() && dayjs(to).isValid()) {
@@ -92,6 +124,26 @@ export function OrdersPage({
       setDetailId(detail)
     }
   }, [search, searchForm])
+  /** 手动查询同步导航条件；记录来源避免自身 URL 更新再次覆盖筛选和草稿。 */
+  function searchOrders(values: Omit<OrderQuery, 'page' | 'pageSize'>) {
+    setQuery({ ...values, page: 1, pageSize: query.pageSize })
+    if (onQueryChange) {
+      const next = encodeQuery({
+        warehouse_id: values.warehouse_id,
+        work_view: values.work_view,
+        order_no: values.order_no,
+        lifecycle: values.lifecycle,
+        source_type: values.source_type,
+        store_id: values.store_id,
+        created_by: values.created_by,
+        customer_reference: values.customer_reference,
+        created_from: values.created_range?.[0].toISOString(),
+        created_to: values.created_range?.[1].toISOString(),
+      })
+      appliedSearch.current = next
+      onQueryChange(next)
+    }
+  }
   const mutation = useDurableMutation<OrderWrite, MutationResult>({
     storageKey: `liteoms.orders.fulfillment.v1:${username}`,
     parse: parsePendingOrder,
@@ -106,22 +158,41 @@ export function OrdersPage({
       setRevision((value) => value + 1)
     },
   })
+  const [warehouseError, setWarehouseError] = useState<string>()
   useEffect(() => {
+    if (!canCreate) {
+      return
+    }
     const controller = new AbortController()
-    void Promise.all([
-      warehouseOptions(controller.signal),
-      canLookupStores ? storeOptions(controller.signal) : Promise.resolve([]),
-    ])
-      .then(([warehouseRows, storeRows]) => {
+    setWarehouseError(undefined)
+    void warehouseOptions(controller.signal)
+      .then((items) => {
         if (!controller.signal.aborted) {
-          setWarehouses(warehouseRows)
-          setStores(storeRows)
+          setWarehouses(items)
+        }
+      })
+      .catch((error: unknown) => {
+        if (!controller.signal.aborted) {
+          setWarehouseError(getRequestError(error, t('筛选选项加载失败，请刷新页面')))
+        }
+      })
+    return () => controller.abort()
+  }, [canCreate])
+  useEffect(() => {
+    if (!canLookupStores) {
+      return
+    }
+    const controller = new AbortController()
+    void storeOptions(controller.signal)
+      .then((items) => {
+        if (!controller.signal.aborted) {
+          setStores(items)
           setOptionsError(undefined)
         }
       })
-      .catch((failure: unknown) => {
+      .catch((error: unknown) => {
         if (!controller.signal.aborted) {
-          setOptionsError(getRequestError(failure, t('筛选选项加载失败，请刷新页面')))
+          setOptionsError(getRequestError(error, t('筛选选项加载失败，请刷新页面')))
         }
       })
     return () => controller.abort()
@@ -203,11 +274,11 @@ export function OrdersPage({
 
         loading={loading}
 
-        error={queryError ?? optionsError}
-        scroll={{ x: 1500 }}
+        error={queryError ?? optionsError ?? warehouseError}
+        scroll={{ x: 'max-content' }}
 
         onRefresh={() => setRevision((value) => value + 1)}
-        onSearch={(values) => setQuery({ ...values, page: 1, pageSize: query.pageSize })}
+        onSearch={searchOrders}
         header={{
           actions: (
             <PermissionGate permission="order:create">
@@ -304,13 +375,7 @@ export function OrdersPage({
           {
             key: 'warehouse_id',
             label: t('仓库'),
-            element: (
-              <Select
-                allowClear
-                className="w-full min-w-0"
-                options={warehouses.map((item) => ({ value: item.id, label: item.name }))}
-              />
-            ),
+            element: <WarehouseSelect />,
           },
           ...(canReadAll
             ? [
@@ -344,31 +409,72 @@ export function OrdersPage({
             : []),
         ]}
         columns={[
-          { key: 'order_no', title: t('订单号'), dataIndex: 'order_no' },
           {
+            minWidth: 260,
+            className: 'whitespace-nowrap',
+            key: 'order_no',
+            title: t('订单号'),
+            dataIndex: 'order_no',
+            render: (value: string) => (
+              <Typography.Text copyable={{ text: value }}>{value}</Typography.Text>
+            ),
+          },
+          {
+            minWidth: 130,
+            className: 'whitespace-nowrap',
             key: 'column-1',
             title: t('来源'),
             render: (_, row) => (row.source_type === 'manual' ? t('手工') : t('渠道')),
           },
-          { key: 'warehouse_name', title: t('仓库'), dataIndex: 'warehouse_name' },
-          { key: 'customer_reference', title: t('客户参考信息'), dataIndex: 'customer_reference' },
           {
+            minWidth: 180,
+            className: 'whitespace-nowrap',
+            key: 'warehouse_name',
+            title: t('仓库'),
+            dataIndex: 'warehouse_name',
+            render: (value: string) => (
+              <Tooltip title={value}>
+                <span className="block max-w-64 truncate">{value || '—'}</span>
+              </Tooltip>
+            ),
+          },
+          {
+            minWidth: 220,
+            className: 'whitespace-nowrap',
+            key: 'customer_reference',
+            title: t('客户参考信息'),
+            dataIndex: 'customer_reference',
+            render: (value: string) => (
+              <Tooltip title={value}>
+                <span className="block max-w-64 truncate">{value || '—'}</span>
+              </Tooltip>
+            ),
+          },
+          {
+            minWidth: 140,
+            className: 'whitespace-nowrap',
             key: 'column-4',
             title: t('总额（元）'),
             render: (_, row) => formatMoney(row.total_amount),
           },
           {
+            minWidth: 320,
+            className: 'whitespace-nowrap',
             key: 'column-5',
             title: t('订购 / 待处理 / 出库 / 取消'),
             render: (_, row) =>
               `${row.ordered_quantity} / ${row.remaining_quantity} / ${row.shipped_quantity} / ${row.cancelled_quantity}`,
           },
           {
+            minWidth: 140,
+            className: 'whitespace-nowrap',
             key: 'column-6',
             title: t('结果'),
             render: (_, row) => <Tag>{t(OUTCOMES[row.outcome])}</Tag>,
           },
           {
+            minWidth: 200,
+            className: 'whitespace-nowrap',
             key: 'column-7',
             title: t('创建时间'),
             render: (_, row) => formatDateTime(row.created_at),
@@ -427,6 +533,10 @@ export function OrdersPage({
             ),
           },
         ]}
+        tableProps={{
+          tableLayout: 'auto',
+          onHeaderRow: () => ({ className: 'whitespace-nowrap' }),
+        }}
       />
       {creating && (
         <CreateOrderModal

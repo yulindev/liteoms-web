@@ -1,6 +1,8 @@
+import { encodeQuery } from '../../../shared/utils/query-search'
+import { WarehouseSelect } from '../../warehouses/components/WarehouseSelect'
 import { PermissionGate } from '../../../shared/access/PermissionGate'
 import { useTranslation } from 'react-i18next'
-import { Alert, Button, Form, Input, Select } from 'antd'
+import { Alert, Button, Form, Input } from 'antd'
 import { useEffect, useRef, useState } from 'react'
 
 import { t } from '../../../shared/i18n'
@@ -28,10 +30,12 @@ export function InventoryPage({
   canEdit,
   username,
   search = '',
+  onQueryChange,
 }: {
   canEdit: boolean
   username: string
   search?: string
+  onQueryChange?: (search: string) => void
 }) {
   // 订阅语言变化，更新界面文案但保留组件实例和草稿。
   useTranslation()
@@ -42,28 +46,40 @@ export function InventoryPage({
   const [admitting, setAdmitting] = useState(false)
   const [warehouseError, setWarehouseError] = useState<string>()
   useEffect(() => {
+    if (!canEdit) {
+      return
+    }
     const controller = new AbortController()
+    setWarehouseError(undefined)
     void warehouseOptions(controller.signal)
-      .then(setWarehouses)
+      .then((items) => {
+        if (!controller.signal.aborted) {
+          setWarehouses(items)
+        }
+      })
       .catch(() => {
         if (!controller.signal.aborted) {
           setWarehouseError(t('仓库选项加载失败，请刷新页面重试'))
         }
       })
     return () => controller.abort()
-  }, [])
+  }, [canEdit])
   const [searchForm] = Form.useForm<Filters>()
   const appliedSearch = useRef<string | undefined>(undefined)
   useEffect(() => {
     if (appliedSearch.current === search) {
       return
     }
+    const initial = appliedSearch.current === undefined
     appliedSearch.current = search
-    if (!search) {
+    if (initial && !search) {
       return
     }
-    const warehouse = Number(new URLSearchParams(search).get('warehouse_id'))
+    const params = new URLSearchParams(search)
+    const warehouse = Number(params.get('warehouse_id'))
     const filter = {
+      name: params.get('name') ?? undefined,
+      sku_code: params.get('sku_code') ?? undefined,
       warehouse_id: Number.isSafeInteger(warehouse) && warehouse > 0 ? warehouse : undefined,
     }
     setQuery({ ...filter, page: 1, pageSize: 20 })
@@ -153,22 +169,23 @@ export function InventoryPage({
             </PermissionGate>
           ),
         }}
-        scroll={{ x: 900 }}
+        scroll={{ x: 1326 }}
         onRefresh={() => setRevision((value) => value + 1)}
 
-        onSearch={(filters) => setQuery({ ...filters, page: 1, pageSize: query.pageSize })}
+        onSearch={(filters) => {
+          setQuery({ ...filters, page: 1, pageSize: query.pageSize })
+          if (onQueryChange) {
+            const next = encodeQuery({ ...filters })
+            appliedSearch.current = next
+            onQueryChange(next)
+          }
+        }}
         searchProps={{ form: searchForm }}
         searchColumns={[
           {
             key: 'warehouse_id',
             label: t('仓库'),
-            element: (
-              <Select
-                allowClear
-                className="w-full min-w-0"
-                options={warehouses.map((item) => ({ value: item.id, label: item.name }))}
-              />
-            ),
+            element: <WarehouseSelect />,
           },
           {
             key: 'name',
@@ -184,13 +201,37 @@ export function InventoryPage({
           },
         ]}
         columns={[
-          { key: 'warehouse_name', title: t('仓库'), dataIndex: 'warehouse_name' },
-          { key: 'sku_name', title: t('规格'), dataIndex: 'sku_name' },
-          { key: 'product_name', title: t('商品名称'), dataIndex: 'product_name' },
-          { key: 'sku_code', title: t('SKU 编号'), dataIndex: 'sku_code' },
-          { key: 'on_hand', title: t('实际库存（件）'), dataIndex: 'on_hand' },
-          { key: 'reserved', title: t('已预留'), dataIndex: 'reserved' },
-          { key: 'available', title: t('可用库存'), dataIndex: 'available' },
+          {
+            minWidth: 180,
+            className: '[overflow-wrap:anywhere]',
+            key: 'warehouse_name',
+            title: t('仓库'),
+            dataIndex: 'warehouse_name',
+          },
+          {
+            minWidth: 180,
+            className: '[overflow-wrap:anywhere]',
+            key: 'sku_name',
+            title: t('规格'),
+            dataIndex: 'sku_name',
+          },
+          {
+            minWidth: 180,
+            className: '[overflow-wrap:anywhere]',
+            key: 'product_name',
+            title: t('商品名称'),
+            dataIndex: 'product_name',
+          },
+          {
+            minWidth: 170,
+            className: '[overflow-wrap:anywhere]',
+            key: 'sku_code',
+            title: t('SKU 编号'),
+            dataIndex: 'sku_code',
+          },
+          { width: 120, key: 'on_hand', title: t('实际库存（件）'), dataIndex: 'on_hand' },
+          { width: 120, key: 'reserved', title: t('已预留'), dataIndex: 'reserved' },
+          { width: 120, key: 'available', title: t('可用库存'), dataIndex: 'available' },
           {
             key: 'actions',
             fixed: 'right' as const,
@@ -247,6 +288,7 @@ export function InventoryPage({
             ),
           },
         ]}
+        tableProps={{ tableLayout: 'auto' }}
       />
       {admitting && (
         <AdmitStockModal

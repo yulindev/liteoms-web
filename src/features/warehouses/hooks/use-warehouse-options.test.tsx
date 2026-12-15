@@ -90,3 +90,18 @@ it('分页失败保留已有选项，重试原页', async () => {
   expect(vi.mocked(listWarehouses).mock.lastCall?.[0]?.page).toBe(2)
   expect(hook.result.current.items.map((item) => item.id)).toEqual([1, 2])
 })
+
+it('防抖等待中关闭再展开后，分页不会被遗留等待标记阻止', async () => {
+  vi.mocked(listWarehouses).mockResolvedValue({ items: [row(1)], total: 40 })
+  const hook = renderHook(({ open }) => useWarehouseOptions(open), { initialProps: { open: true } })
+  await act(async () => {})
+  act(() => hook.result.current.search('尚未发出'))
+  hook.rerender({ open: false })
+  await act(async () => hook.rerender({ open: true }))
+  await act(async () => hook.result.current.more())
+  expect(vi.mocked(listWarehouses).mock.lastCall?.[0]?.page).toBe(2)
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(300)
+  })
+  expect(listWarehouses).toHaveBeenCalledTimes(3)
+})

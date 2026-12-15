@@ -122,9 +122,11 @@ export function DashboardQueues({
               rowKey="id"
               pagination={false}
               dataSource={data.orders.items}
-              scroll={{ x: 600 }}
+              scroll={{ x: 950 }}
               columns={[
                 {
+                  minWidth: 220,
+                  className: '[overflow-wrap:anywhere]',
                   key: 'number',
                   title: t('dash.orderNo'),
                   render: (_, row) => (
@@ -140,24 +142,43 @@ export function DashboardQueues({
                     </Button>
                   ),
                 },
-                { key: 'warehouse', title: t('dash.warehouse'), dataIndex: 'warehouse' },
                 {
+                  minWidth: 140,
+                  className: '[overflow-wrap:anywhere]',
+                  key: 'warehouse',
+                  title: t('dash.warehouse'),
+                  dataIndex: 'warehouse',
+                },
+                {
+                  minWidth: 130,
+                  className: '[overflow-wrap:anywhere]',
                   key: 'source',
                   title: t('dash.source'),
                   render: (_, row) => t(row.source === 'manual' ? 'dash.manual' : 'dash.channel'),
                 },
                 {
+                  minWidth: 140,
+                  className: '[overflow-wrap:anywhere]',
                   key: 'progress',
                   title: t('dash.orderWork'),
                   render: (_, row) => t(row.shipped > 0 ? 'dash.continue' : 'dash.first'),
                 },
-                { key: 'remaining', title: t('dash.remaining'), dataIndex: 'remaining' },
                 {
+                  minWidth: 140,
+                  className: '[overflow-wrap:anywhere]',
+                  key: 'remaining',
+                  title: t('dash.remaining'),
+                  dataIndex: 'remaining',
+                },
+                {
+                  minWidth: 180,
+                  className: '[overflow-wrap:anywhere]',
                   key: 'created_at',
                   title: t('dash.createdAt'),
                   render: (_, row) => formatDateTime(row.created_at),
                 },
               ]}
+              tableProps={{ tableLayout: 'auto' }}
             />
           </Card>
         </Col>
@@ -194,9 +215,11 @@ export function DashboardQueues({
               rowKey="id"
               pagination={false}
               dataSource={data.imports.items}
-              scroll={{ x: 600 }}
+              scroll={{ x: 910 }}
               columns={[
                 {
+                  minWidth: 220,
+                  className: '[overflow-wrap:anywhere]',
                   key: 'number',
                   title: t('dash.externalNo'),
                   render: (_, row) => (
@@ -216,8 +239,16 @@ export function DashboardQueues({
                     </Button>
                   ),
                 },
-                { key: 'store', title: t('dash.store'), dataIndex: 'store' },
                 {
+                  minWidth: 140,
+                  className: '[overflow-wrap:anywhere]',
+                  key: 'store',
+                  title: t('dash.store'),
+                  dataIndex: 'store',
+                },
+                {
+                  minWidth: 130,
+                  className: '[overflow-wrap:anywhere]',
                   key: 'status',
                   title: t('dash.status'),
                   render: (_, row) => (
@@ -226,13 +257,22 @@ export function DashboardQueues({
                     </Tag>
                   ),
                 },
-                { key: 'message', title: t('dash.reason'), dataIndex: 'message' },
                 {
+                  minWidth: 240,
+                  className: '[overflow-wrap:anywhere]',
+                  key: 'message',
+                  title: t('dash.reason'),
+                  dataIndex: 'message',
+                },
+                {
+                  minWidth: 180,
+                  className: '[overflow-wrap:anywhere]',
                   key: 'created_at',
                   title: t('dash.itemCreatedAt'),
                   render: (_, row) => formatDateTime(row.created_at),
                 },
               ]}
+              tableProps={{ tableLayout: 'auto' }}
             />
           </Card>
         </Col>
@@ -272,7 +312,7 @@ export function WarehouseOverview({
         options={false}
         rowKey="id"
         dataSource={value.items}
-        scroll={{ x: 650 }}
+        scroll={{ x: 790 }}
         pagination={{
           current: page,
           pageSize: 5,
@@ -282,6 +322,8 @@ export function WarehouseOverview({
         }}
         columns={[
           {
+            minWidth: 180,
+            className: '[overflow-wrap:anywhere]',
             key: 'name',
             title: t('dash.warehouse'),
             render: (_, row) => (
@@ -296,15 +338,18 @@ export function WarehouseOverview({
             ),
           },
           {
+            minWidth: 130,
+            className: '[overflow-wrap:anywhere]',
             key: 'status',
             title: t('dash.status'),
             render: (_, row) => t(row.status === 'active' ? 'dash.active' : 'dash.inactive'),
           },
-          { key: 'records', title: t('dash.records'), dataIndex: 'records' },
-          { key: 'on_hand', title: t('dash.onHand'), dataIndex: 'on_hand' },
-          { key: 'reserved', title: t('dash.reserved'), dataIndex: 'reserved' },
-          { key: 'available', title: t('dash.available'), dataIndex: 'available' },
+          { width: 120, key: 'records', title: t('dash.records'), dataIndex: 'records' },
+          { width: 120, key: 'on_hand', title: t('dash.onHand'), dataIndex: 'on_hand' },
+          { width: 120, key: 'reserved', title: t('dash.reserved'), dataIndex: 'reserved' },
+          { width: 120, key: 'available', title: t('dash.available'), dataIndex: 'available' },
         ]}
+        tableProps={{ tableLayout: 'auto' }}
       />
     </Card>
   )

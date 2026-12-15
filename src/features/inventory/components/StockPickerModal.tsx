@@ -93,11 +93,30 @@ export function StockPickerModal({ warehouseId, onSelect, onClose }: StockPicker
           },
         ]}
         columns={[
-          { key: 'product_name', title: t('商品'), dataIndex: 'product_name' },
-          { key: 'sku_code', title: 'SKU', dataIndex: 'sku_code' },
-          { key: 'sku_name', title: t('规格'), dataIndex: 'sku_name' },
-          { key: 'available', title: t('可用件数'), dataIndex: 'available' },
           {
+            minWidth: 180,
+            className: '[overflow-wrap:anywhere]',
+            key: 'product_name',
+            title: t('商品'),
+            dataIndex: 'product_name',
+          },
+          {
+            minWidth: 170,
+            className: '[overflow-wrap:anywhere]',
+            key: 'sku_code',
+            title: 'SKU',
+            dataIndex: 'sku_code',
+          },
+          {
+            minWidth: 180,
+            className: '[overflow-wrap:anywhere]',
+            key: 'sku_name',
+            title: t('规格'),
+            dataIndex: 'sku_name',
+          },
+          { width: 120, key: 'available', title: t('可用件数'), dataIndex: 'available' },
+          {
+            width: 120,
             key: 'column-4',
             title: t('当前单价（元）'),
             render: (_, row) => (row.price / 100).toFixed(2),
@@ -121,6 +140,7 @@ export function StockPickerModal({ warehouseId, onSelect, onClose }: StockPicker
             ),
           },
         ]}
+        tableProps={{ tableLayout: 'auto' }}
       />
     </BaseDrawer>
   )

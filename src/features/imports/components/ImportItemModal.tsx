@@ -59,10 +59,17 @@ function ResolutionView({ resolution }: { resolution: Resolution | null }) {
         pagination={false}
         dataSource={resolution.plan.items}
         columns={[
-          { key: 'sku_id', title: t('内部 SKU ID'), dataIndex: 'sku_id' },
-          { key: 'quantity', title: t('数量'), dataIndex: 'quantity' },
-          { key: 'column-2', title: t('成交价（元）'), render: (_, row) => formatMoney(row.price) },
+          { width: 120, key: 'sku_id', title: t('内部 SKU ID'), dataIndex: 'sku_id' },
+          { width: 120, key: 'quantity', title: t('数量'), dataIndex: 'quantity' },
+          {
+            width: 120,
+            key: 'column-2',
+            title: t('成交价（元）'),
+            render: (_, row) => formatMoney(row.price),
+          },
         ]}
+        scroll={{ x: 360 }}
+        tableProps={{ tableLayout: 'auto' }}
       />
       <SearchTable
         container="plain"
@@ -73,11 +80,24 @@ function ResolutionView({ resolution }: { resolution: Resolution | null }) {
         pagination={false}
         dataSource={resolution.mappings}
         columns={[
-          { key: 'external_sku_code', title: t('外部 SKU'), dataIndex: 'external_sku_code' },
-          { key: 'mapping_id', title: t('映射 ID'), dataIndex: 'mapping_id' },
-          { key: 'mapping_version', title: t('映射版本'), dataIndex: 'mapping_version' },
-          { key: 'sku_id', title: t('内部 SKU ID'), dataIndex: 'sku_id' },
+          {
+            minWidth: 170,
+            className: '[overflow-wrap:anywhere]',
+            key: 'external_sku_code',
+            title: t('外部 SKU'),
+            dataIndex: 'external_sku_code',
+          },
+          { width: 120, key: 'mapping_id', title: t('映射 ID'), dataIndex: 'mapping_id' },
+          {
+            width: 120,
+            key: 'mapping_version',
+            title: t('映射版本'),
+            dataIndex: 'mapping_version',
+          },
+          { width: 120, key: 'sku_id', title: t('内部 SKU ID'), dataIndex: 'sku_id' },
         ]}
+        scroll={{ x: 530 }}
+        tableProps={{ tableLayout: 'auto' }}
       />
     </>
   ) : (
@@ -167,16 +187,30 @@ function ExternalFacts({ externalId }: { externalId: number }) {
         }}
 
         columns={[
-          { key: 'id', title: t('解析 ID'), dataIndex: 'id' },
-          { key: 'version', title: t('版本'), dataIndex: 'version' },
-          { key: 'warehouse_id', title: t('仓库 ID'), dataIndex: 'warehouse_id' },
-          { key: 'store_version', title: t('配置版本'), dataIndex: 'store_version' },
-          { key: 'reason', title: t('原因'), dataIndex: 'reason' },
-          { key: 'actor_key', title: t('身份'), dataIndex: 'actor_key' },
+          { width: 120, key: 'id', title: t('解析 ID'), dataIndex: 'id' },
+          { width: 120, key: 'version', title: t('版本'), dataIndex: 'version' },
+          { width: 120, key: 'warehouse_id', title: t('仓库 ID'), dataIndex: 'warehouse_id' },
+          { width: 120, key: 'store_version', title: t('配置版本'), dataIndex: 'store_version' },
+          {
+            minWidth: 240,
+            className: '[overflow-wrap:anywhere]',
+            key: 'reason',
+            title: t('原因'),
+            dataIndex: 'reason',
+          },
+          {
+            minWidth: 140,
+            className: '[overflow-wrap:anywhere]',
+            key: 'actor_key',
+            title: t('身份'),
+            dataIndex: 'actor_key',
+          },
         ]}
         tableProps={{
+          tableLayout: 'auto',
           expandable: { expandedRowRender: (row) => <ResolutionView resolution={row} /> },
         }}
+        scroll={{ x: 860 }}
       />
     </>
   )
@@ -257,22 +291,46 @@ function ExecutionHistory({ itemId, kind }: { itemId: number; kind: 'attempts' |
       {...common}
       dataSource={attempts}
       columns={[
-        { key: 'round_number', title: t('轮次'), dataIndex: 'round_number' },
-        { key: 'resolution_id', title: t('解析 ID'), dataIndex: 'resolution_id' },
-        { key: 'status', title: t('状态'), dataIndex: 'status' },
+        { width: 120, key: 'round_number', title: t('轮次'), dataIndex: 'round_number' },
+        { width: 120, key: 'resolution_id', title: t('解析 ID'), dataIndex: 'resolution_id' },
         {
+          minWidth: 130,
+          className: '[overflow-wrap:anywhere]',
+          key: 'status',
+          title: t('状态'),
+          dataIndex: 'status',
+        },
+        {
+          minWidth: 140,
+          className: '[overflow-wrap:anywhere]',
           key: 'column-3',
           title: t('错误码 / 阶段'),
           render: (_, row) => `${row.failure.code} / ${row.failure.stage}`,
         },
-        { key: 'column-4', title: t('说明'), render: (_, row) => row.failure.message },
-        { key: 'column-5', title: t('开始'), render: (_, row) => formatDateTime(row.started_at) },
         {
+          minWidth: 240,
+          className: '[overflow-wrap:anywhere]',
+          key: 'column-4',
+          title: t('说明'),
+          render: (_, row) => row.failure.message,
+        },
+        {
+          minWidth: 140,
+          className: '[overflow-wrap:anywhere]',
+          key: 'column-5',
+          title: t('开始'),
+          render: (_, row) => formatDateTime(row.started_at),
+        },
+        {
+          minWidth: 140,
+          className: '[overflow-wrap:anywhere]',
           key: 'column-6',
           title: t('结束'),
           render: (_, row) => (row.finished_at ? formatDateTime(row.finished_at) : t('执行中')),
         },
       ]}
+      scroll={{ x: 1030 }}
+      tableProps={{ tableLayout: 'auto' }}
     />
   ) : (
     <SearchTable<ImportAction, object>
@@ -281,21 +339,45 @@ function ExecutionHistory({ itemId, kind }: { itemId: number; kind: 'attempts' |
       dataSource={actions}
       columns={[
         {
+          minWidth: 140,
+          className: '[overflow-wrap:anywhere]',
           key: 'actions',
           title: t('操作'),
           render: (_, row) => (row.type === 'retry' ? t('原解析重试') : t('重新解析')),
         },
-        { key: 'actor_key', title: t('执行身份'), dataIndex: 'actor_key' },
-        { key: 'reason', title: t('原因'), dataIndex: 'reason' },
         {
+          minWidth: 140,
+          className: '[overflow-wrap:anywhere]',
+          key: 'actor_key',
+          title: t('执行身份'),
+          dataIndex: 'actor_key',
+        },
+        {
+          minWidth: 240,
+          className: '[overflow-wrap:anywhere]',
+          key: 'reason',
+          title: t('原因'),
+          dataIndex: 'reason',
+        },
+        {
+          minWidth: 140,
+          className: '[overflow-wrap:anywhere]',
           key: 'column-3',
           title: t('旧 / 新解析'),
           render: (_, row) =>
             `${row.old_resolution_id ?? t('无')} / ${row.new_resolution_id ?? t('无')}`,
         },
-        { key: 'request_id', title: t('请求标识'), dataIndex: 'request_id' },
-        { key: 'column-5', title: t('时间'), render: (_, row) => formatDateTime(row.created_at) },
+        { width: 120, key: 'request_id', title: t('请求标识'), dataIndex: 'request_id' },
+        {
+          minWidth: 180,
+          className: '[overflow-wrap:anywhere]',
+          key: 'column-5',
+          title: t('时间'),
+          render: (_, row) => formatDateTime(row.created_at),
+        },
       ]}
+      scroll={{ x: 960 }}
+      tableProps={{ tableLayout: 'auto' }}
     />
   )
 }

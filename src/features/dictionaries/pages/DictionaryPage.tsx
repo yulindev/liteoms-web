@@ -455,7 +455,7 @@ export function DictionaryPage({ username }: { username: string }) {
                     loading={rightLoading}
                     error={rightError}
 
-                    scroll={{ x: 1000 }}
+                    scroll={{ x: 1168 }}
 
                     onSearch={(values) =>
                       setRightQuery({ ...values, page: 1, pageSize: rightQuery.pageSize })
@@ -544,14 +544,16 @@ export function DictionaryPage({ username }: { username: string }) {
                       },
                     ]}
                     columns={[
-                      { key: 'label', title: t('名称'), dataIndex: 'label' },
+                      { width: 180, key: 'label', title: t('名称'), dataIndex: 'label' },
                       {
+                        width: 170,
                         key: 'column-1',
                         title: t('编码'),
                         render: (_, row) => <Typography.Text copyable>{row.code}</Typography.Text>,
                       },
-                      { key: 'sort_order', title: t('排序'), dataIndex: 'sort_order' },
+                      { width: 140, key: 'sort_order', title: t('排序'), dataIndex: 'sort_order' },
                       {
+                        width: 130,
                         key: 'column-3',
                         title: t('状态'),
                         render: (_, row) => (
@@ -561,12 +563,14 @@ export function DictionaryPage({ username }: { username: string }) {
                         ),
                       },
                       {
+                        width: 240,
                         key: 'description',
                         title: t('说明'),
                         dataIndex: 'description',
                         ellipsis: true,
                       },
                       {
+                        width: 180,
                         key: 'column-5',
                         title: t('更新时间'),
                         render: (_, row) => formatDateTime(row.updated_at),
@@ -599,6 +603,7 @@ export function DictionaryPage({ username }: { username: string }) {
                       },
                     ]}
                     tableProps={{
+                      tableLayout: 'fixed',
                       locale: {
                         emptyText:
                           rightQuery.keyword || rightQuery.status

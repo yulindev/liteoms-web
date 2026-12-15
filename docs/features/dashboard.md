@@ -27,3 +27,9 @@
 - `features/warehouses/components/WarehouseSelect`：业务选择器，保持shared/ui业务无关。
 
 组件与Hook测试覆盖失败提示、指标跳转、300ms防抖、迟到响应拒绝、隐藏清理和分页去重。真实数量、权限及事务由 [后端测试与设计](../../../liteoms-api/docs/design/dashboard-design.md) 验证。
+
+## 仓库回显与查询同步
+
+仓库选中值通过 /lookups/warehouses/{id} 补齐名称、编码及状态；网络失败保留选择并允许重试，404与普通失败分开提示。取消搜索会复位等待标记，关闭后重新展开仍可分页。查询区复用远程选择器；写入页面保留原有默认仓库和启停规则。
+
+订单、库存和导入的手动查询或重置通过 replace 更新允许的URL条件，并使用规范化参数顺序，避免自身导航重复发起查询；缓存实例、编辑草稿及未知结果恢复不随查询重建。浏览器场景见 [验收清单](../verification/browser-acceptance.md)。

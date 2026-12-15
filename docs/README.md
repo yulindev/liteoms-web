@@ -21,3 +21,7 @@
 - [字典页面与缓存](features/dictionaries.md)
 
 本目录维护前端架构、页面交互、公共组件和状态缓存规则。后端环境准备见 [后端 README](../../liteoms-api/README.md)，接口契约与数据库说明见 [后端文档导航](../../liteoms-api/docs/README.md)。
+
+## 验证
+
+- [浏览器验收清单](verification/browser-acceptance.md)：仓库选择、工作台跳转、表格宽度及业务主流程，由开发者手动执行。

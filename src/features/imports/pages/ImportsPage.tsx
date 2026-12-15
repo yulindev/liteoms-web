@@ -1,3 +1,4 @@
+import { encodeQuery } from '../../../shared/utils/query-search'
 import { WarehouseSelect } from '../../warehouses/components/WarehouseSelect'
 import { PermissionGate } from '../../../shared/access/PermissionGate'
 import { DownloadOutlined, UploadOutlined } from '@ant-design/icons'
@@ -167,6 +168,7 @@ function SubmitImportModal({ stores, busy, error, onClose, onSubmit }: SubmitImp
 /** ImportItemsTable 的展示数据与交互回调，请求仍由所属业务管理。 */
 interface ImportItemsTableProps {
   search?: string
+  onQueryChange?: (search: string) => void
   stores: Store[]
   jobId?: number
   revision: number
@@ -179,6 +181,7 @@ function ImportItemsTable({
   jobId,
   revision,
   onSelect,
+  onQueryChange,
   search = '',
 }: ImportItemsTableProps) {
   // 订阅语言变化，更新界面文案但保留组件实例和草稿。
@@ -190,8 +193,9 @@ function ImportItemsTable({
     if (jobId || appliedSearch.current === search) {
       return
     }
+    const initial = appliedSearch.current === undefined
     appliedSearch.current = search
-    if (!search) {
+    if (initial && !search) {
       return
     }
     const params = new URLSearchParams(search)
@@ -202,6 +206,10 @@ function ImportItemsTable({
       attention: params.get('attention') === 'true' ? 'true' : undefined,
       warehouse_id: warehouse > 0 && Number.isSafeInteger(warehouse) ? warehouse : undefined,
       external_order_no: params.get('external_order_no') ?? undefined,
+      store_id: Number(params.get('store_id')) > 0 ? Number(params.get('store_id')) : undefined,
+      status: Object.hasOwn(ITEM_LABELS, params.get('status') ?? '')
+        ? (params.get('status') as ImportQuery['status'])
+        : undefined,
     }
     setQuery(filter)
     searchForm.resetFields()
@@ -260,10 +268,17 @@ function ImportItemsTable({
       loading={loading}
       error={error}
 
-      scroll={{ x: 1250 }}
+      scroll={{ x: 1478 }}
 
       onRefresh={() => setTick((value) => value + 1)}
-      onSearch={(values) => setQuery({ ...values, page: 1, pageSize: query.pageSize })}
+      onSearch={(values) => {
+        setQuery({ ...values, page: 1, pageSize: query.pageSize })
+        if (!jobId && onQueryChange) {
+          const next = encodeQuery({ ...values })
+          appliedSearch.current = next
+          onQueryChange(next)
+        }
+      }}
       searchProps={{ form: searchForm }}
       searchColumns={[
         {
@@ -319,21 +334,53 @@ function ImportItemsTable({
       ]}
       columns={[
         {
+          width: 200,
           key: 'column-0',
           title: t('项 ID / 任务 ID'),
           render: (_, row) => `${row.id} / ${row.job_id}`,
         },
-        { key: 'store_name', title: t('店铺'), dataIndex: 'store_name' },
-        { key: 'external_order_no', title: t('外部单号'), dataIndex: 'external_order_no' },
-        { key: 'column-3', title: t('状态'), render: (_, row) => t(ITEM_LABELS[row.status]) },
         {
+          minWidth: 180,
+          className: '[overflow-wrap:anywhere]',
+          key: 'store_name',
+          title: t('店铺'),
+          dataIndex: 'store_name',
+        },
+        {
+          minWidth: 220,
+          className: '[overflow-wrap:anywhere]',
+          key: 'external_order_no',
+          title: t('外部单号'),
+          dataIndex: 'external_order_no',
+        },
+        {
+          minWidth: 130,
+          className: '[overflow-wrap:anywhere]',
+          key: 'column-3',
+          title: t('状态'),
+          render: (_, row) => t(ITEM_LABELS[row.status]),
+        },
+        {
+          width: 120,
           key: 'column-4',
           title: t('轮次 / 尝试'),
           render: (_, row) => `${row.round_number} / ${row.attempt_count}`,
         },
-        { key: 'column-5', title: t('错误码'), render: (_, row) => row.failure.code },
-        { key: 'column-6', title: t('错误说明'), render: (_, row) => row.failure.message },
-        { key: 'order_id', title: t('内部订单 ID'), dataIndex: 'order_id' },
+        {
+          minWidth: 140,
+          className: '[overflow-wrap:anywhere]',
+          key: 'column-5',
+          title: t('错误码'),
+          render: (_, row) => row.failure.code,
+        },
+        {
+          minWidth: 240,
+          className: '[overflow-wrap:anywhere]',
+          key: 'column-6',
+          title: t('错误说明'),
+          render: (_, row) => row.failure.message,
+        },
+        { width: 120, key: 'order_id', title: t('内部订单 ID'), dataIndex: 'order_id' },
         {
           key: 'actions',
           fixed: 'right' as const,
@@ -352,12 +399,21 @@ function ImportItemsTable({
           ),
         },
       ]}
+      tableProps={{ tableLayout: 'auto' }}
     />
   )
 }
 
 /** 导入任务和异常恢复共用同账号的持久化请求，未知结果只能确认原操作。 */
-export function ImportsPage({ username, search = '' }: { username: string; search?: string }) {
+export function ImportsPage({
+  username,
+  search = '',
+  onQueryChange,
+}: {
+  username: string
+  search?: string
+  onQueryChange?: (search: string) => void
+}) {
   const [activeTab, setActiveTab] = useState(search ? 'items' : 'jobs')
   useEffect(() => {
     if (!search) {
@@ -548,7 +604,7 @@ export function ImportsPage({ username, search = '' }: { username: string; searc
                 }}
                 options={{ columnSettings: true }}
                 tableKey="ImportsPage-1"
-                scroll={{ x: 1200 }}
+                scroll={{ x: 1388 }}
                 rowKey="id"
                 dataSource={rows}
 
@@ -571,25 +627,45 @@ export function ImportsPage({ username, search = '' }: { username: string; searc
                   },
                 ]}
                 columns={[
-                  { key: 'id', title: t('任务 ID'), dataIndex: 'id' },
-                  { key: 'store_name', title: t('店铺'), dataIndex: 'store_name' },
-                  { key: 'filename', title: t('文件名'), dataIndex: 'filename' },
+                  { width: 120, key: 'id', title: t('任务 ID'), dataIndex: 'id' },
                   {
+                    minWidth: 180,
+                    className: '[overflow-wrap:anywhere]',
+                    key: 'store_name',
+                    title: t('店铺'),
+                    dataIndex: 'store_name',
+                  },
+                  {
+                    minWidth: 180,
+                    className: '[overflow-wrap:anywhere]',
+                    key: 'filename',
+                    title: t('文件名'),
+                    dataIndex: 'filename',
+                  },
+                  {
+                    minWidth: 200,
+                    className: '[overflow-wrap:anywhere]',
                     key: 'column-3',
                     title: t('总数 / 成功'),
                     render: (_, row) => `${row.total} / ${row.succeeded}`,
                   },
                   {
+                    minWidth: 200,
+                    className: '[overflow-wrap:anywhere]',
                     key: 'column-4',
                     title: t('待处理 / 执行 / 自动重试'),
                     render: (_, row) => `${row.pending} / ${row.processing} / ${row.retry_wait}`,
                   },
                   {
+                    minWidth: 200,
+                    className: '[overflow-wrap:anywhere]',
                     key: 'column-5',
                     title: t('阻塞 / 失败'),
                     render: (_, row) => `${row.blocked} / ${row.failed}`,
                   },
                   {
+                    minWidth: 180,
+                    className: '[overflow-wrap:anywhere]',
                     key: 'column-6',
                     title: t('提交时间'),
                     render: (_, row) => formatDateTime(row.created_at),
@@ -612,6 +688,7 @@ export function ImportsPage({ username, search = '' }: { username: string; searc
                     ),
                   },
                 ]}
+                tableProps={{ tableLayout: 'auto' }}
               />
             ),
           },
@@ -621,6 +698,7 @@ export function ImportsPage({ username, search = '' }: { username: string; searc
             children: (
               <ImportItemsTable
                 search={search}
+                onQueryChange={onQueryChange}
                 stores={stores}
                 revision={revision}
                 onSelect={setItemId}

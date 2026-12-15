@@ -168,18 +168,34 @@ export function CreateOrderModal({
           pagination={false}
           columns={[
             {
+              minWidth: 180,
+              className: '[overflow-wrap:anywhere]',
               key: 'column-0',
               title: t('商品 / 规格'),
               render: (_, line) => `${line.stock.product_name} / ${line.stock.sku_name}`,
             },
-            { key: 'column-1', title: 'SKU', render: (_, line) => line.stock.sku_code },
-            { key: 'column-2', title: t('查询时可用'), render: (_, line) => line.stock.available },
             {
+              minWidth: 170,
+              className: '[overflow-wrap:anywhere]',
+              key: 'column-1',
+              title: 'SKU',
+              render: (_, line) => line.stock.sku_code,
+            },
+            {
+              width: 120,
+              key: 'column-2',
+              title: t('查询时可用'),
+              render: (_, line) => line.stock.available,
+            },
+            {
+              width: 120,
               key: 'column-3',
               title: t('单价（元）'),
               render: (_, line) => formatMoney(line.stock.price),
             },
             {
+              minWidth: 160,
+              className: '[overflow-wrap:anywhere]',
               key: 'column-4',
               title: t('数量'),
               render: (_, line) => (
@@ -232,6 +248,7 @@ export function CreateOrderModal({
               ),
             },
           ]}
+          tableProps={{ tableLayout: 'auto' }}
         />
       </div>
       <BaseOverlayActions>

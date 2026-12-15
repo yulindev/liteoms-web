@@ -143,6 +143,7 @@ export function MenusPage() {
         ]}
         onSearch={setFilters}
         tableProps={{
+          tableLayout: 'auto',
           expandable: { expandedRowKeys: expandedKeys, onExpandedRowsChange: setExpandedKeys },
         }}
         loading={loading}
@@ -161,9 +162,11 @@ export function MenusPage() {
             </Button>
           ),
         }}
-        scroll={{ x: 1000 }}
+        scroll={{ x: 1290 }}
         columns={[
           {
+            minWidth: 260,
+            className: '[overflow-wrap:anywhere]',
             key: 'name',
             title: t('菜单名称'),
             render: (_, row) => (
@@ -173,17 +176,39 @@ export function MenusPage() {
               </span>
             ),
           },
-          { key: 'en', title: t('英文名称'), dataIndex: 'name_en' },
-          { key: 'code', title: t('编码'), dataIndex: 'code' },
           {
+            minWidth: 180,
+            className: '[overflow-wrap:anywhere]',
+            key: 'en',
+            title: t('英文名称'),
+            dataIndex: 'name_en',
+          },
+          {
+            minWidth: 170,
+            className: '[overflow-wrap:anywhere]',
+            key: 'code',
+            title: t('编码'),
+            dataIndex: 'code',
+          },
+          {
+            minWidth: 140,
+            className: '[overflow-wrap:anywhere]',
             key: 'type',
             title: t('类型'),
             render: (_, row) =>
               ({ module: t('模块'), directory: t('目录'), page: t('页面') })[row.type],
           },
-          { key: 'route', title: t('页面标识'), dataIndex: 'route_id' },
-          { key: 'sort', title: t('排序'), dataIndex: 'sort' },
+          { width: 120, key: 'route', title: t('页面标识'), dataIndex: 'route_id' },
           {
+            minWidth: 140,
+            className: '[overflow-wrap:anywhere]',
+            key: 'sort',
+            title: t('排序'),
+            dataIndex: 'sort',
+          },
+          {
+            minWidth: 130,
+            className: '[overflow-wrap:anywhere]',
             key: 'status',
             title: t('状态'),
             render: (_, row) => <Tag>{row.status === 'active' ? t('启用') : t('停用')}</Tag>,

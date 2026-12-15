@@ -15,8 +15,9 @@ export function useWarehouseOptions(open: boolean) {
   const hasMore = useRef(true)
   const busy = useRef(false)
   const waiting = useRef(false)
+  const opened = useRef(false)
   const load = useCallback(async (next: number) => {
-    if (busy.current || (next > 1 && !hasMore.current)) {
+    if (!opened.current || busy.current || (next > 1 && !hasMore.current)) {
       return
     }
     const ticket = ++sequence.current
@@ -81,13 +82,21 @@ export function useWarehouseOptions(open: boolean) {
     controller.current?.abort()
     sequence.current += 1
     busy.current = false
+    waiting.current = false
+    opened.current = false
   }, [delayed])
   useEffect(() => {
+    opened.current = open
+    waiting.current = false
     if (open) {
+      setItems([])
+      setError(false)
       keyword.current = ''
       page.current = 0
       hasMore.current = true
       void load(1)
+    } else {
+      setLoading(false)
     }
     return cancel
   }, [open, cancel, load])

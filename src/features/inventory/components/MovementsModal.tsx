@@ -65,9 +65,11 @@ export function MovementsModal({ stock, onClose }: { stock: Stock; onClose: () =
         error={error}
         onRefresh={() => setRevision((value) => value + 1)}
 
-        scroll={{ x: 800 }}
+        scroll={{ x: 1280 }}
         columns={[
           {
+            minWidth: 140,
+            className: '[overflow-wrap:anywhere]',
             key: 'column-0',
             title: t('类型'),
             render: (_, row) =>
@@ -77,18 +79,33 @@ export function MovementsModal({ stock, onClose }: { stock: Stock; onClose: () =
                   ? t('订单出库')
                   : t('盘点调整'),
           },
-          { key: 'quantity_change', title: t('变化'), dataIndex: 'quantity_change' },
-          { key: 'before_on_hand', title: t('变更前'), dataIndex: 'before_on_hand' },
-          { key: 'after_on_hand', title: t('变更后'), dataIndex: 'after_on_hand' },
-          { key: 'operator_id', title: t('操作人 ID'), dataIndex: 'operator_id' },
+          { width: 120, key: 'quantity_change', title: t('变化'), dataIndex: 'quantity_change' },
+          { width: 120, key: 'before_on_hand', title: t('变更前'), dataIndex: 'before_on_hand' },
+          { width: 120, key: 'after_on_hand', title: t('变更后'), dataIndex: 'after_on_hand' },
+          { width: 120, key: 'operator_id', title: t('操作人 ID'), dataIndex: 'operator_id' },
           {
+            minWidth: 240,
+            className: '[overflow-wrap:anywhere]',
             key: 'reason_label_snapshot',
             title: t('原因分类快照'),
             dataIndex: 'reason_label_snapshot',
           },
-          { key: 'reason', title: t('原因'), dataIndex: 'reason' },
-          { key: 'column-7', title: t('时间'), render: (_, row) => formatDateTime(row.created_at) },
+          {
+            minWidth: 240,
+            className: '[overflow-wrap:anywhere]',
+            key: 'reason',
+            title: t('原因'),
+            dataIndex: 'reason',
+          },
+          {
+            minWidth: 180,
+            className: '[overflow-wrap:anywhere]',
+            key: 'column-7',
+            title: t('时间'),
+            render: (_, row) => formatDateTime(row.created_at),
+          },
         ]}
+        tableProps={{ tableLayout: 'auto' }}
       />
     </BaseDrawer>
   )

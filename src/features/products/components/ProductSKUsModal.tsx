@@ -111,19 +111,35 @@ export function ProductSKUsModal({ productId, canEdit, onClose }: ProductSKUsMod
           ),
         }}
         columns={[
-          { key: 'sku_code', title: t('编码'), dataIndex: 'sku_code' },
-          { key: 'name', title: t('规格'), dataIndex: 'name' },
           {
+            minWidth: 170,
+            className: '[overflow-wrap:anywhere]',
+            key: 'sku_code',
+            title: t('编码'),
+            dataIndex: 'sku_code',
+          },
+          {
+            minWidth: 180,
+            className: '[overflow-wrap:anywhere]',
+            key: 'name',
+            title: t('规格'),
+            dataIndex: 'name',
+          },
+          {
+            width: 120,
             key: 'column-2',
             title: t('单价（元）'),
             render: (_, row) => (row.price / 100).toFixed(2),
           },
           {
+            minWidth: 130,
+            className: '[overflow-wrap:anywhere]',
             key: 'column-3',
             title: t('状态'),
             render: (_, row) => (row.status === 'active' ? t('可销售') : t('停售')),
           },
           {
+            width: 128,
             key: 'actions',
             title: t('操作'),
             render: (_, row) =>
@@ -141,6 +157,8 @@ export function ProductSKUsModal({ productId, canEdit, onClose }: ProductSKUsMod
               ),
           },
         ]}
+        scroll={{ x: 728 }}
+        tableProps={{ tableLayout: 'auto' }}
       />
       {editing !== undefined && (
         <BaseModal

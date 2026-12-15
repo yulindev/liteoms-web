@@ -54,6 +54,20 @@ export async function listWarehouses(
     isWarehouse,
   )
 }
+/** 按 ID 回显已选仓库；停用状态允许读取，写入时仍由业务接口校验。 */
+export async function getWarehouseOption(
+  warehouseId: number,
+  signal: AbortSignal,
+): Promise<Warehouse> {
+  const result = await requestJson(`/lookups/warehouses/${warehouseId}`, {
+    signal,
+    requiresSession: true,
+  })
+  if (!isWarehouse(result)) {
+    throw new HttpError('invalid-response')
+  }
+  return result
+}
 /** 选择器加载全部仓库，逐页读取，不静默截断为前一百条。 */
 export async function warehouseOptions(signal: AbortSignal) {
   const items: Warehouse[] = []

@@ -125,9 +125,23 @@ export function UsersPage() {
         }}
         scroll={{ x: 1050 }}
         columns={[
-          { key: 'username', title: t('账号'), dataIndex: 'username' },
-          { key: 'display_name', title: t('姓名'), dataIndex: 'display_name' },
           {
+            minWidth: 180,
+            className: '[overflow-wrap:anywhere]',
+            key: 'username',
+            title: t('账号'),
+            dataIndex: 'username',
+          },
+          {
+            minWidth: 180,
+            className: '[overflow-wrap:anywhere]',
+            key: 'display_name',
+            title: t('姓名'),
+            dataIndex: 'display_name',
+          },
+          {
+            minWidth: 180,
+            className: '[overflow-wrap:anywhere]',
             key: 'roles',
             title: t('角色'),
             render: (_, row) =>
@@ -138,6 +152,8 @@ export function UsersPage() {
               ),
           },
           {
+            minWidth: 130,
+            className: '[overflow-wrap:anywhere]',
             key: 'status',
             title: t('状态'),
             render: (_, row) => <Tag>{row.status === 'active' ? t('启用') : t('停用')}</Tag>,
@@ -237,6 +253,7 @@ export function UsersPage() {
               ),
           },
         ]}
+        tableProps={{ tableLayout: 'auto' }}
       />
       {editing !== undefined && (
         <AccessEditorModal<{ username: string; display_name: string; password?: string }>

@@ -2,6 +2,7 @@ import { Button, Select, Spin, Tag } from 'antd'
 import { useLayoutEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { usePageActive } from '../../../shared/hooks/page-lifecycle'
+import { useWarehouseValue } from '../hooks/use-warehouse-value'
 import { useWarehouseOptions } from '../hooks/use-warehouse-options'
 import type { Warehouse } from '../api/warehouse-api'
 
@@ -20,9 +21,11 @@ export function WarehouseSelect({
   useLayoutEffect(() => () => setOpen(false), [])
   const [selected, setSelected] = useState<Warehouse>()
   const options = useWarehouseOptions(active && open)
+  const detail = useWarehouseValue(value, active)
+  const retained = detail.item ?? selected
   const rows =
-    selected && selected.id === value && !options.items.some((row) => row.id === value)
-      ? [selected, ...options.items]
+    retained && retained.id === value && !options.items.some((row) => row.id === value)
+      ? [retained, ...options.items]
       : options.items
   return (
     <Select
@@ -34,16 +37,35 @@ export function WarehouseSelect({
       value={value}
       open={active && open}
       onOpenChange={setOpen}
-      loading={options.loading}
+      loading={(open && options.loading) || detail.state === 'loading'}
+      status={
+        detail.state === 'error' ? 'error' : detail.state === 'missing' ? 'warning' : undefined
+      }
       onChange={(id) => {
         setSelected(rows.find((row) => row.id === id))
         onChange?.(id)
       }}
-      options={rows.map((row) => ({
-        value: row.id,
-        label: `${row.name} (${row.code})`,
-        status: row.status,
-      }))}
+      options={[
+        ...rows.map((row) => ({
+          value: row.id,
+          label: `${row.name} (${row.code})`,
+          status: row.status,
+        })),
+        ...(value !== undefined && !rows.some((row) => row.id === value)
+          ? [
+              {
+                value,
+                label: t(
+                  detail.state === 'loading'
+                    ? 'warehouse.lookupLoading'
+                    : 'warehouse.lookupFallback',
+                  { id: value },
+                ),
+                status: undefined,
+              },
+            ]
+          : []),
+      ]}
       optionRender={(option) => (
         <span>
           {option.label} {option.data.status === 'inactive' && <Tag>{t('dash.inactive')}</Tag>}
@@ -62,6 +84,15 @@ export function WarehouseSelect({
             <div className="flex justify-center p-2">
               <Spin size="small" />
             </div>
+          )}
+          {(detail.state === 'error' || detail.state === 'missing') && (
+            <Button
+              size="small"
+              onMouseDown={(event) => event.preventDefault()}
+              onClick={detail.retry}
+            >
+              {t(detail.state === 'missing' ? 'warehouse.lookupMissing' : 'warehouse.lookupRetry')}
+            </Button>
           )}
           {options.error && (
             <Button

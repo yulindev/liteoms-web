@@ -76,8 +76,10 @@ export function ReservationsModal({ stock, onClose }: { stock: Stock; onClose: (
 
         onRefresh={() => setRevision((value) => value + 1)}
         columns={[
-          { key: 'id', title: t('预留 ID'), dataIndex: 'id' },
+          { width: 120, key: 'id', title: t('预留 ID'), dataIndex: 'id' },
           {
+            minWidth: 220,
+            className: '[overflow-wrap:anywhere]',
             key: 'column-1',
             title: t('订单'),
             render: (_, row) => (
@@ -91,12 +93,29 @@ export function ReservationsModal({ stock, onClose }: { stock: Stock; onClose: (
               </Button>
             ),
           },
-          { key: 'order_item_id', title: t('明细 ID'), dataIndex: 'order_item_id' },
-          { key: 'quantity', title: t('原始预留'), dataIndex: 'quantity' },
-          { key: 'released_quantity', title: t('已释放'), dataIndex: 'released_quantity' },
-          { key: 'consumed_quantity', title: t('已出库'), dataIndex: 'consumed_quantity' },
-          { key: 'remaining_quantity', title: t('剩余预留'), dataIndex: 'remaining_quantity' },
+          { width: 120, key: 'order_item_id', title: t('明细 ID'), dataIndex: 'order_item_id' },
+          { width: 120, key: 'quantity', title: t('原始预留'), dataIndex: 'quantity' },
+          {
+            width: 120,
+            key: 'released_quantity',
+            title: t('已释放'),
+            dataIndex: 'released_quantity',
+          },
+          {
+            width: 120,
+            key: 'consumed_quantity',
+            title: t('已出库'),
+            dataIndex: 'consumed_quantity',
+          },
+          {
+            width: 120,
+            key: 'remaining_quantity',
+            title: t('剩余预留'),
+            dataIndex: 'remaining_quantity',
+          },
         ]}
+        scroll={{ x: 940 }}
+        tableProps={{ tableLayout: 'auto' }}
       />
       {orderId && (
         <OrderDetailModal

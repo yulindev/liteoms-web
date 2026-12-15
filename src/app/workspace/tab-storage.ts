@@ -7,26 +7,32 @@ import type { RouteTab } from './tab-state'
 export const tabStorageKey = (user: SessionUser) => 'liteoms.route-tabs.v2:' + String(user.id)
 /** 仅允许明确支持的查询参数恢复，拒绝任意存储内容作为导航目标。 */
 export function safeSearch(path: string, search: unknown): string {
-  if (typeof search !== 'string' || search.length > 600) {
+  if (typeof search !== 'string' || search.length > 4096) {
     return ''
   }
   const input = new URLSearchParams(search)
   const output = new URLSearchParams()
   const allowed: Record<string, string[]> = {
     '/dictionaries': ['type_id'],
-    '/orders': ['warehouse_id', 'work_view', 'order_no', 'detail_id', 'created_from', 'created_to'],
-    '/imports': ['warehouse_id', 'attention', 'external_order_no', 'item_id'],
-    '/inventory': ['warehouse_id'],
+    '/orders': [
+      'warehouse_id',
+      'work_view',
+      'order_no',
+      'detail_id',
+      'created_from',
+      'created_to',
+      'lifecycle',
+      'source_type',
+      'store_id',
+      'created_by',
+      'customer_reference',
+    ],
+    '/imports': ['warehouse_id', 'attention', 'external_order_no', 'item_id', 'store_id', 'status'],
+    '/inventory': ['warehouse_id', 'name', 'sku_code'],
   }
   for (const key of allowed[path] ?? []) {
     const value = input.get(key)
     if (!value) {
-      continue
-    }
-    if (
-      key.endsWith('_id') &&
-      (!/^[1-9][0-9]*$/.test(value) || !Number.isSafeInteger(Number(value)))
-    ) {
       continue
     }
     if (key === 'work_view' && !['first', 'continue', 'pending'].includes(value)) {
@@ -35,11 +41,30 @@ export function safeSearch(path: string, search: unknown): string {
     if (key === 'attention' && value !== 'true') {
       continue
     }
-    if (key.startsWith('created_') && !Number.isFinite(Date.parse(value))) {
+    if (
+      (key.endsWith('_id') || key === 'created_by') &&
+      (!/^[1-9][0-9]*$/.test(value) || !Number.isSafeInteger(Number(value)))
+    ) {
+      continue
+    }
+    if (key === 'lifecycle' && !['open', 'closed'].includes(value)) {
+      continue
+    }
+    if (key === 'source_type' && !['manual', 'channel'].includes(value)) {
+      continue
+    }
+    if (
+      key === 'status' &&
+      !['pending', 'processing', 'retry_wait', 'blocked', 'failed', 'succeeded'].includes(value)
+    ) {
+      continue
+    }
+    if (['created_from', 'created_to'].includes(key) && !Number.isFinite(Date.parse(value))) {
       continue
     }
     output.set(key, value)
   }
+  output.sort()
   return output.size ? '?' + output.toString() : ''
 }
 export function readTabRecords(user: SessionUser): { path: string; search: string }[] {

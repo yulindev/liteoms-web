@@ -13,5 +13,9 @@
   "仓库：{{value0}}": "仓库：{{value0}}",
   "后续默认使用「{{value0}}」，已有订单仓库不变。": "后续默认使用「{{value0}}」，已有订单仓库不变。",
   "warehouse.keyword": "仓库名称 / 编码",
-  "仓库状态": "仓库状态"
+  "仓库状态": "仓库状态",
+  "warehouse.lookupLoading": "正在读取仓库 #{{id}}",
+  "warehouse.lookupFallback": "仓库 #{{id}}",
+  "warehouse.lookupMissing": "仓库不存在，请清除或重新选择；点击重新核对",
+  "warehouse.lookupRetry": "仓库名称读取失败，点击重试"
 }

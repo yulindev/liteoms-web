@@ -104,12 +104,32 @@ export function RolesPage() {
             </Button>
           ),
         }}
-        scroll={{ x: 900 }}
+        scroll={{ x: 990 }}
         columns={[
-          { key: 'code', title: t('编码'), dataIndex: 'code' },
-          { key: 'name', title: t('名称'), dataIndex: 'name' },
-          { key: 'description', title: t('说明'), dataIndex: 'description' },
           {
+            minWidth: 170,
+            className: '[overflow-wrap:anywhere]',
+            key: 'code',
+            title: t('编码'),
+            dataIndex: 'code',
+          },
+          {
+            minWidth: 180,
+            className: '[overflow-wrap:anywhere]',
+            key: 'name',
+            title: t('名称'),
+            dataIndex: 'name',
+          },
+          {
+            minWidth: 240,
+            className: '[overflow-wrap:anywhere]',
+            key: 'description',
+            title: t('说明'),
+            dataIndex: 'description',
+          },
+          {
+            minWidth: 130,
+            className: '[overflow-wrap:anywhere]',
             key: 'status',
             title: t('状态'),
             render: (_, row) => <Tag>{row.status === 'active' ? t('启用') : t('停用')}</Tag>,
@@ -179,6 +199,7 @@ export function RolesPage() {
             ),
           },
         ]}
+        tableProps={{ tableLayout: 'auto' }}
       />
       {editing !== undefined && (
         <AccessEditorModal<{ code: string; name: string; description: string }>
@@ -296,10 +317,30 @@ function RoleMembersDrawer({ role, onClose }: { role: Role; onClose: () => void 
         error={error}
         pagination={{ current: page, pageSize: 20, total, onChange: setPage }}
         columns={[
-          { key: 'username', title: t('账号'), dataIndex: 'username' },
-          { key: 'display_name', title: t('姓名'), dataIndex: 'display_name' },
-          { key: 'status', title: t('状态'), dataIndex: 'status' },
+          {
+            minWidth: 180,
+            className: '[overflow-wrap:anywhere]',
+            key: 'username',
+            title: t('账号'),
+            dataIndex: 'username',
+          },
+          {
+            minWidth: 180,
+            className: '[overflow-wrap:anywhere]',
+            key: 'display_name',
+            title: t('姓名'),
+            dataIndex: 'display_name',
+          },
+          {
+            minWidth: 130,
+            className: '[overflow-wrap:anywhere]',
+            key: 'status',
+            title: t('状态'),
+            dataIndex: 'status',
+          },
         ]}
+        scroll={{ x: 490 }}
+        tableProps={{ tableLayout: 'auto' }}
       />
     </BaseDrawer>
   )

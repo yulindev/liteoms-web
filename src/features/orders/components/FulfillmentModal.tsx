@@ -216,27 +216,43 @@ export function FulfillmentModal({
               rowKey="id"
               dataSource={detail.items}
               pagination={false}
-              scroll={{ x: 900 }}
+              scroll={{ x: 930 }}
               columns={[
                 {
+                  minWidth: 170,
+                  className: '[overflow-wrap:anywhere]',
                   key: 'column-0',
                   title: t('SKU / 规格'),
                   render: (_, line) => `${line.sku_code} / ${line.sku_name}`,
                 },
                 {
+                  width: 120,
                   key: 'column-1',
                   title: t('成交价（元）'),
                   render: (_, line) => formatMoney(line.price),
                 },
-                { key: 'quantity', title: t('订购'), dataIndex: 'quantity' },
-                { key: 'released_quantity', title: t('已取消'), dataIndex: 'released_quantity' },
-                { key: 'consumed_quantity', title: t('已出库'), dataIndex: 'consumed_quantity' },
+                { width: 120, key: 'quantity', title: t('订购'), dataIndex: 'quantity' },
                 {
+                  width: 120,
+                  key: 'released_quantity',
+                  title: t('已取消'),
+                  dataIndex: 'released_quantity',
+                },
+                {
+                  width: 120,
+                  key: 'consumed_quantity',
+                  title: t('已出库'),
+                  dataIndex: 'consumed_quantity',
+                },
+                {
+                  width: 120,
                   key: 'remaining_reserved',
                   title: t('剩余预留'),
                   dataIndex: 'remaining_reserved',
                 },
                 {
+                  minWidth: 160,
+                  className: '[overflow-wrap:anywhere]',
                   key: 'column-6',
                   title: t('本次数量'),
                   render: (_, line) => (
@@ -256,6 +272,7 @@ export function FulfillmentModal({
                   ),
                 },
               ]}
+              tableProps={{ tableLayout: 'auto' }}
             />
           </div>
           <SchemaForm<Values>

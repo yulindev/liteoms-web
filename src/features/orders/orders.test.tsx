@@ -22,6 +22,17 @@ vi.mock('./api/order-api', async (original) => ({
 }))
 vi.mock('../channels/api/channel-api', () => ({ storeOptions: vi.fn().mockResolvedValue([]) }))
 vi.mock('../warehouses/api/warehouse-api', () => ({
+  getWarehouseOption: vi.fn().mockImplementation(async (id: number) => ({
+    id,
+    code: 'W' + id,
+    name: '一仓',
+    status: 'active',
+    is_default: true,
+  })),
+  listWarehouses: vi.fn().mockResolvedValue({
+    items: [{ id: 1, code: 'W1', name: '一仓', status: 'active', is_default: true }],
+    total: 1,
+  }),
   warehouseOptions: vi
     .fn()
     .mockResolvedValue([{ id: 1, code: 'W1', name: '一仓', status: 'active', is_default: true }]),
@@ -246,4 +257,50 @@ it('订单草稿明细移除先确认，取消不丢失数量，确认后仅移�
   fireEvent.click(await screen.findByRole('button', { name: 'OK' }))
   await waitFor(() => expect(screen.queryByRole('spinbutton', { name: 'S1 数量' })).toBeNull())
   expect(submit).not.toHaveBeenCalled()
+})
+
+it('工作台条件进入缓存页后可以重置，再次进入仍按本次条件查询', async () => {
+  const changed = vi.fn()
+  const page = render(
+    <OrdersPage
+      username="query-sync"
+      canReadAll
+      search="?work_view=first&warehouse_id=1"
+      onQueryChange={changed}
+    />,
+  )
+  await waitFor(() =>
+    expect(listOrders).toHaveBeenLastCalledWith(
+      expect.objectContaining({ work_view: 'first', warehouse_id: 1 }),
+      expect.any(AbortSignal),
+    ),
+  )
+  const calls = vi.mocked(listOrders).mock.calls.length
+  fireEvent.click(screen.getByRole('button', { name: '重置' }))
+  await waitFor(() => expect(changed).toHaveBeenLastCalledWith(''))
+  await waitFor(() => expect(listOrders).toHaveBeenCalledTimes(calls + 1))
+  expect(vi.mocked(listOrders).mock.lastCall?.[0].work_view).toBeUndefined()
+  page.rerender(
+    <OrdersPage
+      username="query-sync"
+      canReadAll
+      search=""
+      onQueryChange={changed}
+    />,
+  )
+  page.rerender(
+    <OrdersPage
+      username="query-sync"
+      canReadAll
+      search="?work_view=continue&warehouse_id=1"
+      onQueryChange={changed}
+    />,
+  )
+  await waitFor(() =>
+    expect(listOrders).toHaveBeenLastCalledWith(
+      expect.objectContaining({ work_view: 'continue', warehouse_id: 1 }),
+      expect.any(AbortSignal),
+    ),
+  )
+  expect(screen.getByText('待继续发货')).toBeTruthy()
 })

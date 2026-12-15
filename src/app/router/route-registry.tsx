@@ -1,10 +1,11 @@
+import { safeSearch } from '../workspace/tab-storage'
 import { authorizedRoutes, menuLabel } from '../navigation/authorized-navigation'
 import { useAccess } from '../../shared/access/access'
 import { useTranslation } from 'react-i18next'
 import { Result, Spin } from 'antd'
 import { lazy, Suspense } from 'react'
 import type { ReactNode } from 'react'
-import { Route, Routes } from 'react-router'
+import { Route, Routes, useNavigate } from 'react-router'
 import type { Location } from 'react-router'
 
 import { navigationIcon } from '../layout/navigation-icons'
@@ -75,6 +76,11 @@ export function RouteView({ location, user, navigateTo }: RouteViewProps) {
   const { i18n } = useTranslation()
 
   const { can, all } = useAccess()
+  const navigate = useNavigate()
+  /** 业务页更新查询采用 replace，不创建新页签或销毁 Activity 实例。 */
+  function replaceQuery(path: string, search: string) {
+    void navigate({ pathname: path, search: safeSearch(path, search) }, { replace: true })
+  }
   // 页面注册与展示分开，访问规则统一取自元数据，防止菜单可见性与路由守卫漂移。
   const pages: Record<RouteId, ReactNode> = {
     home: (
@@ -96,6 +102,7 @@ export function RouteView({ location, user, navigateTo }: RouteViewProps) {
     ),
     inventory: (
       <Inventory
+        onQueryChange={(search) => replaceQuery('/inventory', search)}
         search={location.search}
         canEdit={['inventory:admit', 'inventory:receipt', 'inventory:adjust'].some(can)}
         username={user.username}
@@ -108,6 +115,7 @@ export function RouteView({ location, user, navigateTo }: RouteViewProps) {
     ),
     orders: (
       <Orders
+        onQueryChange={(search) => replaceQuery('/orders', search)}
         search={location.search}
         canReadAll={all('order:read')}
         username={user.username}
@@ -116,6 +124,7 @@ export function RouteView({ location, user, navigateTo }: RouteViewProps) {
     channels: <Channels />,
     imports: (
       <Imports
+        onQueryChange={(search) => replaceQuery('/imports', search)}
         search={location.search}
         username={user.username}
       />

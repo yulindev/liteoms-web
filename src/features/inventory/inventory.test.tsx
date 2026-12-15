@@ -10,6 +10,17 @@ import { InventoryWriteModal, readPending } from './components/InventoryWriteMod
 import { listInventory, listMovements, writeInventory } from './api/inventory-api'
 
 vi.mock('../warehouses/api/warehouse-api', () => ({
+  getWarehouseOption: vi.fn().mockImplementation(async (id: number) => ({
+    id,
+    code: 'W' + id,
+    name: '一仓',
+    status: 'active',
+    is_default: true,
+  })),
+  listWarehouses: vi.fn().mockResolvedValue({
+    items: [{ id: 1, code: 'W1', name: '一仓', status: 'active', is_default: true }],
+    total: 1,
+  }),
   warehouseOptions: vi.fn().mockResolvedValue([]),
 }))
 vi.mock('./api/inventory-api', () => ({

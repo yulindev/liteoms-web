@@ -133,9 +133,23 @@ export function WarehousesPage({ canEdit }: { canEdit: boolean }) {
           ),
         }}
         columns={[
-          { key: 'code', title: t('编码'), dataIndex: 'code' },
-          { key: 'name', title: t('名称'), dataIndex: 'name' },
           {
+            minWidth: 170,
+            className: '[overflow-wrap:anywhere]',
+            key: 'code',
+            title: t('编码'),
+            dataIndex: 'code',
+          },
+          {
+            minWidth: 180,
+            className: '[overflow-wrap:anywhere]',
+            key: 'name',
+            title: t('名称'),
+            dataIndex: 'name',
+          },
+          {
+            minWidth: 130,
+            className: '[overflow-wrap:anywhere]',
             key: 'column-2',
             title: t('状态'),
             render: (_, row) => (
@@ -149,6 +163,7 @@ export function WarehousesPage({ canEdit }: { canEdit: boolean }) {
             ),
           },
           {
+            width: 192,
             key: 'actions',
             title: t('操作'),
             render: (_, row) =>
@@ -221,6 +236,8 @@ export function WarehousesPage({ canEdit }: { canEdit: boolean }) {
               ),
           },
         ]}
+        scroll={{ x: 672 }}
+        tableProps={{ tableLayout: 'auto' }}
       />
       {editing !== undefined && (
         <BaseModal

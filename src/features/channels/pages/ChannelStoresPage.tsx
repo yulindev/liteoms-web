@@ -338,11 +338,30 @@ function MappingList({ store, onClose }: { store: Store; onClose: () => void }) 
           ),
         }}
         columns={[
-          { key: 'external_sku_code', title: t('外部 SKU'), dataIndex: 'external_sku_code' },
-          { key: 'sku_code', title: t('内部 SKU'), dataIndex: 'sku_code' },
-          { key: 'sku_name', title: t('规格'), dataIndex: 'sku_name' },
-          { key: 'version', title: t('版本'), dataIndex: 'version' },
           {
+            minWidth: 170,
+            className: '[overflow-wrap:anywhere]',
+            key: 'external_sku_code',
+            title: t('外部 SKU'),
+            dataIndex: 'external_sku_code',
+          },
+          {
+            minWidth: 170,
+            className: '[overflow-wrap:anywhere]',
+            key: 'sku_code',
+            title: t('内部 SKU'),
+            dataIndex: 'sku_code',
+          },
+          {
+            minWidth: 180,
+            className: '[overflow-wrap:anywhere]',
+            key: 'sku_name',
+            title: t('规格'),
+            dataIndex: 'sku_name',
+          },
+          { width: 120, key: 'version', title: t('版本'), dataIndex: 'version' },
+          {
+            width: 128,
             key: 'actions',
             title: t('操作'),
             render: (_, row) => (
@@ -359,6 +378,8 @@ function MappingList({ store, onClose }: { store: Store; onClose: () => void }) 
             ),
           },
         ]}
+        scroll={{ x: 768 }}
+        tableProps={{ tableLayout: 'auto' }}
       />
       {editor && (
         <MappingEditor
@@ -472,16 +493,42 @@ export function ChannelStoresPage() {
           ),
         }}
         columns={[
-          { key: 'code', title: t('编码'), dataIndex: 'code' },
-          { key: 'name', title: t('名称'), dataIndex: 'name' },
-          { key: 'column-2', title: t('渠道'), render: () => t('模拟渠道') },
-          { key: 'warehouse_name', title: t('仓库'), dataIndex: 'warehouse_name' },
           {
+            minWidth: 170,
+            className: '[overflow-wrap:anywhere]',
+            key: 'code',
+            title: t('编码'),
+            dataIndex: 'code',
+          },
+          {
+            minWidth: 180,
+            className: '[overflow-wrap:anywhere]',
+            key: 'name',
+            title: t('名称'),
+            dataIndex: 'name',
+          },
+          {
+            minWidth: 140,
+            className: '[overflow-wrap:anywhere]',
+            key: 'column-2',
+            title: t('渠道'),
+            render: () => t('模拟渠道'),
+          },
+          {
+            minWidth: 180,
+            className: '[overflow-wrap:anywhere]',
+            key: 'warehouse_name',
+            title: t('仓库'),
+            dataIndex: 'warehouse_name',
+          },
+          {
+            minWidth: 130,
+            className: '[overflow-wrap:anywhere]',
             key: 'column-4',
             title: t('状态'),
             render: (_, row) => (row.status === 'active' ? t('启用') : t('停用')),
           },
-          { key: 'version', title: t('版本'), dataIndex: 'version' },
+          { width: 120, key: 'version', title: t('版本'), dataIndex: 'version' },
           {
             key: 'actions',
             fixed: 'right' as const,
@@ -513,6 +560,7 @@ export function ChannelStoresPage() {
             ),
           },
         ]}
+        tableProps={{ tableLayout: 'auto' }}
       />
       {editor && (
         <StoreEditor
