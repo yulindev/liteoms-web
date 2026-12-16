@@ -142,7 +142,7 @@ export function isResolution(value: unknown): value is Resolution {
     typeof value.created_at === 'string'
   )
 }
-/** 店铺列表只管理员可访问。 */
+/** 店铺列表按渠道读取能力授权。 */
 export async function listStores(
   page: number,
   pageSize: number,
@@ -232,7 +232,7 @@ export async function getResolutionPreview(
     preview_hash: value.preview_hash,
   }
 }
-/** 管理员可查看原始事实与内部解析，列表不携带原始收货内容。 */
+/** 具备渠道读取能力可查看原始事实与内部解析，列表不携带原始收货内容。 */
 export async function getExternalOrder(
   externalId: number,
   signal: AbortSignal,

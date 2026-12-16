@@ -225,7 +225,7 @@ export function OrdersPage({
       {!canReadAll && (
         <Alert
           type="info"
-          title={t('可以创建订单、查询和取消自己的订单；发货由管理员处理。')}
+          title={t('当前订单查询范围为本人创建的手工订单。')}
         />
       )}
       {feedback && (

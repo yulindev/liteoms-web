@@ -11,7 +11,7 @@ import type { Reservation } from '../../orders/api/order-api'
 import { OrderDetailModal } from '../../orders/components/OrderDetailModal'
 import type { Stock } from '../api/inventory-api'
 
-/** 从库存追溯预留所属订单；操作员只能看到其有权访问的订单。 */
+/** 从库存追溯预留所属订单；按订单查询能力的数据范围过滤。 */
 export function ReservationsModal({ stock, onClose }: { stock: Stock; onClose: () => void }) {
   // 订阅语言变化，更新界面文案但保留组件实例和草稿。
   useTranslation()

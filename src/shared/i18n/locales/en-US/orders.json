@@ -87,7 +87,6 @@
   "详细地址": "Address line",
   "筛选选项加载失败，请刷新页面": "Unable to load filter options. Refresh the page.",
   "订单加载失败": "Unable to load orders",
-  "可以创建订单、查询和取消自己的订单；发货由管理员处理。": "You can create orders and view or cancel your own orders. Administrators handle shipments.",
   "有一笔订单操作结果待确认": "An order operation is awaiting confirmation",
   "已保存原请求；请确认原操作结果后再进行其他操作。": "The original request is saved. Confirm its result before performing another operation.",
   "创建订单": "Create order",
@@ -105,5 +104,6 @@
   "确认移除 {{value0}}？": "Remove {{value0}}?",
   "{{value0}} 本次数量": "{{value0}} quantity this time",
   "订购 {{value0}} / 待履约 {{value1}} / 已取消 {{value2}} / 已发货 {{value3}}": "Ordered {{value0}} / Pending {{value1}} / Cancelled {{value2}} / Shipped {{value3}}",
-  "订单 {{value0}}：{{value1}}": "Order {{value0}}: {{value1}}"
+  "订单 {{value0}}：{{value1}}": "Order {{value0}}: {{value1}}",
+  "当前订单查询范围为本人创建的手工订单。": "Your order search is limited to manual orders you created."
 }

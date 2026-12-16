@@ -128,7 +128,7 @@ export function ProductsPage({ canEdit }: { canEdit: boolean }) {
     }
   }
 
-  // 表格显示商品、默认规格及管理员操作。
+  // 表格显示商品、默认规格及按能力开放的操作。
   const columns: TableColumnsType<Product> = [
     { width: 170, key: 'product_code', title: t('商品编号'), dataIndex: 'product_code' },
     { width: 180, key: 'name', title: t('商品名称'), dataIndex: 'name' },
