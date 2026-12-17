@@ -28,7 +28,9 @@
 | 位置                                                                   | 职责                                               |
 | ---------------------------------------------------------------------- | -------------------------------------------------- |
 | app/router/                                                            | 页面元数据、访问规则、懒加载及独立Routes位置       |
-| app/workspace/RouteWorkspace.tsx                                       | 组合页签、视口与控制器                             | \n  | app/workspace/use-workspace-controller.ts | 页签命令、URL同步与实例管理 | \n  | app/workspace/use-navigation-guard.ts | 草稿、提交、退出及浏览器离开保护 |
+| app/workspace/RouteWorkspace.tsx | 组合页签、视口与控制器 |
+| app/workspace/use-workspace-controller.ts | 页签命令、URL 同步与实例管理 |
+| app/workspace/use-navigation-guard.ts | 草稿、提交、退出及浏览器离开保护 |
 | app/workspace/tab-state.ts                                             | 关闭范围及关闭后目的地的纯函数                     |
 | app/workspace/tab-storage.ts                                           | 按账号角色保存、过滤、恢复菜单记录和允许的查询参数 |
 | app/workspace/CachedPage.tsx                                           | Activity、独立滚动、弹层容器、单页错误边界         |
